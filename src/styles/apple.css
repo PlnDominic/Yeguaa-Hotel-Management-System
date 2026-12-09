@@ -73,7 +73,7 @@ header[data-am="navbar"] img.rounded-full { border-color: var(--am-red) !importa
 main { background: var(--am-bg); color: var(--am-text); }
 .flex.h-screen { background: var(--am-bg) !important; }
 main .rounded-xl, main .rounded-2xl, main .rounded-lg[class*="border"], main [class*="shadow"][class*="rounded"] { border-radius: var(--am-radius) !important; }
-main .rounded-xl[class*="bg-"]:not(button), main .rounded-2xl[class*="bg-"]:not(button) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
 main .rounded-xl.border, main .rounded-2xl.border { border-color: transparent !important; }
 main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) !important; }
 main thead th { font-size: 0.78rem; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
@@ -115,7 +115,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 .nav-link .icon-container svg { font-size: 0.95rem; }
 .nav-link { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-image: none !important; min-height: 0 !important; }
 .nav-links li { margin-bottom: 0 !important; }
-main .rounded-xl[class*="bg-"]:not(button), main .rounded-2xl[class*="bg-"]:not(button) { background: var(--am-card) !important; }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor) { background: var(--am-card) !important; }
 main button.rounded-xl[class*="bg-orange-500"], main button.rounded-xl[class*="bg-blue"] { background: var(--am-red) !important; }
 main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]) { background: var(--am-select) !important; border-radius: 999px !important; }
 
@@ -190,17 +190,17 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 @media (max-width: 640px) { .am-today-grid { grid-template-columns: 1fr 1fr; } .am-today-num { font-size: 1.6rem; } }
 
 /* ---------- One stat-card style (dashboard, rooms, guests, billing, finance) ---------- */
-.grid.grid-cols-1.md\:grid-cols-4 > div:not(.am-today-tile),
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div:not(.am-today-tile),
 .grid.grid-cols-1.md\:grid-cols-3 > div:not(.am-today-tile) {
   background: var(--am-card) !important; border: 1px solid var(--am-line) !important; border-radius: 14px !important;
   box-shadow: none !important; backdrop-filter: none !important; overflow: hidden; position: relative;
 }
-.grid.grid-cols-1.md\:grid-cols-4 > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.h-1,
 .grid.grid-cols-1.md\:grid-cols-3 > div > .absolute.h-1,
-.grid.grid-cols-1.md\:grid-cols-4 > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .blur-xl,
 .grid.grid-cols-1.md\:grid-cols-3 > div > .blur-xl,
-.grid.grid-cols-1.md\:grid-cols-4 > div > .absolute.-inset-0\.5 { display: none !important; }
-.grid.grid-cols-1.md\:grid-cols-4 > div:hover, .grid.grid-cols-1.md\:grid-cols-3 > div:hover { box-shadow: none !important; transform: none !important; border-color: rgba(250,36,60,.4) !important; }
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.-inset-0\.5 { display: none !important; }
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div:hover, .grid.grid-cols-1.md\:grid-cols-3 > div:hover { box-shadow: none !important; transform: none !important; border-color: rgba(250,36,60,.4) !important; }
 
 /* ---------- Row actions (primary + "…" menu) ---------- */
 .am-rowactions { position: relative; display: inline-flex; align-items: center; gap: 6px; }
@@ -229,3 +229,19 @@ div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) {
   border-radius: 16px !important; background: var(--am-card);
 }
 div.fixed.inset-0 { padding: 1rem; }
+
+/* Dashboard overview keeps its coloured gradient cards */
+.am-statcolor { border-color: rgba(255,255,255,.12) !important; color: #fff; }
+.am-statcolor h3, .am-statcolor span, .am-statcolor p { color: rgba(255,255,255,.92); }
+
+/* Modals never cover the sidebar: overlays start where the content canvas starts */
+div.fixed.inset-0.z-50, div.fixed.inset-0.z-\[60\], div.fixed.inset-0.z-40 { }
+@media (min-width: 768px) {
+  div.fixed.inset-0:not(.sidebar-backdrop):not([class*="z-[100"]) { left: var(--am-sidebar-w, 244px); }
+}
+@media (min-width: 768px) {
+  div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) { width: min(1240px, calc(100vw - var(--am-sidebar-w, 244px) - 2rem)) !important; }
+}
+@media (min-width: 768px) { .sm-overlay { left: var(--am-sidebar-w, 244px) !important; } .sm-sheet { max-width: min(1240px, 100%) !important; } }

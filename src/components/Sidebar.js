@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -57,6 +57,9 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
   const { hasDepartmentAccess } = usePermission();
   // const [sidebarOpen, setSidebarOpen] = useState(true); // Removed local state
   const sidebarOpen = isOpen; // Use prop instead
+  useEffect(() => {
+    document.documentElement.style.setProperty('--am-sidebar-w', sidebarOpen ? '244px' : '100px');
+  }, [sidebarOpen]);
   const [routeCache, setRouteCache] = useState({});
 
   const currentUser = user;
