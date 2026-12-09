@@ -73,7 +73,7 @@ header[data-am="navbar"] img.rounded-full { border-color: var(--am-red) !importa
 main { background: var(--am-bg); color: var(--am-text); }
 .flex.h-screen { background: var(--am-bg) !important; }
 main .rounded-xl, main .rounded-2xl, main .rounded-lg[class*="border"], main [class*="shadow"][class*="rounded"] { border-radius: var(--am-radius) !important; }
-main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
 main .rounded-xl.border, main .rounded-2xl.border { border-color: transparent !important; }
 main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) !important; }
 main thead th { font-size: 0.78rem; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
@@ -115,7 +115,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 .nav-link .icon-container svg { font-size: 0.95rem; }
 .nav-link { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-image: none !important; min-height: 0 !important; }
 .nav-links li { margin-bottom: 0 !important; }
-main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor) { background: var(--am-card) !important; }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; }
 main button.rounded-xl[class*="bg-orange-500"], main button.rounded-xl[class*="bg-blue"] { background: var(--am-red) !important; }
 main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]) { background: var(--am-select) !important; border-radius: 999px !important; }
 
@@ -248,8 +248,8 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .toggle-button:hover { color: var(--am-text) !important; background: var(--am-select) !important; }
 
 /* ---------- Unified modal design (all dialogs, wizard and form alike) ---------- */
-:root { --am-panel-r: 16px; --am-ctl-h: 44px; --am-input-bg: rgba(255,255,255,.07); }
-html.light { --am-input-bg: rgba(0,0,0,.045); }
+:root { --am-panel-r: 16px; --am-ctl-h: 44px; --am-input-bg: #232326; }
+html.light { --am-input-bg: #ececef; }
 .sm-sheet, .sm-sheet--dark { --sm-bg: var(--am-card); --sm-panel: var(--am-card); --sm-border: var(--am-line); --sm-text: var(--am-text); --sm-muted: var(--am-sub);
   --sm-input: var(--am-input-bg); --sm-input-border: var(--am-line); --sm-accent: var(--am-red); --sm-accent-soft: rgba(250,36,60,.22); }
 .sm-overlay { padding: 1rem !important; }
@@ -281,7 +281,7 @@ div.fixed.inset-0 label:has(input[type="checkbox"]), div.fixed.inset-0 label:has
 div.fixed.inset-0 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 div.fixed.inset-0 select, div.fixed.inset-0 textarea {
   background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important;
-  min-height: var(--am-ctl-h); padding: .5rem .75rem; font-size: .9375rem; box-shadow: none !important;
+  min-height: var(--am-ctl-h); font-size: .9375rem; box-shadow: none !important;
 }
 div.fixed.inset-0 textarea { min-height: 88px; }
 div.fixed.inset-0 input:focus, div.fixed.inset-0 select:focus, div.fixed.inset-0 textarea:focus, .sm-input:focus, .sm-select:focus, .sm-textarea:focus {
@@ -302,3 +302,26 @@ div.fixed.inset-0 button[class*="bg-red-5"], div.fixed.inset-0 button[class*="bg
 main .text-xs { font-size: .8125rem !important; }
 main th { font-size: .75rem !important; }
 .sm-close { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; height: 36px; padding: 0 16px; }
+
+/* control padding with zero specificity so icon-offset utilities (pl-10 …) still win */
+:where(div.fixed.inset-0) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { padding: .5rem .75rem; }
+/* flat headers: no gradient banners inside dialogs */
+div.fixed.inset-0 div[class*="bg-gradient-to"]:not(button) { background: transparent !important; }
+
+/* Reservation edit modal (futuristic-modal) brought in line with the other dialogs */
+div.fixed.inset-0 > .futuristic-modal { width: min(1240px, calc(100vw - var(--am-sidebar-w, 244px) - 2rem)) !important; max-width: none !important; max-height: calc(100vh - 2rem); overflow-y: auto;
+  background: var(--am-card) !important; color: var(--am-text) !important; border: 1px solid var(--am-line) !important; border-radius: var(--am-panel-r) !important; box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; }
+.futuristic-modal .modal-glow { display: none !important; }
+.futuristic-modal .modal-header, .futuristic-modal .step-indicator, .futuristic-modal .modal-footer { background: transparent !important; border-color: var(--am-line) !important; }
+.futuristic-modal .title-icon { background: rgba(250,36,60,.16) !important; color: var(--am-red) !important; }
+.futuristic-modal .close-button { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; }
+.futuristic-modal .step.active .step-number { background: var(--am-red) !important; border-color: var(--am-red) !important; color: #fff !important; box-shadow: none !important; }
+.futuristic-modal .step-number { background: var(--am-select) !important; color: var(--am-text) !important; border-color: transparent !important; }
+.futuristic-modal .step-title, .futuristic-modal label, .futuristic-modal .modal-body h3 { color: var(--am-text) !important; }
+.futuristic-modal .connector-line.active, .futuristic-modal .connector-line.completed { background: var(--am-red) !important; }
+.futuristic-modal .next-button, .futuristic-modal .submit-button { background: var(--am-red) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
+.futuristic-modal .back-button { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; }
+.futuristic-modal .modal-body i[class*="fa-user"], .futuristic-modal .modal-body h3 i { color: var(--am-red) !important; }
+.futuristic-modal input, .futuristic-modal select, .futuristic-modal textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+/* pool modal selects use a custom dark class; make them match the other fields */
+div.fixed.inset-0 select { background-color: var(--am-input-bg) !important; }

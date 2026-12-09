@@ -84,19 +84,16 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={onClose}>
       <div className="relative w-full max-w-4xl animate-scaleIn" onClick={(e) => e.stopPropagation()}>
-        {/* Animated background gradient effect */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/30 via-purple-500/30 to-pink-500/30 rounded-3xl blur-2xl animate-pulse"></div>
 
-        <div className={`relative ${isDarkMode ? 'bg-gray-900/95' : 'bg-white'} backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden ${isDarkMode ? 'border border-gray-700/50' : 'border border-gray-200'}`}>
+        <div className="relative overflow-hidden">
           {/* Header - Enhanced */}
-          <div className={`relative overflow-hidden p-6 border-b ${isDarkMode ? 'bg-gradient-to-r from-gray-800 to-gray-900 border-gray-700' : 'bg-gradient-to-r from-blue-50 to-purple-50 border-gray-200'}`}>
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-pink-500/10"></div>
+          <div className="relative p-5 border-b" style={{ borderColor: 'var(--am-line)' }}>
             <div className="relative flex justify-between items-center">
               <div>
-                <h2 className={`text-3xl font-bold ${isDarkMode ? 'bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent' : 'text-gray-800'}`}>
+                <h2>
                   {viewMode ? 'Staff Member Details' : staff ? 'Edit Staff Member' : 'Add New Staff Member'}
                 </h2>
-                <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                <p className="text-sm mt-1" style={{ color: 'var(--am-sub)' }}>
                   {viewMode ? 'View staff member information' : staff ? 'Update staff member information' : 'Fill in the details to add a new staff member'}
                 </p>
               </div>
@@ -117,8 +114,8 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
             <form onSubmit={handleSubmit} className="space-y-6">
 
               {/* Personal Information Section */}
-              <div className={`p-6 rounded-2xl ${isDarkMode ? 'bg-gray-800/50 border border-gray-700' : 'bg-blue-50/50 border border-blue-100'}`}>
-                <h3 className={`text-lg font-semibold mb-5 flex items-center ${isDarkMode ? 'text-blue-400' : 'text-blue-700'}`}>
+              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaUser className="mr-2" />
                   Personal Information
                 </h3>
@@ -165,8 +162,8 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
               </div>
 
               {/* Contact Information Section */}
-              <div className={`p-6 rounded-2xl ${isDarkMode ? 'bg-gray-800/50 border border-gray-700' : 'bg-purple-50/50 border border-purple-100'}`}>
-                <h3 className={`text-lg font-semibold mb-5 flex items-center ${isDarkMode ? 'text-purple-400' : 'text-purple-700'}`}>
+              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaEnvelope className="mr-2" />
                   Contact Information
                 </h3>
@@ -231,8 +228,8 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
               </div>
 
               {/* Employment Information Section */}
-              <div className={`p-6 rounded-2xl ${isDarkMode ? 'bg-gray-800/50 border border-gray-700' : 'bg-green-50/50 border border-green-100'}`}>
-                <h3 className={`text-lg font-semibold mb-5 flex items-center ${isDarkMode ? 'text-green-400' : 'text-green-700'}`}>
+              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaUserTie className="mr-2" />
                   Employment Information
                 </h3>
@@ -326,8 +323,8 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
               </div>
 
               {/* Emergency Contact Section */}
-              <div className={`p-6 rounded-2xl ${isDarkMode ? 'bg-gray-800/50 border border-gray-700' : 'bg-red-50/50 border border-red-100'}`}>
-                <h3 className={`text-lg font-semibold mb-5 flex items-center ${isDarkMode ? 'text-red-400' : 'text-red-700'}`}>
+              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaExclamationTriangle className="mr-2" />
                   Emergency Contact
                 </h3>
@@ -366,17 +363,14 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
                 <button
                   type="button"
                   onClick={onClose}
-                  className={`px-8 py-3 border rounded-xl font-medium transition-all duration-300 hover:scale-105 ${isDarkMode
-                    ? 'border-gray-600 text-gray-300 hover:bg-gray-800'
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-100'
-                    }`}
+                  className="px-6 py-2 rounded-full font-semibold bg-gray-700 text-white"
                 >
                   {viewMode ? 'Close' : 'Cancel'}
                 </button>
                 {!viewMode && (
                   <button
                     type="submit"
-                    className="px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl hover:shadow-blue-500/25"
+                    className="px-6 py-2 rounded-full font-semibold bg-blue-500 text-white"
                   >
                     {staff ? 'Update Staff' : 'Add Staff Member'}
                   </button>

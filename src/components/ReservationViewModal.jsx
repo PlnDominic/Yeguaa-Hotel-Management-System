@@ -47,7 +47,7 @@ const ReservationViewModal = ({ isOpen, onClose, reservation }) => {
             <div>
               <h3 className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Reservation Details</h3>
               <div className="mt-2 space-y-2">
-                <p><span className="font-medium">Room:</span> {reservation.room_name || reservation.roomName || `Room ${reservation.roomNumber || reservation.room_number || reservation.room_id}`}</p>
+                <p><span className="font-medium">Room:</span> {reservation.room_name || reservation.roomName || ((reservation.roomNumber || reservation.room_number || reservation.room_id) ? `Room ${reservation.roomNumber || reservation.room_number || reservation.room_id}` : "Unassigned")}</p>
                 <p><span className="font-medium">Room Type:</span> {reservation.roomType}</p>
                 <p>
                   <span className="font-medium">Status:</span>
