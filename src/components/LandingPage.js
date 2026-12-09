@@ -8,7 +8,7 @@ const FEATURES = [
   { icon: 'fa-broom', title: 'Housekeeping & maintenance', text: 'Assign cleaning and repairs, and keep rooms out of circulation until they are ready.' },
   { icon: 'fa-comment-sms', title: 'Guest SMS updates', text: 'Confirmations and reminders go to guests automatically at every stage of their stay.' },
   { icon: 'fa-chart-line', title: 'Reports that matter', text: 'Occupancy, revenue and activity at a glance for managers and the board.' },
-  { icon: 'fa-wifi', title: 'Works offline', text: 'Keep working when the connection drops; changes sync as soon as it returns.' }
+  { icon: 'fa-user-shield', title: 'Role-based access', text: 'Every team member sees only what their role and permissions allow.' }
 ];
 
 function LandingPage() {
@@ -27,7 +27,7 @@ function LandingPage() {
 
       <main>
         <section className="lp-hero">
-          <div className="lp-hero-bg" style={{ background: "url(/hero1.jpg) center 40% / cover no-repeat" }} role="img" aria-label="Yeguaa Hotel swimming pool at night" />
+          <div className="lp-hero-bg" style={{ background: "url(/hotel-hero.webp) center 55% / cover no-repeat" }} role="img" aria-label="Aerial view of Yeguaa Hotel and its courtyard with fountain" />
           <div className="lp-hero-inner">
             <span className="lp-eyebrow"><i className="fas fa-star" aria-hidden="true" /> Hotel management system</span>
             <h1 className="lp-title">Run Yeguaa Hotel with <em>calm</em> and confidence</h1>
@@ -41,7 +41,7 @@ function LandingPage() {
             <div className="lp-stats">
               <div className="lp-stat"><strong>24/7</strong><span>Front desk ready</span></div>
               <div className="lp-stat"><strong>Real-time</strong><span>Room status</span></div>
-              <div className="lp-stat"><strong>Offline</strong><span>Safe to keep working</span></div>
+              <div className="lp-stat"><strong>Secure</strong><span>Role-based access</span></div>
             </div>
           </div>
         </section>

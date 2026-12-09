@@ -20,7 +20,7 @@
 /* hero */
 .lp-hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 120px clamp(16px, 5vw, 64px) 96px; isolation: isolate; overflow: hidden; }
 .lp-hero-bg { position: absolute; inset: 0; z-index: -2; transform: scale(1.04); }
-.lp-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(20, 17, 15, .94) 0%, rgba(20, 17, 15, .78) 45%, rgba(20, 17, 15, .35) 100%), linear-gradient(0deg, var(--ink) 0%, transparent 28%); }
+.lp-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgba(20, 17, 15, .88) 0%, rgba(20, 17, 15, .62) 45%, rgba(20, 17, 15, .18) 100%), linear-gradient(0deg, var(--ink) 0%, transparent 28%); }
 .lp-hero-inner { width: 100%; max-width: 1180px; margin: 0 auto; }
 .lp-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(233, 78, 0, .18); border: 1px solid rgba(233, 78, 0, .55); color: #ffb48a; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .lp-title { font-family: 'Playfair Display', Georgia, serif; font-weight: 800; line-height: 1.04; font-size: clamp(2.6rem, 7vw, 5rem); margin: 22px 0 18px; max-width: 14ch; }
