@@ -12,7 +12,6 @@ import RoomTooltip from './RoomTooltip';
 import RoomContextMenu from './RoomContextMenu';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import supabase from '../supabaseClient';
-import TodayStrip from './TodayStrip';
 import { format, isToday, parseISO } from 'date-fns';
 import { StepModal, Step, Field, DateInput, ReviewList } from './ui/StepModal';
 import '../styles/Dashboard.css';
@@ -1963,8 +1962,6 @@ const Dashboard = () => {
     <DashboardLayout title="Dashboard" activeLink="Dashboard">
       <div className="relative z-10">
         <div className="max-w-[1440px] mx-auto">
-          <TodayStrip />
-
           {/* Statistics Overview Cards */}
           {renderOverviewSection()}
 
