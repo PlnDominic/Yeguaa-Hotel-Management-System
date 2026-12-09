@@ -237,7 +237,7 @@ const Reports = () => {
     coverImage: '/hero1.jpg',
     signatureBackdrop: '/hero.jpg',
     colors: {
-      primary: '#1e40af',
+      primary: '#9C1026',
       secondary: '#059669',
       accent: '#dc2626',
       gold: '#d97706',

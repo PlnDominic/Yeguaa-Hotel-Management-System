@@ -106,18 +106,18 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.2));
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.2), rgba(224, 21, 48, 0.2));
 }
 
 .dark-mode .title-icon {
-  color: #60a5fa;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.2));
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.1);
+  color: #FF6478;
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.2), rgba(224, 21, 48, 0.2));
+  box-shadow: 0 0 15px rgba(250, 36, 60, 0.1);
 }
 
 .light-mode .title-icon {
-  color: #2563eb;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.1));
+  color: #E01530;
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.1), rgba(224, 21, 48, 0.1));
 }
 
 .title-icon i {
@@ -140,12 +140,12 @@
 }
 
 .dark-mode .new-reservation-button {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.5), rgba(37, 99, 235, 0.5));
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.5), rgba(224, 21, 48, 0.5));
   color: white;
 }
 
 .light-mode .new-reservation-button {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9));
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.9), rgba(224, 21, 48, 0.9));
   color: white;
 }
 
@@ -154,11 +154,11 @@
 }
 
 .dark-mode .new-reservation-button:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.6), rgba(37, 99, 235, 0.6));
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.6), rgba(224, 21, 48, 0.6));
 }
 
 .light-mode .new-reservation-button:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 1), rgba(37, 99, 235, 1));
+  background: linear-gradient(135deg, rgba(250, 36, 60, 1), rgba(224, 21, 48, 1));
 }
 
 .button-glow {
@@ -173,11 +173,11 @@
 }
 
 .dark-mode .new-reservation-button .button-glow {
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 15px rgba(250, 36, 60, 0.5);
 }
 
 .light-mode .new-reservation-button .button-glow {
-  box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 0 20px rgba(250, 36, 60, 0.4);
 }
 
 .new-reservation-button i {
@@ -245,8 +245,8 @@
 }
 
 .stat-icon.upcoming {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.2));
-  color: #60a5fa;
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.2), rgba(224, 21, 48, 0.2));
+  color: #FF6478;
 }
 
 .stat-icon.today {
@@ -265,7 +265,7 @@
 }
 
 .light-mode .stat-icon.upcoming {
-  color: #2563eb;
+  color: #E01530;
 }
 
 .light-mode .stat-icon.today {
@@ -357,12 +357,12 @@
 
 .dark-mode .search-input:focus {
   background: rgba(28, 28, 30, 0.6);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 0 2px rgba(250, 36, 60, 0.3);
 }
 
 .light-mode .search-input:focus {
   background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 0 2px rgba(250, 36, 60, 0.3);
 }
 
 .clear-search {
@@ -450,15 +450,15 @@
 }
 
 .dark-mode .filter-btn.active {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.1);
+  background: rgba(250, 36, 60, 0.2);
+  color: #FF6478;
+  box-shadow: 0 0 10px rgba(250, 36, 60, 0.1);
 }
 
 .light-mode .filter-btn.active {
-  background: rgba(59, 130, 246, 0.1);
-  color: #2563eb;
-  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+  background: rgba(250, 36, 60, 0.1);
+  color: #E01530;
+  box-shadow: 0 2px 4px rgba(250, 36, 60, 0.1);
 }
 
 .advanced-actions {
@@ -519,7 +519,7 @@
   height: 50px;
   border: 3px solid rgba(100, 116, 139, 0.2);
   border-radius: 50%;
-  border-top-color: #3b82f6;
+  border-top-color: #FA243C;
   animation: spin 1s ease-in-out infinite;
 }
 
@@ -574,13 +574,13 @@
 }
 
 .dark-mode .clear-filters-btn {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: rgba(250, 36, 60, 0.2);
+  color: #FF6478;
 }
 
 .light-mode .clear-filters-btn {
-  background: rgba(59, 130, 246, 0.1);
-  color: #2563eb;
+  background: rgba(250, 36, 60, 0.1);
+  color: #E01530;
 }
 
 .clear-filters-btn:hover {
@@ -588,11 +588,11 @@
 }
 
 .dark-mode .clear-filters-btn:hover {
-  background: rgba(59, 130, 246, 0.3);
+  background: rgba(250, 36, 60, 0.3);
 }
 
 .light-mode .clear-filters-btn:hover {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(250, 36, 60, 0.2);
 }
 
 /* Reservation cards */
@@ -635,12 +635,12 @@
 
 .dark-mode .reservation-card:hover {
   background: rgba(28, 28, 30, 0.6);
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(250, 36, 60, 0.3);
 }
 
 .light-mode .reservation-card:hover {
   background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(250, 36, 60, 0.3);
 }
 
 .card-status-indicator {
@@ -652,7 +652,7 @@
 }
 
 .card-status-indicator[data-status="confirmed"] {
-  background: linear-gradient(to bottom, #3b82f6, #2563eb);
+  background: linear-gradient(to bottom, #FA243C, #E01530);
 }
 
 .card-status-indicator[data-status="reserved"] {
@@ -704,8 +704,8 @@
 }
 
 .status-badge.confirmed {
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  background: rgba(250, 36, 60, 0.1);
+  color: #FA243C;
 }
 
 .status-badge.reserved {
@@ -739,8 +739,8 @@
 }
 
 .dark-mode .status-badge.confirmed {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: rgba(250, 36, 60, 0.2);
+  color: #FF6478;
 }
 
 .dark-mode .status-badge.reserved {
@@ -985,21 +985,21 @@
 }
 
 .action-button.edit {
-  color: #3b82f6;
+  color: #FA243C;
 }
 
 .action-button.edit:hover {
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  background: rgba(250, 36, 60, 0.1);
+  color: #FA243C;
 }
 
 .dark-mode .action-button.edit {
-  color: #60a5fa;
+  color: #FF6478;
 }
 
 .dark-mode .action-button.edit:hover {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: rgba(250, 36, 60, 0.2);
+  color: #FF6478;
 }
 
 .action-button.cancel {
@@ -1078,12 +1078,12 @@
 }
 
 .dark-mode .retry-button {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
+  background: rgba(250, 36, 60, 0.2);
+  color: #FF6478;
 }
 
 .light-mode .retry-button {
-  background: rgba(59, 130, 246, 0.8);
+  background: rgba(250, 36, 60, 0.8);
   color: white;
 }
 
@@ -1092,11 +1092,11 @@
 }
 
 .dark-mode .retry-button:hover {
-  background: rgba(59, 130, 246, 0.3);
+  background: rgba(250, 36, 60, 0.3);
 }
 
 .light-mode .retry-button:hover {
-  background: rgba(59, 130, 246, 1);
+  background: rgba(250, 36, 60, 1);
 }
 
 /* Responsive styles */

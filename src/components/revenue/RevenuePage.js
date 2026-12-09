@@ -286,11 +286,11 @@ const RevenuePage = () => {
                     smooth: true,
                     areaStyle: {
                         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: 'rgba(59, 130, 246, 0.5)' },
-                            { offset: 1, color: 'rgba(59, 130, 246, 0.0)' }
+                            { offset: 0, color: 'rgba(250, 36, 60, 0.5)' },
+                            { offset: 1, color: 'rgba(250, 36, 60, 0.0)' }
                         ])
                     },
-                    itemStyle: { color: '#3b82f6' }
+                    itemStyle: { color: '#FA243C' }
                 }
             ]
         };

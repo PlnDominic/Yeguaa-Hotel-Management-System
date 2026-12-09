@@ -20,7 +20,7 @@ const HOTEL_CONFIG = {
   website: 'www.yeguaahotel.com',
   logo: '/logo.jpg',
   colors: {
-    primary: '#1e40af',      // Blue
+    primary: '#9C1026',      // Blue
     secondary: '#059669',     // Green
     accent: '#dc2626',        // Red
     gold: '#d97706',         // Gold

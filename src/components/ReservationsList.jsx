@@ -1278,7 +1278,7 @@ const ReservationsList = () => {
                         height: '2.5rem',
                         width: '2.5rem',
                         borderRadius: '9999px',
-                        background: reservation.status === 'Checked In' ? 'linear-gradient(to bottom right, #3b82f6, #4f46e5)' :
+                        background: reservation.status === 'Checked In' ? 'linear-gradient(to bottom right, #0ea5e9, #0284c7)' :
                           reservation.status === 'Checked Out' ? 'linear-gradient(to bottom right, #6b7280, #6b7280)' :
                             reservation.status === 'Reserved' ? 'linear-gradient(to bottom right, #f59e0b, #eab308)' :
                               'linear-gradient(to bottom right, #a855f7, #ec4899)',
@@ -1308,8 +1308,8 @@ const ReservationsList = () => {
                       <span style={{
                         display: 'inline-block',
                         padding: '0.125rem 0.5rem',
-                        background: isDarkMode ? 'rgba(59, 130, 246, 0.3)' : 'rgba(219, 234, 254, 1)',
-                        color: isDarkMode ? '#93c5fd' : '#1e40af',
+                        background: isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 1)',
+                        color: isDarkMode ? '#FF9DAA' : '#9C1026',
                         borderRadius: '9999px',
                         fontSize: '0.75rem',
                         fontWeight: '600',
@@ -1401,8 +1401,8 @@ const ReservationsList = () => {
                         style={{
                           padding: '0.375rem',
                           borderRadius: '9999px',
-                          background: isDarkMode ? 'rgba(59, 130, 246, 0.3)' : 'rgba(219, 234, 254, 0.8)',
-                          color: isDarkMode ? '#93c5fd' : '#2563eb',
+                          background: isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 0.8)',
+                          color: isDarkMode ? '#FF9DAA' : '#E01530',
                           transition: 'all 0.2s',
                           border: 'none',
                           cursor: 'pointer'
@@ -1413,12 +1413,12 @@ const ReservationsList = () => {
                         }}
                         title="Edit"
                         onMouseEnter={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(59, 130, 246, 0.5)' : 'rgba(191, 219, 254, 0.7)';
-                          e.currentTarget.style.color = isDarkMode ? '#bfdbfe' : '#1e40af';
+                          e.currentTarget.style.background = isDarkMode ? 'rgba(250, 36, 60, 0.5)' : 'rgba(191, 219, 254, 0.7)';
+                          e.currentTarget.style.color = isDarkMode ? '#FFC6CE' : '#9C1026';
                         }}
                         onMouseLeave={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(59, 130, 246, 0.3)' : 'rgba(219, 234, 254, 0.8)';
-                          e.currentTarget.style.color = isDarkMode ? '#93c5fd' : '#2563eb';
+                          e.currentTarget.style.background = isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 0.8)';
+                          e.currentTarget.style.color = isDarkMode ? '#FF9DAA' : '#E01530';
                         }}
                       >
                         <i className="fas fa-edit" style={{ fontSize: '0.875rem' }}></i>

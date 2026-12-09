@@ -622,7 +622,7 @@ const StaffTimeAttendancePage = () => {
                       <div
                         className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-medium text-white"
                         style={{
-                          backgroundColor: hours > 8 ? '#4F46E5' : hours > 4 ? '#6366F1' : '#818CF8',
+                          backgroundColor: hours > 8 ? '#E01530' : hours > 4 ? '#FA243C' : '#818CF8',
                           opacity: Math.min(0.4 + (hours / 10), 1)
                         }}
                       >

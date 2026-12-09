@@ -70,7 +70,7 @@ const RoomTooltip = ({ room, position, isDarkMode = true }) => {
         <span className={`inline-block w-3 h-3 rounded-full mr-2 ${
           room.status === 'Available' ? isDarkMode ? 'bg-green-400' : 'bg-green-600' : 
           room.status === 'Occupied' ? isDarkMode ? 'bg-red-400' : 'bg-red-600' :
-          room.status === 'Reserved' ? isDarkMode ? 'bg-blue-400' : 'bg-blue-600' : 
+          room.status === 'Reserved' ? isDarkMode ? 'bg-sky-400' : 'bg-sky-600' : 
           isDarkMode ? 'bg-amber-400' : 'bg-amber-600'
         }`}></span>
         <span className={`${isDarkMode ? 'bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-300' : ''}`}>

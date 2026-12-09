@@ -69,7 +69,7 @@
 .room-stats .reserved,
 .status.Reserved,
 .color-box.reserved {
-  background-color: #1e3a8a; /* bg-blue-900 equivalent */
+  background-color: #075985; /* sky-800: reserved */
 }
 
 .room-stats .maintenance,

@@ -475,7 +475,7 @@ const GuestsPage = () => {
                                         <tr key={guest.id} className={`${isDarkMode ? 'hover:bg-gray-800/50' : 'hover:bg-gray-50'} transition-colors duration-150`}>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
-                                                    <div className={`h-10 w-10 rounded-full bg-gradient-to-br ${guest.status === 'Checked In' ? 'from-blue-500 to-indigo-600' :
+                                                    <div className={`h-10 w-10 rounded-full bg-gradient-to-br ${guest.status === 'Checked In' ? 'from-sky-500 to-sky-600' :
                                                         guest.status === 'Checked Out' ? 'from-gray-500 to-gray-600' :
                                                             guest.status === 'Reserved' ? 'from-amber-500 to-yellow-600' :
                                                                 'from-purple-500 to-pink-600'
@@ -613,7 +613,7 @@ const GuestsPage = () => {
                                         >
                                             <div className="flex justify-between items-center">
                                                 <div className="flex items-center">
-                                                    <div className={`h-8 w-8 rounded-full bg-gradient-to-br ${guest.status === 'Checked In' ? 'from-blue-500 to-indigo-600' :
+                                                    <div className={`h-8 w-8 rounded-full bg-gradient-to-br ${guest.status === 'Checked In' ? 'from-sky-500 to-sky-600' :
                                                         guest.status === 'Checked Out' ? 'from-gray-500 to-gray-600' :
                                                             guest.status === 'Reserved' ? 'from-amber-500 to-yellow-600' :
                                                                 'from-purple-500 to-pink-600'

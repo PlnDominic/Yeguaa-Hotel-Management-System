@@ -90,7 +90,7 @@
   border-radius: 50%;
   opacity: 0;
   transition: opacity 0.3s ease;
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 15px rgba(250, 36, 60, 0.3);
 }
 
 .button-glow.red {
@@ -233,7 +233,7 @@
   background: rgba(255, 255, 255, 0.1);
   opacity: 0;
   transition: opacity 0.3s ease;
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 15px rgba(250, 36, 60, 0.2);
 }
 
 .nav-link:hover {
@@ -246,7 +246,7 @@
 
 .nav-link.active {
   background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 15px rgba(250, 36, 60, 0.3);
 }
 
 .icon-container {
@@ -428,13 +428,13 @@
 }
 
 .sidebar-container.light-mode .title-glow {
-  color: #1e3a8a;
+  color: #831326;
   text-shadow: none;
 }
 
 .sidebar-container.light-mode .hotel-logo {
-  border-color: #bfdbfe;
-  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.16);
+  border-color: #FFC6CE;
+  box-shadow: 0 3px 10px rgba(224, 21, 48, 0.16);
 }
 
 .sidebar-container.light-mode .toggle-button {
@@ -446,8 +446,8 @@
 }
 
 .sidebar-container.light-mode .toggle-button:hover {
-  color: #1d4ed8;
-  background: #dbeafe;
+  color: #BC0F27;
+  background: #FFE0E4;
   transform: translateY(-1px);
 }
 
@@ -470,17 +470,17 @@
 }
 
 .sidebar-container.light-mode .nav-link:hover {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border-color: #dbeafe;
+  color: #BC0F27;
+  background: #FFF1F3;
+  border-color: #FFE0E4;
   transform: translateX(3px);
 }
 
 .sidebar-container.light-mode .nav-link.active {
   color: #ffffff;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  border-color: #2563eb;
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+  background: linear-gradient(135deg, #E01530, #BC0F27);
+  border-color: #E01530;
+  box-shadow: 0 8px 18px rgba(224, 21, 48, 0.22);
 }
 
 .sidebar-container.light-mode .nav-link.active .link-highlight {
@@ -503,9 +503,9 @@
 }
 
 .sidebar-container.light-mode .footer-button:hover {
-  color: #1d4ed8;
-  border-color: #bfdbfe;
-  background: #eff6ff;
+  color: #BC0F27;
+  border-color: #FFC6CE;
+  background: #FFF1F3;
   transform: translateY(-1px);
 }
 

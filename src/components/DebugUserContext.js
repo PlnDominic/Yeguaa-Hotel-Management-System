@@ -40,7 +40,7 @@ const DebugUserContext = () => {
         onClick={testLogout}
         style={{
           padding: '10px 15px',
-          backgroundColor: '#007bff',
+          backgroundColor: '#FA243C',
           color: 'white',
           border: 'none',
           borderRadius: '4px',

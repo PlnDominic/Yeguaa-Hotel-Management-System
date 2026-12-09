@@ -6,7 +6,7 @@
 :root {
   color-scheme: dark;
   /* Dark theme: black + charcoal (neutral, no blue tint) */
-  --primary-color: #00A3FF;
+  --primary-color: #FA243C;
   --accent-color: #FA243C;
   --gray-dark: #1C1C1E;
   --gray-light: #F5F5F5;
@@ -222,7 +222,7 @@
   --text-primary: #ffffff;
   --text-secondary: #d1d5db;
   --text-tertiary: #9ca3af;
-  --accent-color: #3b82f6;
+  --accent-color: #FA243C;
   --border-color: #48484A;
   --card-bg: #1C1C1E;
   --sidebar-bg: #0A0A0A;
@@ -237,7 +237,7 @@
   --text-primary: #0A0A0A;
   --text-secondary: #48484A;
   --text-tertiary: #6b7280;
-  --accent-color: #2563eb;
+  --accent-color: #E01530;
   --border-color: #d1d5db;
   --card-bg: #ffffff;
   --sidebar-bg: #f3f4f6;
@@ -350,11 +350,11 @@ td {
 
 /* Dark/Light mode specifics for data tables */
 .dark-mode th {
-  color: #93c5fd;
+  color: #FF9DAA;
 }
 
 .light-mode th {
-  color: #3b82f6;
+  color: #FA243C;
 }
 
 .dark-mode td {
@@ -474,13 +474,13 @@ td {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+  background: linear-gradient(to bottom, #FA243C, #8b5cf6);
   border-radius: 4px;
   transition: all 0.3s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #2563eb, #7c3aed);
+  background: linear-gradient(to bottom, #E01530, #7c3aed);
 }
 
 /* Grid pattern background */
@@ -507,7 +507,7 @@ td {
   background: #ffffff;
   color: #1C1C1E;
   border-color: rgba(209, 213, 219, 0.9);
-  box-shadow: 0 25px 50px -25px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 25px 50px -25px rgba(224, 21, 48, 0.35);
 }
 
 .datepicker-theme-dark {
@@ -544,13 +544,13 @@ td {
 }
 
 .datepicker-nav-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(76, 29, 149, 0.15));
-  color: #1d4ed8;
+  background: linear-gradient(135deg, rgba(250, 36, 60, 0.15), rgba(76, 29, 149, 0.15));
+  color: #BC0F27;
 }
 
 .datepicker-theme-dark .datepicker-nav-button:hover:not(:disabled) {
   background: linear-gradient(135deg, rgba(96, 165, 250, 0.2), rgba(129, 140, 248, 0.2));
-  color: #bfdbfe;
+  color: #FFC6CE;
 }
 
 .datepicker-nav-button:disabled {
@@ -609,7 +609,7 @@ td {
   position: absolute;
   inset: 0;
   border-radius: 0.75rem;
-  border: 1px solid rgba(59, 130, 246, 0.45);
+  border: 1px solid rgba(250, 36, 60, 0.45);
   pointer-events: none;
 }
 
@@ -623,9 +623,9 @@ td {
 .datepicker-theme-light .react-datepicker__day--in-selecting-range,
 .datepicker-theme-light .react-datepicker__day--in-range,
 .datepicker-theme-light .react-datepicker__day--keyboard-selected {
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: linear-gradient(135deg, #FA243C, #FA243C);
   color: #ffffff !important;
-  box-shadow: 0 10px 20px -12px rgba(59, 130, 246, 0.6);
+  box-shadow: 0 10px 20px -12px rgba(250, 36, 60, 0.6);
 }
 
 .datepicker-theme-dark .datepicker-day:hover,

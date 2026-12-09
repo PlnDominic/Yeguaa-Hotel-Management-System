@@ -12,7 +12,7 @@ const CategoryModal = ({ isOpen, onClose, category = null }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    color: '#3B82F6' // Default color - blue
+    color: '#FA243C' // Default color - blue
   });
 
   const [errors, setErrors] = useState({});
@@ -24,14 +24,14 @@ const CategoryModal = ({ isOpen, onClose, category = null }) => {
       setFormData({
         name: category.name || '',
         description: category.description || '',
-        color: category.color || '#3B82F6'
+        color: category.color || '#FA243C'
       });
     } else {
       // Reset form when adding new category
       setFormData({
         name: '',
         description: '',
-        color: '#3B82F6'
+        color: '#FA243C'
       });
     }
     setErrors({});

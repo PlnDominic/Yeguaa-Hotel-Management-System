@@ -9,6 +9,8 @@ module.exports = {
     extend: {
       colors: {
         // Brand red (#FA243C) replaces the old orange everywhere `orange-*` classes are used.
+        blue: { 50:'#FFF1F3',100:'#FFE0E4',200:'#FFC6CE',300:'#FF9DAA',400:'#FF6478',500:'#FA243C',600:'#E01530',700:'#BC0F27',800:'#9C1026',900:'#831326',950:'#48040F' },
+        indigo: { 50:'#FFF1F3',100:'#FFE0E4',200:'#FFC6CE',300:'#FF9DAA',400:'#FF6478',500:'#FA243C',600:'#E01530',700:'#BC0F27',800:'#9C1026',900:'#831326',950:'#48040F' },
         orange: {
           50: '#FFF1F3', 100: '#FFE0E4', 200: '#FFC6CE', 300: '#FF9DAA', 400: '#FF6478',
           500: '#FA243C', 600: '#E01530', 700: '#BC0F27', 800: '#9C1026', 900: '#831326', 950: '#48040F',

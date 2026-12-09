@@ -7,7 +7,7 @@
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
   cursor: pointer;
-  border-top: 3px solid #3b82f6;
+  border-top: 3px solid #FA243C;
   display: flex;
   flex-direction: column;
   font-size: 0.85rem;
@@ -135,8 +135,8 @@
 .room-type {
   display: inline-block;
   padding: 4px 12px;
-  background: #eff6ff;
-  color: #1e40af;
+  background: #FFF1F3;
+  color: #9C1026;
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -224,12 +224,12 @@
 }
 
 .room-card .action-button.view {
-  background: #3b82f6;
+  background: #FA243C;
   color: white;
 }
 
 .room-card .action-button.view:hover {
-  background: #2563eb;
+  background: #E01530;
 }
 
 .room-card .action-button.reserve {

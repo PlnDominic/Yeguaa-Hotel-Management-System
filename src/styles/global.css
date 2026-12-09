@@ -14,8 +14,8 @@
 .dark .form-input:focus,
 .dark input:focus,
 .dark textarea:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+  border-color: #FA243C;
+  box-shadow: 0 0 0 2px rgba(250, 36, 60, 0.3);
 }
 
 .dark .form-select,

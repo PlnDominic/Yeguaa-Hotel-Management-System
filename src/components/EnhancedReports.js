@@ -19,7 +19,7 @@ const HOTEL_CONFIG = {
   website: 'www.yeguaahotel.com',
   logo: '/logo.jpg',
   colors: {
-    primary: '#1e40af',      // Blue
+    primary: '#9C1026',      // Blue
     secondary: '#059669',     // Green
     accent: '#dc2626',        // Red
     gold: '#d97706',         // Gold
@@ -29,7 +29,7 @@ const HOTEL_CONFIG = {
   theme: {
     // Professional gradient colors for reports
     gradient: {
-      primary: ['#1e3a8a', '#3b82f6'],
+      primary: ['#831326', '#FA243C'],
       secondary: ['#059669', '#10b981'],
       accent: ['#dc2626', '#ef4444']
     }

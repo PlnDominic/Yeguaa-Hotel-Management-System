@@ -343,10 +343,10 @@ const RestaurantPage = () => {
                               } transition-all duration-200 border border-opacity-20 backdrop-blur-sm ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'
                               }`}
                           >
-                            <div className="absolute top-0 left-0 w-1.5 h-full" style={{ backgroundColor: category.color || '#3B82F6' }}></div>
+                            <div className="absolute top-0 left-0 w-1.5 h-full" style={{ backgroundColor: category.color || '#FA243C' }}></div>
                             <div className="absolute top-0 right-0 w-24 h-24 rounded-full opacity-10"
                               style={{
-                                backgroundColor: category.color || '#3B82F6',
+                                backgroundColor: category.color || '#FA243C',
                                 filter: 'blur(25px)',
                                 transform: 'translate(30%, -30%)'
                               }}></div>
@@ -356,7 +356,7 @@ const RestaurantPage = () => {
                                   shadow-sm backdrop-blur-sm border border-opacity-20 ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'
                                 }`}
                               >
-                                <FaFolder className="text-base" style={{ color: category.color || '#3B82F6' }} />
+                                <FaFolder className="text-base" style={{ color: category.color || '#FA243C' }} />
                               </div>
                               <div>
                                 <span className="font-medium line-clamp-1">{category.name}</span>

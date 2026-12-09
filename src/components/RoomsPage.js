@@ -250,7 +250,7 @@ const RoomsPage = () => {
               className={`${activeFilter === 'reserved' ? '' : 'opacity-80'}`}
           >
               <span className="flex items-center">
-                <span className={`w-2 h-2 rounded-full ${isDarkMode ? 'bg-blue-400' : 'bg-blue-500'} mr-2`}></span>
+                <span className={`w-2 h-2 rounded-full ${isDarkMode ? 'bg-sky-400' : 'bg-sky-500'} mr-2`}></span>
             Reserved
               </span>
           </Button>
@@ -352,7 +352,7 @@ const RoomsPage = () => {
                 const getRoomStatusIndicator = (status) => {
                   if (status === 'Available') return isDarkMode ? 'bg-green-500' : 'bg-green-600';
                   if (status === 'Occupied') return isDarkMode ? 'bg-red-500' : 'bg-red-600';
-                  if (status === 'Reserved') return isDarkMode ? 'bg-blue-500' : 'bg-blue-600';
+                  if (status === 'Reserved') return isDarkMode ? 'bg-sky-500' : 'bg-sky-600';
                   return isDarkMode ? 'bg-amber-500' : 'bg-amber-600';
                 };
                 

@@ -1,13 +1,13 @@
 /* Communication center: one simple compose card and a readable log */
 .cc-page {
   --cc-bg: #ffffff; --cc-surface: #f8fafc; --cc-border: #e2e8f0; --cc-text: #0A0A0A; --cc-muted: #64748b;
-  --cc-input: #ffffff; --cc-input-border: #cbd5e1; --cc-accent: #2563eb; --cc-accent-soft: rgba(37, 99, 235, 0.12);
+  --cc-input: #ffffff; --cc-input-border: #cbd5e1; --cc-accent: #E01530; --cc-accent-soft: rgba(224, 21, 48, 0.12);
   --cc-danger: #dc2626; --cc-warn: #d97706; --cc-ok: #059669;
   color: var(--cc-text);
 }
 .cc-page--dark {
   --cc-bg: #111c30; --cc-surface: #0A0A0A; --cc-border: #26354d; --cc-text: #f1f5f9; --cc-muted: #94a3b8;
-  --cc-input: #0b1424; --cc-input-border: #3b4d69; --cc-accent: #3b82f6; --cc-accent-soft: rgba(59, 130, 246, 0.2);
+  --cc-input: #0b1424; --cc-input-border: #3b4d69; --cc-accent: #FA243C; --cc-accent-soft: rgba(250, 36, 60, 0.2);
   --cc-danger: #f87171; --cc-warn: #fbbf24; --cc-ok: #34d399;
 }
 .cc-card { background: var(--cc-bg); border: 1px solid var(--cc-border); border-radius: 14px; box-shadow: 0 1px 2px rgba(10, 10, 10, 0.05); }
@@ -53,7 +53,7 @@
 .cc-msg { line-height: 1.45; }
 .cc-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: rgba(100, 116, 139, 0.15); color: var(--cc-muted); }
 .cc-badge[data-tone='ok'] { background: rgba(5, 150, 105, 0.14); color: var(--cc-ok); }
-.cc-badge[data-tone='info'] { background: rgba(37, 99, 235, 0.14); color: var(--cc-accent); }
+.cc-badge[data-tone='info'] { background: rgba(224, 21, 48, 0.14); color: var(--cc-accent); }
 .cc-badge[data-tone='warn'] { background: rgba(217, 119, 6, 0.16); color: var(--cc-warn); }
 .cc-badge[data-tone='bad'] { background: rgba(220, 38, 38, 0.14); color: var(--cc-danger); }
 .cc-err { margin-top: 4px; font-size: 12px; color: var(--cc-danger); }

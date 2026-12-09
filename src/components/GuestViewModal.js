@@ -37,7 +37,7 @@ const GuestViewModal = ({ isOpen, onClose, guest }) => {
             <h3 className="text-lg font-semibold">{guest.name}</h3>
             <p className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
               <span className={`px-2 py-1 text-xs rounded ${
-                guest.status === 'Checked In' ? 'bg-blue-200 text-blue-800' : 
+                guest.status === 'Checked In' ? 'bg-sky-200 text-sky-800' : 
                 guest.status === 'Checked Out' ? 'bg-gray-200 text-gray-800' : 
                 guest.status === 'Reserved' ? 'bg-green-200 text-green-800' : 
                 'bg-yellow-200 text-yellow-800'

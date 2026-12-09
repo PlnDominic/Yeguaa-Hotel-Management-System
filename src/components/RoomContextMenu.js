@@ -48,8 +48,8 @@ const RoomContextMenu = ({ position, room, onClose, onAction, isDarkMode = true 
         left: position.x,
         backdropFilter: 'blur(8px)',
         boxShadow: isDarkMode 
-          ? '0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(30, 58, 138, 0.1)' 
-          : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(59, 130, 246, 0.1)'
+          ? '0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(131, 19, 38, 0.1)' 
+          : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(250, 36, 60, 0.1)'
       }}
       onContextMenu={handleContextMenu}
     >

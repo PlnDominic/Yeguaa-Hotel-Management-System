@@ -1151,11 +1151,11 @@ const Dashboard = () => {
             symbol: 'circle',
             symbolSize: 8,
             lineStyle: {
-              color: '#3082f6',
+              color: '#FA243C',
               width: 3
             },
             itemStyle: {
-              color: '#3082f6',
+              color: '#FA243C',
               borderColor: isDarkMode ? '#000000' : '#ffffff',
               borderWidth: 2
             },
@@ -1338,7 +1338,7 @@ const Dashboard = () => {
               {
                 value: reservedRooms,
                 name: 'Reserved',
-                itemStyle: { color: '#3b82f6' }
+                itemStyle: { color: '#0ea5e9' }
               },
               {
                 value: availableRooms,

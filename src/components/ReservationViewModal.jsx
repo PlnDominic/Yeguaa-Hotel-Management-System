@@ -53,7 +53,7 @@ const ReservationViewModal = ({ isOpen, onClose, reservation }) => {
                   <span className="font-medium">Status:</span>
                   <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
                     reservation.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
-                    reservation.status === 'Checked In' ? 'bg-blue-100 text-blue-800' :
+                    reservation.status === 'Checked In' ? 'bg-sky-100 text-sky-800' :
                     reservation.status === 'Checked Out' ? 'bg-gray-100 text-gray-800' :
                     reservation.status === 'Cancelled' ? 'bg-red-100 text-red-800' :
                     'bg-yellow-100 text-yellow-800'
