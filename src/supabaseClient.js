@@ -88,7 +88,7 @@ const logRLSError = (error, operation, tableName) => {
 
 // Create a custom Supabase client with error handling
 // Fetch used for every Supabase request: logs permission errors and retries once after a 401
-const loggingFetch = (...args) => {
+const baseFetch = (...args) => {
       // Extract request information for better error logging
       const url = args[0];
       const method = args[1]?.method || 'GET';
@@ -158,6 +158,58 @@ const loggingFetch = (...args) => {
       });
 };
 
+// ---- Instant page opens: stale-while-revalidate for REST reads ---------------------------------
+// After a route change, the first reads are answered from the last response (when we have one)
+// while a fresh copy is fetched in the background. Any write or RPC clears the cache, and reads
+// outside the navigation window (realtime refetches, manual refresh) always go to the network.
+const readCache = new Map();
+const CACHE_MAX_AGE = 10 * 60 * 1000;
+let staleOkUntil = 0;
+export const markNavigation = () => { staleOkUntil = Date.now() + 1500; };
+
+const cacheKey = (url, opts) => {
+  const h = new Headers(opts?.headers || {});
+  return [url, h.get('authorization'), h.get('accept'), h.get('prefer'), h.get('range')].join('|');
+};
+
+const replay = (hit) => new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: hit.headers });
+
+const cachingFetch = async (...args) => {
+  const [input, opts] = args;
+  const url = typeof input === 'string' ? input : input?.url || String(input);
+  const method = (opts?.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
+  const isRest = url.includes('/rest/v1/');
+  if (!isRest) return baseFetch(...args);
+  if (method !== 'GET') {
+    // A write drops every cached read of that table, including reads that embed it; an RPC could touch anything
+    const m = /\/rest\/v1\/([^/?]+)/.exec(url);
+    const table = m && m[1];
+    if (!table || table === 'rpc') readCache.clear();
+    else {
+      for (const k of [...readCache.keys()]) {
+        let d = k; try { d = decodeURIComponent(k); } catch (e) { /* keep raw */ }
+        if (d.includes('/rest/v1/' + table + '?') || d.includes('/rest/v1/' + table + '|') || d.includes(table + '(') || d.includes(table + '!')) readCache.delete(k);
+      }
+    }
+    return baseFetch(...args);
+  }
+
+  const key = cacheKey(url, opts);
+  const hit = readCache.get(key);
+  const refresh = () => baseFetch(...args).then(async (res) => {
+    if (res.ok) {
+      const body = await res.clone().arrayBuffer();
+      readCache.set(key, { body, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], t: Date.now() });
+    }
+    return res;
+  });
+  if (hit && Date.now() - hit.t < CACHE_MAX_AGE && Date.now() < staleOkUntil) {
+    refresh().catch(() => {});
+    return replay(hit);
+  }
+  return refresh();
+};
+
 // Create a custom Supabase client with error handling
 const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -165,7 +217,7 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     detectSessionInUrl: true
   },
-  global: { fetch: loggingFetch }
+  global: { fetch: cachingFetch }
 });
 
 

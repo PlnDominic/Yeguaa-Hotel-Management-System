@@ -27,7 +27,6 @@ const PoolPage = () => {
 
     const fetchTransactions = async () => {
         try {
-            setLoading(true);
             const { data, error } = await supabase
                 .from('pool_visits')
                 .select('*')

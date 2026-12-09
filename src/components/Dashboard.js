@@ -391,7 +391,6 @@ const Dashboard = () => {
   const fetchRoomData = async () => {
     console.log("Fetching room data for dashboard");
     try {
-      setLoading(true);
       // Use refreshData from context instead of local getRooms
       await refreshData(true);
     } catch (error) {

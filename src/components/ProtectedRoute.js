@@ -8,12 +8,17 @@ import { toast } from 'react-hot-toast';
  * ProtectedRoute - A wrapper component that protects routes from unauthorized access
  * It checks if the user is logged in and redirects to landing page if not
  */
+// Remembers the access decision per user and page so revisiting a page never shows a "Loading…" frame.
+const accessCache = new Map();
+
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading: isLoading } = useUser();
   const location = useLocation();
   const { hasDepartmentAccess } = usePermission();
-  const [isCheckingAccess, setIsCheckingAccess] = useState(true);
-  const [hasAccess, setHasAccess] = useState(false);
+  const cacheKey = `${currentUser?.id || ''}:${location.pathname}`;
+  const cached = currentUser ? accessCache.get(cacheKey) : undefined;
+  const [isCheckingAccess, setIsCheckingAccess] = useState(cached === undefined);
+  const [hasAccess, setHasAccess] = useState(cached === true);
 
   // Function to get page name from path for permission checking
   const getPageNameFromPath = (pathname) => {
@@ -130,9 +135,20 @@ const ProtectedRoute = ({ children }) => {
     checkAccess();
   }, [currentUser, location.pathname, hasDepartmentAccess]);
 
-  // While checking authentication status
-  if (isLoading || isCheckingAccess) {
-    return <div>Loading...</div>;
+  useEffect(() => {
+    if (currentUser && !isCheckingAccess) accessCache.set(cacheKey, hasAccess);
+  }, [currentUser, isCheckingAccess, hasAccess, cacheKey]);
+
+  // While checking authentication status: render nothing (no loading screen); a known decision renders at once
+  // Signed-in users see the page straight away; the access check finishes behind it and redirects if needed
+  if (isLoading && !currentUser) {
+    return null;
+  }
+  if (isCheckingAccess && !currentUser) {
+    return null;
+  }
+  if (isCheckingAccess && currentUser) {
+    return <>{children}</>;
   }
 
   // If not authenticated, redirect to landing page

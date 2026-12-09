@@ -14,7 +14,6 @@ const BarManagement = () => {
 
   // Fetch drinks from the database (using menu items with beverage categories)
   const fetchDrinks = async () => {
-    setLoading(true);
     try {
       const { data, error } = await supabase
         .from('restaurant_menu_items')

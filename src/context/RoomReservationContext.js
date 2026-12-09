@@ -106,6 +106,8 @@ function reducer(state, action) {
       return { ...state, reservations: action.payload, isDataFresh: true };
 
     case 'SET_LOADING':
+      // Only the very first load shows a loading state; later refreshes update silently
+      if (action.payload && state.rooms && state.rooms.length > 0) return state;
       return { ...state, loading: action.payload };
 
     case 'SET_ERROR':

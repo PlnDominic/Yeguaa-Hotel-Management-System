@@ -21,7 +21,6 @@ export const InventoryProvider = ({ children }) => {
   // Fetch all inventory items
   const fetchInventoryItems = async () => {
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from('inventory_items')
         .select('*, inventory_categories(id, name)')
@@ -43,7 +42,6 @@ export const InventoryProvider = ({ children }) => {
   // Fetch all categories
   const fetchCategories = async () => {
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from('inventory_categories')
         .select('*')
@@ -64,7 +62,6 @@ export const InventoryProvider = ({ children }) => {
   // Fetch all transactions
   const fetchTransactions = async () => {
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from('inventory_transactions')
         .select('*, item:item_id(name, sku)')
@@ -85,7 +82,6 @@ export const InventoryProvider = ({ children }) => {
   // Add a new inventory item
   const addInventoryItem = async (itemData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_items')
@@ -111,7 +107,6 @@ export const InventoryProvider = ({ children }) => {
   // Update an existing inventory item
   const updateInventoryItem = async (id, itemData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_items')
@@ -138,7 +133,6 @@ export const InventoryProvider = ({ children }) => {
   // Delete an inventory item
   const deleteInventoryItem = async (id) => {
     try {
-      setLoading(true);
 
       const { error } = await supabase
         .from('inventory_items')
@@ -163,7 +157,6 @@ export const InventoryProvider = ({ children }) => {
   // Add a new category
   const addCategory = async (categoryData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_categories')
@@ -189,7 +182,6 @@ export const InventoryProvider = ({ children }) => {
   // Update an existing category
   const updateCategory = async (id, categoryData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_categories')
@@ -216,7 +208,6 @@ export const InventoryProvider = ({ children }) => {
   // Delete a category
   const deleteCategory = async (id) => {
     try {
-      setLoading(true);
 
       const { error } = await supabase
         .from('inventory_categories')
@@ -241,7 +232,6 @@ export const InventoryProvider = ({ children }) => {
   // Add a new transaction
   const addTransaction = async (transactionData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_transactions')
@@ -284,7 +274,6 @@ export const InventoryProvider = ({ children }) => {
   // Update an existing transaction
   const updateTransaction = async (id, transactionData) => {
     try {
-      setLoading(true);
 
       const { data, error } = await supabase
         .from('inventory_transactions')
@@ -311,7 +300,6 @@ export const InventoryProvider = ({ children }) => {
   // Delete a transaction
   const deleteTransaction = async (id) => {
     try {
-      setLoading(true);
 
       const { error } = await supabase
         .from('inventory_transactions')
@@ -388,7 +376,6 @@ export const InventoryProvider = ({ children }) => {
     // Department Stock Functions
     fetchDepartmentStock: async (departmentName) => {
       try {
-        setLoading(true);
         const { data, error } = await supabase
           .from('department_stock')
           .select('*, item:item_id(*)')
@@ -408,7 +395,6 @@ export const InventoryProvider = ({ children }) => {
     transferStock: async (transferData) => {
       // transferData: { item_id, quantity, from_location, to_location, notes }
       try {
-        setLoading(true);
 
         // 1. Create transaction record
         const { data: transaction, error: transError } = await supabase
@@ -506,7 +492,6 @@ export const InventoryProvider = ({ children }) => {
     processStockUsage: async (usageData) => {
       // usageData: [{ inventory_item_id, quantity, department_name, reference }]
       try {
-        setLoading(true);
         const errors = [];
 
         for (const usage of usageData) {

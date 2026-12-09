@@ -16,7 +16,6 @@ const TableManagement = () => {
 
   // Fetch tables from the database
   const fetchTables = async () => {
-    setLoading(true);
     try {
       const { data, error } = await supabase
         .from('restaurant_tables')

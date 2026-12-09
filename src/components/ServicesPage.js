@@ -22,7 +22,6 @@ const ServicesPage = () => {
 
   // Function to fetch services from Supabase
   const fetchServices = async () => {
-    setIsLoading(true);
     setError(null);
 
     try {
