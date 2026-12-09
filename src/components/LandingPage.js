@@ -7,12 +7,8 @@ function LandingPage() {
     <div className="lp">
       <div className="lp-bg" role="img" aria-label="Aerial view of Yeguaa Hotel and its courtyard" />
 
-      <header className="lp-top">
-        <img src="/logo256.png" alt="" className="lp-mark" />
-        <span className="lp-name">Yeguaa</span>
-      </header>
-
       <main className="lp-main">
+        <img src="/logo256.png" alt="" className="lp-mark" />
         <p className="lp-kicker">Hotel Management System</p>
         <h1 className="lp-title">Yeguaa Hotel</h1>
         <div className="lp-actions">
