@@ -9,7 +9,7 @@ import {
 } from 'react-icons/fa';
 import ThemeToggle from '../ThemeToggle';
 import { toast } from 'react-hot-toast';
-import * as XLSX from 'xlsx';
+import { downloadXlsx } from '../../utils/exportXlsx';
 
 const StaffTimeAttendancePage = () => {
   const navigate = useNavigate();
@@ -373,26 +373,6 @@ const StaffTimeAttendancePage = () => {
         ]);
       });
 
-      // Create workbook and worksheet
-      const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
-
-      // Set column widths
-      const columnWidths = [
-        { wch: 20 }, // Staff Name
-        { wch: 20 }, // Position
-        { wch: 12 }, // Date
-        { wch: 10 }, // Day
-        { wch: 10 }, // Clock In
-        { wch: 10 }, // Clock Out
-        { wch: 10 }, // Duration
-        { wch: 40 }  // Notes
-      ];
-
-      worksheet['!cols'] = columnWidths;
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Time Entries');
-
       // Generate filename with current date
       const currentDate = format(new Date(), 'yyyy-MM-dd');
       let filename = `Timesheet_${currentDate}`;
@@ -407,7 +387,7 @@ const StaffTimeAttendancePage = () => {
       }
 
       // Export to Excel file
-      XLSX.writeFile(workbook, `${filename}.xlsx`);
+      await downloadXlsx(`${filename}.xlsx`, [{ name: 'Time Entries', rows: worksheetData, widths: [20, 20, 12, 10, 10, 10, 10, 40] }]);
 
       toast.success('Timesheet exported successfully');
     } catch (error) {

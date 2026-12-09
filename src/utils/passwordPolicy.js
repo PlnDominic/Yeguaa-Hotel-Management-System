@@ -1,21 +1,10 @@
-// One password policy for every screen that sets a password.
-export const MIN_LENGTH = 10;
+import { MIN_LENGTH, passwordProblems } from '../server/passwordRules';
 
-const COMMON = ['password', 'password1', 'qwerty', 'letmein', 'welcome', 'admin', 'yeguaa', 'hotel', '12345678', '123456789', '1234567890', 'abc123'];
+// One password policy for every screen that sets a password; the rules live in server/passwordRules.js.
+export { MIN_LENGTH };
 
 /** Returns a list of problems (empty = acceptable). `context` may carry email/name to forbid. */
-export const validatePassword = (password, context = {}) => {
-  const problems = [];
-  const value = String(password || '');
-  if (value.length < MIN_LENGTH) problems.push(`Use at least ${MIN_LENGTH} characters.`);
-  if (!/[a-z]/.test(value) || !/[A-Z]/.test(value)) problems.push('Mix upper and lower case letters.');
-  if (!/\d/.test(value)) problems.push('Include at least one number.');
-  const lower = value.toLowerCase();
-  if (COMMON.some((c) => lower.includes(c))) problems.push('Avoid common words like "password" or the hotel name.');
-  const local = String(context.email || '').split('@')[0].toLowerCase();
-  if (local.length >= 3 && lower.includes(local)) problems.push('Do not include your email name.');
-  return problems;
-};
+export const validatePassword = (password, context = {}) => passwordProblems(password, context.email);
 
 /** Cryptographically random temporary password that always satisfies the policy. */
 export const generateTempPassword = (length = 14) => {

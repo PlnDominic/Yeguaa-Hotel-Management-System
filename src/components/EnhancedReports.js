@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { format, subDays } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 import html2canvas from 'html2canvas';
 import { supabase } from '../supabaseClient';
 import { useUser } from '../context/UserContext';

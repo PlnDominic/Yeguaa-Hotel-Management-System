@@ -98,37 +98,6 @@ export const UserProvider = ({ children }) => {
         setCurrentUser(null);
     };
 
-    // Demo login (for development/testing)
-    const demoLogin = async (role = 'staff', department = 'Front Desk') => {
-        setLoading(true);
-        setError(null);
-        try {
-            const demoUser = {
-                id: `demo-${role}-id`,
-                email: `${role}@example.com`,
-                role: role,
-                department: department,
-                fullName: `Demo ${role.charAt(0).toUpperCase() + role.slice(1)}`,
-                createdAt: new Date().toISOString()
-            };
-            await setCurrentUser(demoUser); // setCurrentUser now handles permission fetching
-            const redirectPath = getRedirectPath(role, department);
-            navigate(redirectPath);
-        } catch (err) {
-            console.error('Demo login error:', err);
-            setError('Failed to perform demo login.');
-            setCurrentUser(null);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Demo logout
-    const demoLogout = () => {
-        setCurrentUser(null);
-        navigate('/landing');
-    };
-
     // Function to refresh current user data and permissions
     const refreshCurrentUser = async () => {
         if (user && user.id) {
@@ -192,8 +161,6 @@ export const UserProvider = ({ children }) => {
             logoutUser,
             loginUser,
             loginError,
-            demoLogin,
-            demoLogout,
             refreshCurrentUser, // Provide refresh function
             error
         }}>

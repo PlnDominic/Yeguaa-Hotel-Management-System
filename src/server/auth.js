@@ -39,11 +39,14 @@ const authenticate = async (authHeader) => {
     .eq('user_id', data.user.id)
     .maybeSingle();
 
+  // A sign-in without a staff profile (for example a half-deleted account) gets no access.
+  if (!profile) return deny(403, 'No staff profile for this account');
+
   return {
     supabase,
     user: data.user,
-    role: profile?.role || 'staff',
-    department: profile?.department || null,
+    role: profile.role || 'staff',
+    department: profile.department || null,
   };
 };
 

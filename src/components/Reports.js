@@ -7,7 +7,7 @@ import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format, subDays, parseISO, isToday, isAfter, isBefore, addDays, differenceInDays } from 'date-fns';
-import * as XLSX from 'xlsx';
+import { downloadXlsx } from '../utils/exportXlsx';
 import supabase from '../supabaseClient';
 import { FaFilePdf, FaFileExcel, FaFileCsv, FaEye, FaShareAlt, FaDownload, FaEnvelope, FaLink, FaTimesCircle } from 'react-icons/fa';
 import { v4 as uuidv4 } from 'uuid';
@@ -435,8 +435,7 @@ const Reports = () => {
   };
 
   // Generate Excel Report
-  const generateExcelReport = () => {
-    const wb = XLSX.utils.book_new();
+  const generateExcelReport = async () => {
 
     // Financial Data Sheet
     const roomRevenue = financialData.reduce((sum, inv) => sum + (parseFloat(inv.room_total) || 0), 0);
@@ -454,9 +453,6 @@ const Reports = () => {
       ['Total Revenue', totalRevenue]
     ];
 
-    const wsFinancial = XLSX.utils.aoa_to_sheet(financialSheetData);
-    XLSX.utils.book_append_sheet(wb, wsFinancial, "Financials");
-
     // Pool Visits Sheet
     const poolData = [['Date', 'Guest', 'Amount', 'Payment Method']];
     poolVisits.forEach(v => {
@@ -467,11 +463,11 @@ const Reports = () => {
         v.payment_method
       ]);
     });
-    const wsPool = XLSX.utils.aoa_to_sheet(poolData);
-    XLSX.utils.book_append_sheet(wb, wsPool, "Pool Visits");
-
     const filename = `Report_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
-    XLSX.writeFile(wb, filename);
+    await downloadXlsx(filename, [
+      { name: 'Financials', rows: financialSheetData },
+      { name: 'Pool Visits', rows: poolData },
+    ]);
 
     saveReportToSupabase({
       id: uuidv4(),

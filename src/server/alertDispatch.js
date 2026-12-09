@@ -20,6 +20,18 @@ const buildDigest = (flags, hotelName) => {
  * Returns { detected, sent, failed, skipped, recipients }.
  */
 const dispatchAlerts = async ({ supabase, sendSms, sendAlertEmail, hotelName = 'Yeguaa Hotel', days = 2 }) => {
+  // Only one run at a time, so the cron and a manual press cannot message the same flags twice.
+  const claim = await supabase.rpc('claim_alert_dispatch', { p_seconds: 300 });
+  if (claim.error) throw new Error(`Could not start alert run: ${claim.error.message}`);
+  if (!claim.data) return { detected: 0, sent: 0, failed: 0, skipped: 0, recipients: 0, busy: true };
+  try {
+    return await runDispatch({ supabase, sendSms, sendAlertEmail, hotelName, days });
+  } finally {
+    await supabase.rpc('release_alert_dispatch');
+  }
+};
+
+const runDispatch = async ({ supabase, sendSms, sendAlertEmail, hotelName, days }) => {
   const summary = { detected: 0, sent: 0, failed: 0, skipped: 0, recipients: 0 };
 
   const detection = await supabase.rpc('detect_red_flags', { p_days: days });
@@ -46,7 +58,7 @@ const dispatchAlerts = async ({ supabase, sendSms, sendAlertEmail, hotelName = '
       flag_id: f.flag_id, recipient_id: recipient.id, channel: recipient.channel, status, error: result.success ? null : String(result.error || 'unknown'),
     }));
     const { error: logError } = await supabase.from('red_flag_alerts').insert(rows);
-    if (logError) throw new Error(`Sent but could not log the delivery: ${logError.message}`);
+    if (logError && logError.code !== '23505') throw new Error(`Sent but could not log the delivery: ${logError.message}`);
     if (result.success) summary.sent += flags.length; else summary.failed += flags.length;
   }
   return summary;
