@@ -13,6 +13,8 @@ const CheckInValidationModal = ({ reservation, room, onCancel, onConfirm }) => {
     idType: ID_TYPES[0],
     idNumber: '',
     depositAmount: '',
+    depositMethod: 'Cash',
+    depositReference: '',
     paymentConfirmed: reservation.payment_status === 'Paid',
     policyAcknowledged: false,
     overrideReason: ''
@@ -69,6 +71,16 @@ const CheckInValidationModal = ({ reservation, room, onCancel, onConfirm }) => {
             <input aria-label="Deposit amount" type="number" min="0" step="0.01" placeholder="Deposit received (GH₵)" value={form.depositAmount} onChange={set('depositAmount')} className={input} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.paymentConfirmed} onChange={set('paymentConfirmed')} /> Payment confirmed</label>
           </div>
+          {Number(form.depositAmount) > 0 && (
+            <div className="grid grid-cols-2 gap-3">
+              <select aria-label="Deposit payment method" value={form.depositMethod} onChange={set('depositMethod')} className={input}>
+                {['Cash', 'Mobile Money', 'Card', 'Bank Transfer'].map((m) => <option key={m}>{m}</option>)}
+              </select>
+              {form.depositMethod !== 'Cash' && (
+                <input aria-label="Deposit payment reference" placeholder="Transaction reference (required)" value={form.depositReference} onChange={set('depositReference')} required className={input} />
+              )}
+            </div>
+          )}
           {noPayment && (
             <input aria-label="Reason for checking in without payment" placeholder="No deposit/payment — reason for proceeding" value={form.overrideReason} onChange={set('overrideReason')} className={input} />
           )}

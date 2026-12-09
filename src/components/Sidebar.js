@@ -31,7 +31,13 @@ import {
   faClipboardCheck,
   faAddressBook,
   faCommentSms,
-  faShieldHalved
+  faShieldHalved,
+  faBook,
+  faCashRegister,
+  faBuildingColumns,
+  faTruck,
+  faBookOpen,
+  faGaugeHigh
 } from '@fortawesome/free-solid-svg-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
@@ -55,6 +61,8 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
 
   const isAdmin = currentUser?.role === 'admin';
   const isManager = currentUser?.role === 'manager';
+  const isAccountant = currentUser?.role === 'accountant';
+  const isFinance = isAdmin || isManager || isAccountant || currentUser?.role === 'administrator';
   const isStaff = currentUser?.role === 'staff';
 
   // Define all possible sidebar links with their icons
@@ -84,6 +92,12 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     { name: 'Supermarket', path: '/supermarket', icon: faShoppingCart },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
     { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
+    { name: 'Owner', path: '/owner', icon: faGaugeHigh, show: isAdmin || isManager || currentUser?.role === 'administrator' },
+    { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
+    { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },
+    { name: 'Reconciliation', path: '/reconciliation', icon: faBuildingColumns, show: isFinance },
+    { name: 'Procurement', path: '/procurement', icon: faTruck, show: isFinance || currentUser?.department === 'Food & Beverage' },
+    { name: 'Recipes', path: '/recipes', icon: faBookOpen, show: isFinance || currentUser?.department === 'Food & Beverage' },
     { name: 'Reports', path: '/reports', icon: faChartBar, show: isAdmin || isManager },
     { name: 'Settings', path: '/settings', icon: faCog },
     { name: 'Access Control', path: '/admin/access-control', icon: faUserShield, show: isAdmin },

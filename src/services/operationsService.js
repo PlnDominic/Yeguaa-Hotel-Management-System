@@ -334,6 +334,8 @@ export const saveCheckInRecord = async ({ reservation, form }) => {
     id_type: form.idType,
     id_number: String(form.idNumber).trim(),
     deposit_amount: Number(form.depositAmount) || 0,
+    deposit_method: form.depositMethod || 'Cash',
+    deposit_reference: String(form.depositReference || '').trim() || null,
     payment_confirmed: Boolean(form.paymentConfirmed) || Number(form.depositAmount) > 0,
     policy_acknowledged: Boolean(form.policyAcknowledged),
     override_reason: String(form.overrideReason || '').trim() || null,

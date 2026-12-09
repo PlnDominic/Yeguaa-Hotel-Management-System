@@ -67,7 +67,8 @@ const ProtectedRoute = ({ children }) => {
     }
 
     // Control Centre: every signed-in user can request approvals; managers-only tabs are enforced by the database
-    if (path === 'controls') {
+    // Finance pages: the database decides who can read or write; the pages explain when access is missing
+    if (['controls', 'owner', 'accounting', 'cash', 'reconciliation', 'procurement', 'recipes'].includes(path)) {
       return null;
     }
 

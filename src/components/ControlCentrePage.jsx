@@ -9,8 +9,13 @@ const KINDS = [
   ['complimentary', 'Complimentary item / room'], ['cancellation', 'Cancellation'],
   ['stock_adjustment', 'Stock adjustment'], ['wastage', 'Wastage / staff meal'], ['expense', 'Expense'],
   ['room_block', 'Block a room'], ['free_entry', 'Free pool entry'], ['price_override', 'Price override'],
-  ['late_checkout', 'Late check-out'], ['other', 'Other']
+  ['late_checkout', 'Late check-out'], ['checkout_with_balance', 'Check-out with unpaid balance'],
+  ['manual_journal', 'Manual accounting journal'], ['period_reopen', 'Reopen a closed month'],
+  ['supplier_invoice', 'Supplier invoice'], ['petty_cash', 'Petty cash'], ['other', 'Other']
 ];
+// Kinds that must point at a specific record so the database can tie the approval to one action.
+const NEEDS_ITEM = ['stock_adjustment', 'wastage'];
+const NEEDS_ROOM = ['checkout_with_balance'];
 const kindLabel = Object.fromEntries(KINDS);
 const SEVERITY = { high: 'bg-red-600 text-white', medium: 'bg-amber-500 text-white', low: 'bg-gray-500 text-white' };
 const fmtTime = (v) => (v ? new Date(v).toLocaleString() : '');
@@ -30,7 +35,13 @@ const ControlCentrePage = () => {
   const [names, setNames] = useState({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
-  const [form, setForm] = useState({ kind: 'void', amount: '', reason: '' });
+  const [form, setForm] = useState({ kind: 'void', amount: '', reason: '', subject: '' });
+  const [items, setItems] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [recipients, setRecipients] = useState([]);
+  const [deliveries, setDeliveries] = useState([]);
+  const [recipientForm, setRecipientForm] = useState({ name: '', channel: 'sms', destination: '', min_severity: 'high' });
+  const isAdmin = ['admin', 'administrator'].includes(currentUser?.role);
 
   const card = dark ? 'bg-gray-800 border-gray-700 text-gray-100' : 'bg-white border-gray-200 text-gray-900';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
@@ -71,6 +82,54 @@ const ControlCentrePage = () => {
   }, [auditTable]);
 
   useEffect(() => { loadNames(); }, [loadNames]);
+  useEffect(() => {
+    if (tab !== 'approvals') return;
+    supabase.from('inventory_items').select('id, name').order('name').then(({ data }) => setItems(data || []));
+    supabase.from('rooms').select('id, room_number, status').eq('status', 'Occupied').order('room_number').then(({ data }) => setRooms(data || []));
+  }, [tab]);
+
+  const loadAlerts = useCallback(async () => {
+    const [r, d] = await Promise.all([
+      supabase.from('alert_recipients').select('*').order('created_at'),
+      supabase.from('red_flag_alerts').select('*').order('sent_at', { ascending: false }).limit(30)
+    ]);
+    if (r.error) return fail(r.error);
+    setRecipients(r.data || []); setDeliveries(d.data || []);
+  }, []);
+  useEffect(() => { if (isManager && tab === 'alerts') loadAlerts(); }, [isManager, tab, loadAlerts]);
+
+  const sendAlertsNow = async () => {
+    setBusy(true); setMessage(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const res = await fetch('/api/alerts/dispatch', { method: 'POST', headers: { Authorization: `Bearer ${sessionData?.session?.access_token || ''}` } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.success) throw new Error(body.error || `Request failed (${res.status})`);
+      setMessage({ ok: true, text: `${body.detected} new flag${body.detected === 1 ? '' : 's'} found. ${body.sent} alert${body.sent === 1 ? '' : 's'} sent${body.failed ? `, ${body.failed} failed` : ''}${body.skipped ? `, ${body.skipped} not sent because SMS or email is not set up on the server` : ''}.` });
+      loadAlerts(); loadFlags();
+    } catch (e) { fail(e); }
+    setBusy(false);
+  };
+
+  const addRecipient = async (e) => {
+    e.preventDefault();
+    const { error } = await supabase.from('alert_recipients').insert({ ...recipientForm, destination: recipientForm.destination.trim() });
+    if (error) return fail(error);
+    setRecipientForm({ ...recipientForm, name: '', destination: '' });
+    setMessage({ ok: true, text: 'Recipient added.' });
+    loadAlerts();
+  };
+  const toggleRecipient = async (r) => {
+    const { error } = await supabase.from('alert_recipients').update({ active: !r.active }).eq('id', r.id);
+    if (error) return fail(error);
+    loadAlerts();
+  };
+  const removeRecipient = async (r) => {
+    if (!window.confirm(`Remove ${r.name}?`)) return;
+    const { error } = await supabase.from('alert_recipients').delete().eq('id', r.id);
+    if (error) return fail(error);
+    loadAlerts();
+  };
   useEffect(() => { if (isManager && tab === 'flags') loadFlags(); }, [isManager, tab, loadFlags]);
   useEffect(() => { if (tab === 'approvals') loadApprovals(); }, [tab, loadApprovals]);
   useEffect(() => { if (isManager && tab === 'audit') loadAudit(); }, [isManager, tab, loadAudit]);
@@ -106,14 +165,18 @@ const ControlCentrePage = () => {
   const submitRequest = async (e) => {
     e.preventDefault();
     setBusy(true); setMessage(null);
+    const needsItem = NEEDS_ITEM.includes(form.kind); const needsRoom = NEEDS_ROOM.includes(form.kind);
+    if ((needsItem || needsRoom) && !form.subject) { setBusy(false); return fail(new Error(needsItem ? 'Choose the stock item.' : 'Choose the room.')); }
     const { error } = await supabase.from('approval_requests').insert({
       kind: form.kind,
       amount: form.amount === '' ? null : Number(form.amount),
-      reason: form.reason.trim()
+      reason: form.reason.trim(),
+      ...(needsItem ? { subject_table: 'inventory_items', subject_id: form.subject } : {}),
+      ...(needsRoom ? { subject_table: 'rooms', subject_id: String(form.subject) } : {})
     });
     setBusy(false);
     if (error) return fail(error);
-    setForm({ kind: form.kind, amount: '', reason: '' });
+    setForm({ kind: form.kind, amount: '', reason: '', subject: '' });
     setMessage({ ok: true, text: 'Request sent to management.' });
     loadApprovals();
   };
@@ -123,7 +186,7 @@ const ControlCentrePage = () => {
   const tabs = [
     ...(isManager ? [['flags', `Red flags${flagFilter === 'open' && openFlagCount ? ` (${openFlagCount})` : ''}`]] : []),
     ['approvals', `Approvals${pending.length ? ` (${pending.length})` : ''}`],
-    ...(isManager ? [['audit', 'Audit trail']] : [])
+    ...(isManager ? [['audit', 'Audit trail'], ['alerts', 'Alerts']] : [])
   ];
 
   return (
@@ -181,9 +244,19 @@ const ControlCentrePage = () => {
             <form onSubmit={submitRequest} className={`rounded-xl border p-4 space-y-3 h-fit ${card}`}>
               <h3 className="font-semibold">Ask for approval</h3>
               <p className={`text-xs ${muted}`}>Voids, refunds, discounts, complimentary items, adjustments and write-offs need a manager's decision. You cannot approve your own request.</p>
-              <select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+              <select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value, subject: '' })}>
                 {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
+              {NEEDS_ITEM.includes(form.kind) && (
+                <select className={input} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required>
+                  <option value="">Which stock item?</option>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+              )}
+              {NEEDS_ROOM.includes(form.kind) && (
+                <select className={input} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required>
+                  <option value="">Which room?</option>{rooms.map((r) => <option key={r.id} value={r.id}>Room {r.room_number}</option>)}
+                </select>
+              )}
               <input className={input} type="number" min="0" step="0.01" placeholder="Amount (GH₵), if any"
                 value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
               <textarea className={input} rows={3} required minLength={5} placeholder="Reason (required): what, where and why"
@@ -216,6 +289,51 @@ const ControlCentrePage = () => {
                   )}
                 </div>
               ))}
+            </div>
+          </section>
+        )}
+
+
+        {tab === 'alerts' && isManager && (
+          <section className="space-y-4">
+            <div className={`rounded-xl border p-4 space-y-2 ${card}`}>
+              <h3 className="font-semibold">Send red flags to a phone or inbox</h3>
+              <p className={`text-sm ${muted}`}>New flags at or above each person's chosen level are sent once by SMS or email. The system also checks and sends every morning. SMS needs the Arkesel key and email needs the mail login set on the server.</p>
+              <button className={primary} disabled={busy} onClick={sendAlertsNow}>{busy ? 'Sending…' : 'Check and send alerts now'}</button>
+            </div>
+            <div className={`rounded-xl border overflow-x-auto ${card}`}>
+              <table className="w-full text-sm">
+                <thead className={muted}><tr className="text-left"><th className="p-2">Name</th><th className="p-2">Channel</th><th className="p-2">Sent to</th><th className="p-2">Level</th><th className="p-2">Status</th><th className="p-2" /></tr></thead>
+                <tbody>
+                  {recipients.map((r) => (
+                    <tr key={r.id} className="border-t" style={{ borderColor: dark ? '#3A3A3C' : '#E5E5E5' }}>
+                      <td className="p-2">{r.name}</td><td className="p-2">{r.channel.toUpperCase()}</td><td className="p-2">{r.destination}</td>
+                      <td className="p-2">{r.min_severity} and above</td><td className="p-2">{r.active ? 'Active' : 'Paused'}</td>
+                      <td className="p-2 whitespace-nowrap">{isAdmin && <><button className={ghost} onClick={() => toggleRecipient(r)}>{r.active ? 'Pause' : 'Resume'}</button> <button className={ghost} onClick={() => removeRecipient(r)}>Remove</button></>}</td>
+                    </tr>
+                  ))}
+                  {recipients.length === 0 && <tr><td className={`p-3 ${muted}`} colSpan={6}>Nobody receives alerts yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            {isAdmin ? (
+              <form onSubmit={addRecipient} className={`rounded-xl border p-4 grid gap-3 md:grid-cols-5 ${card}`}>
+                <input className={input} placeholder="Name" value={recipientForm.name} onChange={(e) => setRecipientForm({ ...recipientForm, name: e.target.value })} required />
+                <select className={input} value={recipientForm.channel} onChange={(e) => setRecipientForm({ ...recipientForm, channel: e.target.value })}><option value="sms">SMS</option><option value="email">Email</option></select>
+                <input className={input} placeholder={recipientForm.channel === 'sms' ? 'Phone, e.g. +233240000000' : 'Email address'} value={recipientForm.destination} onChange={(e) => setRecipientForm({ ...recipientForm, destination: e.target.value })} required />
+                <select className={input} value={recipientForm.min_severity} onChange={(e) => setRecipientForm({ ...recipientForm, min_severity: e.target.value })}><option value="high">High only</option><option value="medium">Medium and above</option><option value="low">Everything</option></select>
+                <button className={primary}>Add</button>
+              </form>
+            ) : <p className={`text-sm ${muted}`}>Only the owner can add or remove recipients.</p>}
+            <h3 className="font-semibold">Recent deliveries</h3>
+            <div className={`rounded-xl border overflow-x-auto ${card}`}>
+              <table className="w-full text-sm">
+                <thead className={muted}><tr className="text-left"><th className="p-2">When</th><th className="p-2">Flag</th><th className="p-2">Channel</th><th className="p-2">Result</th></tr></thead>
+                <tbody>
+                  {deliveries.map((d) => <tr key={d.id} className="border-t" style={{ borderColor: dark ? '#3A3A3C' : '#E5E5E5' }}><td className="p-2">{fmtTime(d.sent_at)}</td><td className="p-2">#{d.flag_id}</td><td className="p-2">{d.channel}</td><td className="p-2">{d.status}{d.error ? `: ${d.error}` : ''}</td></tr>)}
+                  {deliveries.length === 0 && <tr><td className={`p-3 ${muted}`} colSpan={4}>Nothing sent yet.</td></tr>}
+                </tbody>
+              </table>
             </div>
           </section>
         )}

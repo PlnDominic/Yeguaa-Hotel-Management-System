@@ -116,13 +116,31 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
     setExtraForm({ description: '', amount: '' });
   };
 
+  const [needsApproval, setNeedsApproval] = useState(null);
+  const requestApproval = async () => {
+    const reason = window.prompt('Why is the guest leaving with a balance? (e.g. company will pay by invoice)');
+    if (!reason || reason.trim().length < 5) return;
+    const { error: requestError } = await supabase.from('approval_requests').insert({
+      kind: 'checkout_with_balance', subject_table: 'rooms', subject_id: String(roomId), amount: folio.balance, reason: reason.trim()
+    });
+    if (requestError) { setError(requestError.message); return; }
+    setNeedsApproval('waiting');
+    setError('Request sent. Another manager must approve it in the Control Centre, then settle again.');
+  };
+
   const confirm = async () => {
+    setError(null);
     if (folio.balance > 0.009) {
-      setError(`Outstanding balance of ${money(folio.balance)} must be paid before check-out.`);
-      return;
+      // An unpaid balance can only be carried with a manager's approval for this room.
+      const { data: approvals } = await supabase.from('approval_requests').select('id, status')
+        .eq('kind', 'checkout_with_balance').eq('subject_id', String(roomId)).in('status', ['pending', 'approved']);
+      if (!(approvals || []).some((a) => a.status === 'approved')) {
+        setNeedsApproval(!(approvals || []).some((a) => a.status === 'pending') ? 'ask' : 'waiting');
+        setError(`Outstanding balance of ${money(folio.balance)} must be paid before check-out, or a manager must approve check-out with a balance.`);
+        return;
+      }
     }
     setSaving(true);
-    setError(null);
     const { error: saveError } = await saveCheckoutSettlement({
       room_id: roomId,
       guest_name: guest?.name || room?.guest || 'Guest',
@@ -158,7 +176,12 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
         {loading ? <p className="py-6 text-sm opacity-70">Loading folio…</p> : (
           <>
             <p className="mb-4 text-sm opacity-70">{guest?.name || 'Guest'} · Room {room?.room_number ?? roomId}</p>
-            {error && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</div>}
+            {error && (
+              <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                {error}
+                {needsApproval === 'ask' && <button type="button" onClick={requestApproval} className="ml-2 rounded border border-red-300 px-2 py-0.5 font-semibold">Ask a manager</button>}
+              </div>
+            )}
 
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between"><dt>Room ({folio.nights} night{folio.nights === 1 ? '' : 's'} × {money(room?.price)})</dt><dd>{money(folio.roomTotal)}</dd></div>
