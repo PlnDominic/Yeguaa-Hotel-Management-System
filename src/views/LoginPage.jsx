@@ -118,7 +118,7 @@ const LoginPage = () => {
 
   return (
     <div 
-      className="min-h-screen flex items-center justify-center px-4 py-8"
+      className="am-login min-h-screen flex items-center justify-center px-4 py-8"
       style={{ background: '#ffffff' }}
     >
 
@@ -128,10 +128,11 @@ const LoginPage = () => {
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <div 
-            className="bg-white p-6 shadow-xl border"
+            className="bg-white p-4 border"
             style={{
-              borderRadius: '16px',
-              borderColor: '#f1f1f3',
+              borderRadius: '24%',
+              borderColor: '#e5e5ea',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
             }}
           >
             <img
@@ -146,15 +147,12 @@ const LoginPage = () => {
         <div className="text-center mb-8">
           <h1 
             className="text-gray-900 text-4xl mb-2"
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontWeight: '900',
-            }}
+            style={{ fontWeight: 700, letterSpacing: '-0.03em' }}
           >
-            Welcome Back
+            Sign in
           </h1>
           <p className="text-gray-500 text-lg">
-            Sign in to access the system
+            Yeguaa Hotel Management System
           </p>
         </div>
 

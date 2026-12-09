@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   color: #fff;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Inter', system-ui, sans-serif;
   background: #0f0d0c;
   overflow: hidden;
   isolation: isolate;
@@ -34,9 +34,10 @@
   margin: 0 auto 28px;
   width: 64px;
   height: 64px;
-  border-radius: 16px;
+  border-radius: 22%;
   background: #fff;
   padding: 4px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
   object-fit: contain;
 }
 .lp-main {
@@ -51,20 +52,19 @@
 }
 .lp-kicker {
   margin: 0 0 14px;
-  font-size: .78rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: .28em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: rgba(255, 255, 255, .9);
   text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
 }
 .lp-title {
   margin: 0 0 36px;
-  font-family: 'Playfair Display', Georgia, serif;
   font-weight: 700;
-  font-size: clamp(3rem, 9vw, 7.5rem);
-  line-height: .95;
-  letter-spacing: -.02em;
+  font-size: clamp(2.8rem, 8vw, 6.5rem);
+  line-height: 1;
+  letter-spacing: -.035em;
   text-shadow: 0 6px 40px rgba(0, 0, 0, .35);
 }
 
@@ -79,14 +79,14 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 15px 30px;
+  padding: 13px 28px;
   border-radius: 999px;
   background: var(--brand);
   color: #fff;
   font-weight: 600;
   font-size: 1rem;
   text-decoration: none;
-  box-shadow: 0 14px 36px -10px rgba(250, 36, 60, .8);
+  box-shadow: none;
   transition: transform .18s ease, background .18s ease;
 }
 .lp-btn:hover { background: #FF4157; transform: translateY(-2px); }
@@ -98,11 +98,14 @@
   font-weight: 500;
   text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
   text-decoration: none;
-  border-bottom: 1px solid rgba(255, 255, 255, .4);
-  padding-bottom: 2px;
+  background: rgba(255,255,255,.18);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-radius: 999px;
+  padding: 13px 24px;
   transition: color .18s ease, border-color .18s ease;
 }
-.lp-link:hover { color: #fff; border-color: #fff; }
+.lp-link:hover { color: #fff; background: rgba(255,255,255,.28); }
 
 .lp-btn:focus-visible,
 .lp-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
