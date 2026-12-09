@@ -3,6 +3,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import { useGuests } from '../context/GuestContext';
 import { format, differenceInDays, parseISO } from 'date-fns';
+import { calculateNights, sumServiceItems, roomTotal as roomTotalFor } from '../utils/invoiceMath';
 import supabase from '../supabaseClient';
 import { toast } from 'react-hot-toast';
 import DatePicker from 'react-datepicker';
@@ -372,15 +373,6 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   
   // Add state for room name
   const [roomName, setRoomName] = useState('');
-  
-  // Calculate nights between two dates - moving this function before it's used in handleGuestSelect
-  const calculateNights = (startDate, endDate) => {
-    if (!startDate || !endDate) return 0;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const diffTime = Math.abs(end - start);
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  };
   
   // Fetch existing invoices when the modal opens
   useEffect(() => {
@@ -802,7 +794,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
       
       const nights = calculateNights(checkIn, checkOut);
 
-      const roomTotal = roomRate * nights;
+      const roomTotal = roomTotalFor(roomRate, nights);
       
       // Use room name for display but keep actual room number for database queries
       const displayRoomNumber = roomName || actualRoomNumber || guest.room || '';
@@ -1294,7 +1286,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     
     if (!isNaN(newRate) && newRate >= 0) {
       // Calculate new totals
-      const newRoomTotal = newRate * invoiceDetails.nights;
+      const newRoomTotal = roomTotalFor(newRate, invoiceDetails.nights);
       const newTotalAmount = newRoomTotal + invoiceDetails.serviceTotal;
       
       setInvoiceDetails({
@@ -1345,7 +1337,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     };
     
     const newServiceItems = [...invoiceDetails.serviceItems, newServiceItem];
-    const newServiceTotal = newServiceItems.reduce((total, item) => total + (parseFloat(item.price) || 0), 0);
+    const newServiceTotal = sumServiceItems(newServiceItems);
     
     setInvoiceDetails(prev => ({
         ...prev,
@@ -1361,7 +1353,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   const removeServiceItem = (index) => {
     const newServiceItems = [...invoiceDetails.serviceItems];
     newServiceItems.splice(index, 1);
-    const newServiceTotal = newServiceItems.reduce((total, item) => total + (parseFloat(item.price) || 0), 0);
+    const newServiceTotal = sumServiceItems(newServiceItems);
     
     setInvoiceDetails(prev => ({
       ...prev,
@@ -1388,7 +1380,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         
         // Update invoice details with the new service item
         const updatedServiceItems = [...invoiceDetails.serviceItems, newServiceItem];
-        const newServiceTotal = updatedServiceItems.reduce((sum, item) => sum + (item.price || 0), 0);
+        const newServiceTotal = sumServiceItems(updatedServiceItems);
         const newTotalAmount = invoiceDetails.roomTotal + newServiceTotal;
         
         setInvoiceDetails({
@@ -1445,7 +1437,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         price: parseFloat(newPrice)
       };
       
-      const newServiceTotal = updatedItems.reduce((total, item) => total + (parseFloat(item.price) || 0), 0);
+      const newServiceTotal = sumServiceItems(updatedItems);
       
       setInvoiceDetails(prev => ({
         ...prev,
@@ -1633,7 +1625,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                         const newRate = prompt('Enter new room rate (GH₵ per night):', invoiceDetails.roomRate);
                         if (newRate && !isNaN(parseFloat(newRate)) && parseFloat(newRate) >= 0) {
                           const rate = parseFloat(newRate);
-                          const roomTotal = rate * invoiceDetails.nights;
+                          const roomTotal = roomTotalFor(rate, invoiceDetails.nights);
                           setInvoiceDetails(prev => ({
                             ...prev,
                             roomRate: rate,

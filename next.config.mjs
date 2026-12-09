@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -9,7 +11,7 @@ const nextConfig = {
     // Keep the existing `react-router-dom` imports working on top of next/navigation.
     config.resolve.alias = {
       ...config.resolve.alias,
-      'react-router-dom': new URL('./src/lib/router-compat.jsx', import.meta.url).pathname,
+      'react-router-dom': fileURLToPath(new URL('./src/lib/router-compat.jsx', import.meta.url)),
     };
     return config;
   },

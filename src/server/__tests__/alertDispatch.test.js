@@ -2,8 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { dispatchAlerts, buildDigest } = require('../alertDispatch');
 
-const fakeSupabase = ({ recipients, flagsFor, logged }) => ({
+const fakeSupabase = ({ recipients, flagsFor, logged, busy = false }) => ({
   rpc: async (name, args) => {
+    if (name === 'claim_alert_dispatch') return { data: !busy, error: null };
+    if (name === 'release_alert_dispatch') return { data: null, error: null };
     if (name === 'detect_red_flags') return { data: 3, error: null };
     if (name === 'alert_digest') return { data: flagsFor[args.p_recipient] || [], error: null };
     return { data: null, error: { message: 'unknown rpc' } };
@@ -72,5 +74,14 @@ test('recipients with nothing new are not messaged', async () => {
   let calls = 0;
   const supabase = fakeSupabase({ recipients: [{ id: 'r1', channel: 'sms', destination: '1' }], flagsFor: {}, logged });
   await dispatchAlerts({ supabase, sendSms: async () => { calls++; return { success: true }; }, sendAlertEmail: async () => ({}) });
+  assert.equal(calls, 0);
+});
+
+test('a second run while one is in progress does nothing', async () => {
+  const logged = [];
+  let calls = 0;
+  const supabase = fakeSupabase({ recipients: [{ id: 'r1', channel: 'sms', destination: '1' }], flagsFor: { r1: [flag(1)] }, logged, busy: true });
+  const result = await dispatchAlerts({ supabase, sendSms: async () => { calls++; return { success: true }; }, sendAlertEmail: async () => ({}) });
+  assert.equal(result.busy, true);
   assert.equal(calls, 0);
 });

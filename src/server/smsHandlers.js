@@ -25,7 +25,7 @@ const overRateLimit = async (supabase, userId) => {
     .eq('sent_by', userId)
     .not('event', 'like', 'bulk_%')
     .gte('created_at', since);
-  return !error && count >= RATE_LIMIT.maxMessages;
+  return Boolean(error) || count >= RATE_LIMIT.maxMessages;   // if we cannot count, do not send
 };
 
 const logSms = async (supabase, row) => {
@@ -196,6 +196,14 @@ const handleBulkSend = async (authHeader, payload = {}) => {
   }
   if (!process.env.ARKESEL_API_KEY) {
     return { status: 200, body: { success: true, skipped: true, message: 'SMS service not configured' } };
+  }
+
+  // A retry after a timeout, or a double click, must not text everyone twice.
+  const recent = await auth.supabase.from('sms_campaigns').select('id')
+    .eq('created_by', auth.user.id).eq('message', template)
+    .gte('created_at', new Date(Date.now() - 10 * 60000).toISOString()).limit(1);
+  if (recent.data?.length) {
+    return { status: 409, body: { success: false, error: 'This exact message was already sent in the last 10 minutes. Check the campaign list before sending again.' } };
   }
 
   const campaignId = crypto.randomUUID();

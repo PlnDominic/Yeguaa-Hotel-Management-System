@@ -1,25 +1,9 @@
 // Admin-only staff account actions: set / reset a password and delete an account.
 // These need the Supabase service key (auth.admin API), so they run on the server only.
 const crypto = require('node:crypto');
-const { authenticate, isAdmin, serviceKeyFromEnv } = require('./auth');
+const { authenticate, isAdmin, isManager, serviceKeyFromEnv } = require('./auth');
 
-const MIN_LENGTH = 10;
-
-// Same rules as client/src/utils/passwordPolicy.js
-const passwordProblems = (password, email) => {
-  const value = String(password || '');
-  const problems = [];
-  if (value.length < MIN_LENGTH) problems.push(`Use at least ${MIN_LENGTH} characters.`);
-  if (!/[a-z]/.test(value) || !/[A-Z]/.test(value)) problems.push('Mix upper and lower case letters.');
-  if (!/\d/.test(value)) problems.push('Include at least one number.');
-  const lower = value.toLowerCase();
-  if (['password', 'qwerty', 'letmein', 'welcome', 'admin', 'yeguaa', 'hotel', '12345678'].some((c) => lower.includes(c))) {
-    problems.push('Avoid common words like "password" or the hotel name.');
-  }
-  const local = String(email || '').split('@')[0].toLowerCase();
-  if (local.length >= 3 && lower.includes(local)) problems.push('Do not include the email name.');
-  return problems;
-};
+const { passwordProblems } = require('./passwordRules');
 
 const generateTempPassword = (length = 14) => {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -93,14 +77,78 @@ const handleDeleteUser = async (authHeader, payload = {}, authenticateFn = authe
     if (count !== null && count <= 1) return fail(400, 'You cannot delete the last administrator');
   }
 
+  // Remove the sign-in first: if the profile went first and this step failed, the person could still log in.
+  const { error } = await auth.supabase.auth.admin.deleteUser(userId);
+  if (error && !/not found/i.test(error.message || '')) return fail(500, error.message || 'Could not delete the sign-in account');
+
   await auth.supabase.from('user_permissions').delete().eq('user_id', userId);
   const { error: profileError } = await auth.supabase.from('user_profiles').delete().eq('user_id', userId);
   if (profileError) return fail(500, profileError.message || 'Could not delete the staff profile');
 
-  const { error } = await auth.supabase.auth.admin.deleteUser(userId);
-  if (error && !/not found/i.test(error.message || '')) return fail(500, error.message || 'Could not delete the sign-in account');
-
   return { status: 200, body: { success: true } };
 };
 
-module.exports = { handleSetPassword, handleDeleteUser, passwordProblems, generateTempPassword };
+// POST /api/admin/users/create  { email, password, fullName, role, department, position, contactNumber, permissions[] }
+// Managers may create staff and managers; only administrators may create administrators.
+// Done here (service key) because signUp from the browser would sign the caller in as the new user.
+const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authenticate) => {
+  const auth = await authenticateFn(authHeader);
+  if (auth.error) return auth.error;
+  if (!isManager(auth)) return fail(403, 'Only managers and administrators can create staff accounts');
+  if (!serviceKeyFromEnv()) {
+    return fail(503, 'Account management is not configured: add SUPABASE_SERVICE_KEY to the server environment.');
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const role = payload.role || 'staff';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(400, 'Enter a valid email address');
+  if (!['staff', 'manager', 'admin'].includes(role)) return fail(400, 'Unknown role');
+  if (role === 'admin' && !isAdmin(auth)) return fail(403, 'Only administrators can create administrators');
+  const problems = passwordProblems(payload.password, email);
+  if (problems.length) return fail(400, `Password too weak. ${problems.join(' ')}`);
+
+  const { data: created, error: createError } = await auth.supabase.auth.admin.createUser({
+    email,
+    password: String(payload.password),
+    email_confirm: true,
+    user_metadata: { full_name: payload.fullName, role },
+  });
+  if (createError || !created?.user) {
+    if (/already (been )?registered|already exists/i.test(createError?.message || '')) {
+      return fail(409, 'User already registered');
+    }
+    return fail(500, createError?.message || 'Could not create the sign-in account');
+  }
+  const userId = created.user.id;
+
+  const { data: profile, error: profileError } = await auth.supabase.from('user_profiles').insert({
+    user_id: userId,
+    full_name: payload.fullName,
+    role,
+    position: payload.position,
+    department: payload.department,
+    contact_number: payload.contactNumber,
+    password_change_required: true,
+    email,
+  }).select('*').single();
+  if (profileError) {
+    // Do not leave a sign-in account without a profile behind.
+    await auth.supabase.auth.admin.deleteUser(userId);
+    return profileError.code === '23505'
+      ? fail(409, 'User already registered')
+      : fail(500, profileError.message || 'Could not create the staff profile');
+  }
+
+  const names = Array.isArray(payload.permissions) ? payload.permissions : [];
+  if (names.length) {
+    const { data: perms } = await auth.supabase.from('permissions').select('id, name').in('name', names);
+    if (perms?.length) {
+      const { error: permError } = await auth.supabase.from('user_permissions').insert(perms.map((p) => ({ user_id: userId, permission_id: p.id })));
+      if (permError) console.error('Could not save permissions for new user:', permError.message);
+    }
+  }
+
+  return { status: 200, body: { success: true, user: { ...created.user, profile }, message: `User account for ${email} created successfully` } };
+};
+
+module.exports = { handleSetPassword, handleDeleteUser, handleCreateUser, passwordProblems, generateTempPassword };

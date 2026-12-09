@@ -5,7 +5,7 @@ const path = require('node:path');
 const supaPath = require.resolve('@supabase/supabase-js', { paths: [path.join(__dirname, '..')] });
 require.cache[supaPath] = { id: supaPath, filename: supaPath, loaded: true, exports: { createClient: () => ({}) } };
 
-const { handleSetPassword, handleDeleteUser } = require('../adminUserHandlers');
+const { handleSetPassword, handleDeleteUser, handleCreateUser } = require('../adminUserHandlers');
 
 process.env.SUPABASE_SERVICE_KEY = 'service';
 
@@ -83,4 +83,53 @@ test('reports a clear error when the service key is missing', async () => {
   const r = await handleSetPassword('Bearer x', { userId: 't1' }, fn);
   process.env.SUPABASE_SERVICE_KEY = 'service';
   assert.strictEqual(r.status, 503);
+});
+
+const makeCreate = (role, { authError = null, profileError = null } = {}) => {
+  const log = { created: [], deletedAuth: [], profiles: [], perms: [] };
+  const supabase = {
+    auth: { admin: {
+      createUser: async (attrs) => { log.created.push(attrs); return authError ? { data: null, error: authError } : { data: { user: { id: 'new1', email: attrs.email } }, error: null }; },
+      deleteUser: async (id) => { log.deletedAuth.push(id); return { error: null }; },
+    } },
+    from: (table) => ({
+      insert: (row) => {
+        if (table === 'user_permissions') { log.perms.push(row); return Promise.resolve({ error: null }); }
+        log.profiles.push(row);
+        return { select: () => ({ single: async () => (profileError ? { data: null, error: profileError } : { data: row, error: null }) }) };
+      },
+      select: () => ({ in: async () => ({ data: [{ id: 7, name: 'view_reports' }] }) }),
+    }),
+  };
+  return { fn: async () => ({ supabase, user: { id: 'me' }, role }), log };
+};
+const newUser = { email: 'Ama@hotel.com', password: 'Violet-River-4821', fullName: 'Ama', role: 'staff', permissions: ['view_reports'] };
+
+test('create: staff cannot create accounts; managers cannot create administrators', async () => {
+  assert.strictEqual((await handleCreateUser('Bearer x', newUser, makeCreate('staff').fn)).status, 403);
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, role: 'admin' }, makeCreate('manager').fn)).status, 403);
+});
+
+test('create: makes a confirmed account, profile with the chosen role, and permissions', async () => {
+  const { fn, log } = makeCreate('admin');
+  const r = await handleCreateUser('Bearer x', { ...newUser, role: 'manager' }, fn);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(log.created[0].email, 'ama@hotel.com');
+  assert.strictEqual(log.created[0].email_confirm, true);
+  assert.strictEqual(log.profiles[0].role, 'manager');
+  assert.strictEqual(log.profiles[0].password_change_required, true);
+  assert.deepStrictEqual(log.perms[0], [{ user_id: 'new1', permission_id: 7 }]);
+});
+
+test('create: weak password and duplicate email are rejected', async () => {
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, password: 'short' }, makeCreate('admin').fn)).status, 400);
+  const dup = await handleCreateUser('Bearer x', newUser, makeCreate('admin', { authError: { message: 'User already registered' } }).fn);
+  assert.strictEqual(dup.status, 409);
+  assert.strictEqual(dup.body.error, 'User already registered');
+});
+
+test('create: a failed profile insert removes the sign-in account again', async () => {
+  const { fn, log } = makeCreate('admin', { profileError: { message: 'boom' } });
+  assert.strictEqual((await handleCreateUser('Bearer x', newUser, fn)).status, 500);
+  assert.deepStrictEqual(log.deletedAuth, ['new1']);
 });

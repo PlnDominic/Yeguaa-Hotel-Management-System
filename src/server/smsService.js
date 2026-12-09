@@ -60,7 +60,11 @@ const buildMessage = (event, data = {}) => {
   }
   if (event === 'service_update' && !String(data.detail || '').trim()) return null;
   const tpl = templates[event];
-  return tpl ? tpl({ guestName: 'Guest', ...data }) : null;
+  if (!tpl) return null;
+  // Names and room numbers come from the browser: keep them short and on one line.
+  const clean = { ...data };
+  ['guestName', 'roomNumber'].forEach((k) => { if (k in clean) clean[k] = String(clean[k]).replace(/\s+/g, ' ').trim().slice(0, 60); });
+  return tpl({ guestName: 'Guest', ...clean });
 };
 
 /**

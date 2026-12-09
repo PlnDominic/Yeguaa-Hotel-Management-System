@@ -16,7 +16,7 @@ const updated = [];
 const fetchCalls = [];
 const fakeClient = (token) => ({
   auth: {
-    getUser: async (t) => (USERS[t] ? { data: { user: { id: USERS[t].id } } } : { data: null, error: { message: 'bad' } }),
+    getUser: async (t) => (t === 'orphan-token' ? { data: { user: { id: 'u-orphan' } } } : USERS[t] ? { data: { user: { id: USERS[t].id } } } : { data: null, error: { message: 'bad' } }),
   },
   from: (table) => {
     const q = {
@@ -199,4 +199,15 @@ test('a failed batch is recorded as failed, not silently dropped', async () => {
 
 test('managers can load the campaign list', async () => {
   assert.equal((await handleCampaigns(bearer('manager-token'))).status, 200);
+});
+
+test('a valid sign-in without a staff profile is refused', async () => {
+  assert.equal((await handleSend(bearer('orphan-token'), lifecycle)).status, 403);
+});
+
+test('guest names are cut to one short line in lifecycle messages', () => {
+  const { buildMessage } = require('../smsService');
+  const msg = buildMessage('checked_in', { guestName: 'Ama'+String.fromCharCode(10)+'x'.repeat(200), roomNumber: 4, checkOutDate: '2026-12-10' });
+  assert.ok(!msg.includes(String.fromCharCode(10)));
+  assert.ok(!msg.includes('x'.repeat(61)));
 });
