@@ -35,7 +35,7 @@ const SplashScreen = ({ onComplete }) => {
         transition={{ duration: 0.5 }}
         className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden"
         style={{
-          background: '#e94e00',
+          background: '#FA243C',
         }}
       >
 
@@ -62,7 +62,7 @@ const SplashScreen = ({ onComplete }) => {
                 className="relative bg-white p-8 shadow-2xl border-4 border-orange-600"
                 style={{
                   borderRadius: '16px',
-                  borderColor: '#e94e00',
+                  borderColor: '#FA243C',
                 }}
               >
                 <img

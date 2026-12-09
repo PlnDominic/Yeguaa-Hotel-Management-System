@@ -119,7 +119,7 @@ const LoginPage = () => {
   return (
     <div 
       className="min-h-screen flex items-center justify-center px-4 py-8"
-      style={{ background: '#e94e00' }}
+      style={{ background: '#FA243C' }}
     >
 
 
@@ -194,7 +194,7 @@ const LoginPage = () => {
                   onChange={handleChange}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition-all"
                   style={{ 
-                    focusRingColor: '#e94e00',
+                    focusRingColor: '#FA243C',
                   }}
                   placeholder="you@example.com"
                   required
@@ -222,7 +222,7 @@ const LoginPage = () => {
                   onChange={handleChange}
                   className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition-all"
                   style={{ 
-                    focusRingColor: '#e94e00',
+                    focusRingColor: '#FA243C',
                   }}
                   placeholder="••••••••"
                   required
@@ -253,14 +253,14 @@ const LoginPage = () => {
               <Link
                 to="/landing"
                 className="font-medium hover:underline"
-                style={{ color: '#e94e00' }}
+                style={{ color: '#FA243C' }}
               >
                 ← Back to Home
               </Link>
               <Link
                 to="/forgot-password"
                 className="font-medium hover:underline"
-                style={{ color: '#e94e00' }}
+                style={{ color: '#FA243C' }}
               >
                 Forgot password?
               </Link>
@@ -271,7 +271,7 @@ const LoginPage = () => {
               type="submit"
               className="w-full flex justify-center items-center py-3 px-4 rounded-lg text-white font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
               style={{ 
-                background: '#e94e00',
+                background: '#FA243C',
               }}
               disabled={isLoading}
             >
@@ -301,7 +301,7 @@ const LoginPage = () => {
               <Link
                 to="/request-access"
                 className="font-semibold hover:underline"
-                style={{ color: '#e94e00' }}
+                style={{ color: '#FA243C' }}
               >
                 Request Access
               </Link>

@@ -1,5 +1,5 @@
 .lp {
-  --brand: #e94e00;
+  --brand: #FA243C;
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
@@ -86,10 +86,10 @@
   font-weight: 600;
   font-size: 1rem;
   text-decoration: none;
-  box-shadow: 0 14px 36px -10px rgba(233, 78, 0, .8);
+  box-shadow: 0 14px 36px -10px rgba(250, 36, 60, .8);
   transition: transform .18s ease, background .18s ease;
 }
-.lp-btn:hover { background: #ff5a0a; transform: translateY(-2px); }
+.lp-btn:hover { background: #FF4157; transform: translateY(-2px); }
 .lp-btn i { font-size: .85em; transition: transform .18s ease; }
 .lp-btn:hover i { transform: translateX(3px); }
 

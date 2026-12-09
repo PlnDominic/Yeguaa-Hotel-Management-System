@@ -218,13 +218,13 @@ const RequestAccessPage = () => {
     return (
       <div 
         className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#e94e00' }}
+        style={{ background: '#FA243C' }}
       >
         <div className="max-w-md w-full">
           <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 text-center">
             <div className="mb-6">
               <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ background: '#e94e00' }}
+                style={{ background: '#FA243C' }}
               >
                 <FontAwesomeIcon icon={faCheckCircle} className="text-4xl text-white" />
               </div>
@@ -245,7 +245,7 @@ const RequestAccessPage = () => {
             <Link
               to="/landing"
               className="inline-flex items-center space-x-2 px-6 py-3 text-white font-semibold rounded-lg transition-all transform hover:scale-105 shadow-lg"
-              style={{ background: '#e94e00' }}
+              style={{ background: '#FA243C' }}
             >
               <FontAwesomeIcon icon={faArrowLeft} />
               <span>Back to Home</span>
@@ -259,7 +259,7 @@ const RequestAccessPage = () => {
   return (
     <div 
       className="min-h-screen py-8 px-4"
-      style={{ background: '#e94e00' }}
+      style={{ background: '#FA243C' }}
     >
 
 
@@ -303,7 +303,7 @@ const RequestAccessPage = () => {
           {/* Form Header */}
           <div 
             className="px-6 py-4"
-            style={{ background: '#e94e00' }}
+            style={{ background: '#FA243C' }}
           >
             <h2 className="text-xl font-semibold text-white flex items-center space-x-2">
               <FontAwesomeIcon icon={faUser} />
@@ -326,7 +326,7 @@ const RequestAccessPage = () => {
               {/* Full Name */}
               <div>
                 <label htmlFor="full_name" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faUser} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faUser} className="mr-2" style={{ color: '#FA243C' }} />
                   Full Name
                 </label>
                 <input
@@ -348,7 +348,7 @@ const RequestAccessPage = () => {
               {/* Email */}
               <div>
                 <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faEnvelope} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faEnvelope} className="mr-2" style={{ color: '#FA243C' }} />
                   Email Address
                 </label>
                 <input
@@ -370,7 +370,7 @@ const RequestAccessPage = () => {
               {/* Position */}
               <div>
                 <label htmlFor="position" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faBriefcase} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faBriefcase} className="mr-2" style={{ color: '#FA243C' }} />
                   Position
                 </label>
                 <input
@@ -392,7 +392,7 @@ const RequestAccessPage = () => {
               {/* Department */}
               <div>
                 <label htmlFor="department" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faBuilding} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faBuilding} className="mr-2" style={{ color: '#FA243C' }} />
                   Department
                 </label>
                 <select
@@ -419,7 +419,7 @@ const RequestAccessPage = () => {
               {/* Contact Number */}
               <div>
                 <label htmlFor="contact_number" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faPhone} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faPhone} className="mr-2" style={{ color: '#FA243C' }} />
                   Contact Number
                 </label>
                 <input
@@ -441,7 +441,7 @@ const RequestAccessPage = () => {
               {/* Reason */}
               <div>
                 <label htmlFor="reason" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faFileAlt} className="mr-2" style={{ color: '#e94e00' }} />
+                  <FontAwesomeIcon icon={faFileAlt} className="mr-2" style={{ color: '#FA243C' }} />
                   Reason for Access
                 </label>
                 <textarea
@@ -473,7 +473,7 @@ const RequestAccessPage = () => {
               <button
                 type="submit"
                 className="flex-1 px-6 py-3 text-white font-semibold rounded-lg transition-all transform hover:scale-105 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
-                style={{ background: '#e94e00' }}
+                style={{ background: '#FA243C' }}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
