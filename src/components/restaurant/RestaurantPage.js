@@ -465,7 +465,7 @@ const RestaurantPage = () => {
   );
 
   return (
-    <DashboardLayout activeLink="Bar" title="Pub Management">
+    <DashboardLayout activeLink="Bar" title="Bar">
       {pageContent}
     </DashboardLayout>
   );

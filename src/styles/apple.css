@@ -231,3 +231,74 @@ div.fixed.inset-0.z-50, div.fixed.inset-0.z-\[60\], div.fixed.inset-0.z-40 { }
 
 /* Instant theme switch: no transitions while the theme class flips */
 html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; animation-duration: 0s !important; }
+
+/* ---------- Sidebar hover effects ---------- */
+.nav-link { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease !important; }
+.nav-link .link-text { transition: transform .18s ease; }
+.nav-link .icon-container { transition: transform .18s ease, color .15s ease; }
+.nav-link:hover:not(.active) { background: var(--am-select) !important; color: var(--am-text) !important; box-shadow: inset 3px 0 0 rgba(250,36,60,.55) !important; }
+.nav-link:hover .link-text { transform: translateX(3px); }
+.nav-link:hover .icon-container { transform: scale(1.18); }
+.nav-link:active { background: rgba(250,36,60,.16) !important; }
+.nav-link:focus-visible { outline: 2px solid var(--am-red); outline-offset: -2px; }
+.nav-link.active:hover { box-shadow: inset 3px 0 0 var(--am-red) !important; }
+.sidebar-footer .footer-button { transition: background-color .15s ease, transform .15s ease, color .15s ease !important; }
+.sidebar-footer .footer-button:hover { background: var(--am-select) !important; transform: translateY(-1px); }
+.sidebar-footer .footer-button.logout:hover { background: rgba(250,36,60,.16) !important; color: var(--am-red) !important; }
+.toggle-button:hover { color: var(--am-text) !important; background: var(--am-select) !important; }
+
+/* ---------- Unified modal design (all dialogs, wizard and form alike) ---------- */
+:root { --am-panel-r: 16px; --am-ctl-h: 44px; --am-input-bg: rgba(255,255,255,.07); }
+html.light { --am-input-bg: rgba(0,0,0,.045); }
+.sm-sheet, .sm-sheet--dark { --sm-bg: var(--am-card); --sm-panel: var(--am-card); --sm-border: var(--am-line); --sm-text: var(--am-text); --sm-muted: var(--am-sub);
+  --sm-input: var(--am-input-bg); --sm-input-border: var(--am-line); --sm-accent: var(--am-red); --sm-accent-soft: rgba(250,36,60,.22); }
+.sm-overlay { padding: 1rem !important; }
+.sm-sheet { border: 1px solid var(--am-line); border-radius: var(--am-panel-r) !important; font-family: var(--am-font) !important; }
+.sm-label { text-transform: none !important; letter-spacing: 0 !important; font-size: .8125rem !important; }
+.sm-brand, .sm-h1 { font-family: var(--am-font) !important; letter-spacing: -.02em; }
+.sm-btn { height: 40px !important; border-radius: 999px !important; font-size: .9375rem !important; font-weight: 600 !important; padding: 0 24px !important; background: var(--am-select) !important; border: 0 !important; color: var(--am-text) !important; }
+.sm-btn--primary, .sm-btn--success { background: var(--am-red) !important; color: #fff !important; padding: 0 30px !important; }
+.sm-input, .sm-select, .sm-textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+
+/* Panels built from Tailwind: same surface, border, radius */
+div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm) {
+  background: var(--am-card) !important; color: var(--am-text) !important; border: 1px solid var(--am-line) !important;
+  border-radius: var(--am-panel-r) !important; box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; backdrop-filter: none !important;
+}
+div.fixed.inset-0 > div.flex.min-h-screen, div.fixed.inset-0 > div > div.flex.min-h-screen { padding: 0 !important; min-height: 100% !important; }
+/* no coloured accent bars, titles are plain text colour */
+div.fixed.inset-0 > div[class*="max-w-"] .absolute.top-0.h-1,
+div.fixed.inset-0 > div > div[class*="max-w-"] .absolute.top-0.h-1,
+div.fixed.inset-0 > div[class*="max-w-"] > div.h-1,
+div.fixed.inset-0 > div[class*="max-w-"] > div[class*="bg-gradient"] { display: none !important; }
+div.fixed.inset-0 h2, div.fixed.inset-0 h1 { color: var(--am-text) !important; font-size: 1.25rem !important; font-weight: 600 !important; letter-spacing: -.02em; }
+div.fixed.inset-0 h2 i, div.fixed.inset-0 h2 svg { color: var(--am-red); }
+/* labels */
+div.fixed.inset-0 label { font-size: .8125rem !important; font-weight: 600 !important; color: var(--am-sub) !important; text-transform: none !important; letter-spacing: 0 !important; }
+div.fixed.inset-0 label:has(input[type="checkbox"]), div.fixed.inset-0 label:has(input[type="radio"]) { color: var(--am-text) !important; font-weight: 500 !important; }
+/* controls: same height, radius, tint, red focus ring */
+div.fixed.inset-0 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+div.fixed.inset-0 select, div.fixed.inset-0 textarea {
+  background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important;
+  min-height: var(--am-ctl-h); padding: .5rem .75rem; font-size: .9375rem; box-shadow: none !important;
+}
+div.fixed.inset-0 textarea { min-height: 88px; }
+div.fixed.inset-0 input:focus, div.fixed.inset-0 select:focus, div.fixed.inset-0 textarea:focus, .sm-input:focus, .sm-select:focus, .sm-textarea:focus {
+  outline: none !important; border-color: var(--am-red) !important; box-shadow: 0 0 0 3px rgba(250,36,60,.25) !important;
+}
+/* footer buttons: red primary, grey secondary, all pills of the same height */
+div.fixed.inset-0 button[type="submit"], div.fixed.inset-0 button.bg-blue-500, div.fixed.inset-0 button.bg-blue-600, div.fixed.inset-0 button.bg-green-500, div.fixed.inset-0 button.bg-green-600,
+div.fixed.inset-0 button[class*="bg-gradient"] { background: var(--am-red) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+div.fixed.inset-0 button[class*="bg-gray-2"], div.fixed.inset-0 button[class*="bg-gray-3"], div.fixed.inset-0 button[class*="bg-gray-7"], div.fixed.inset-0 button[class*="bg-gray-6"] { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+div.fixed.inset-0 button[class*="bg-red-5"], div.fixed.inset-0 button[class*="bg-red-6"] { border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+
+/* Reservations: no boxed container or duplicate title, the page title lives in the navbar */
+.reservations-backdrop, .reservations-glass-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; padding: 0 !important; border-radius: 0 !important; }
+.reservations-header { justify-content: flex-end !important; padding: 0 0 12px !important; border: 0 !important; }
+.new-reservation-button { background: var(--am-red) !important; border-radius: 999px !important; box-shadow: none !important; }
+
+/* Legibility: nothing smaller than 12px; status pills keep their text label */
+main .text-xs { font-size: .8125rem !important; }
+main th { font-size: .75rem !important; }
+.sm-close { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; height: 36px; padding: 0 16px; }

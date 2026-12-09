@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import RowActions from './RowActions';
 import { format } from 'date-fns';
 import { useTheme } from '../context/ThemeContext';
 import { useGuests } from '../context/GuestContext';
@@ -1368,88 +1369,16 @@ const ReservationsList = () => {
                     </div>
                   </td>
                   <td data-label="Actions" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      {(reservation.status === 'Reserved' || reservation.status === 'Confirmed') && (
-                        <button
-                          style={{
-                            padding: '0.375rem',
-                            borderRadius: '9999px',
-                            background: isDarkMode ? 'rgba(5, 150, 105, 0.3)' : 'rgba(209, 250, 229, 0.8)',
-                            color: isDarkMode ? '#6ee7b7' : '#059669',
-                            transition: 'all 0.2s',
-                            border: 'none',
-                            cursor: 'pointer'
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCheckIn(reservation);
-                          }}
-                          title="Check In"
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.background = isDarkMode ? 'rgba(5, 150, 105, 0.5)' : 'rgba(167, 243, 208, 0.7)';
-                            e.currentTarget.style.color = isDarkMode ? '#a7f3d0' : '#047857';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.background = isDarkMode ? 'rgba(5, 150, 105, 0.3)' : 'rgba(209, 250, 229, 0.8)';
-                            e.currentTarget.style.color = isDarkMode ? '#6ee7b7' : '#059669';
-                          }}
-                        >
-                          <i className="fas fa-sign-in-alt" style={{ fontSize: '0.875rem' }}></i>
-                        </button>
-                      )}
-                      <button
-                        style={{
-                          padding: '0.375rem',
-                          borderRadius: '9999px',
-                          background: isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 0.8)',
-                          color: isDarkMode ? '#FF9DAA' : '#E01530',
-                          transition: 'all 0.2s',
-                          border: 'none',
-                          cursor: 'pointer'
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditReservation(reservation);
-                        }}
-                        title="Edit"
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(250, 36, 60, 0.5)' : 'rgba(191, 219, 254, 0.7)';
-                          e.currentTarget.style.color = isDarkMode ? '#FFC6CE' : '#9C1026';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 0.8)';
-                          e.currentTarget.style.color = isDarkMode ? '#FF9DAA' : '#E01530';
-                        }}
-                      >
-                        <i className="fas fa-edit" style={{ fontSize: '0.875rem' }}></i>
-                      </button>
-                      <button
-                        style={{
-                          padding: '0.375rem',
-                          borderRadius: '9999px',
-                          background: isDarkMode ? 'rgba(220, 38, 38, 0.3)' : 'rgba(254, 226, 226, 0.8)',
-                          color: isDarkMode ? '#fca5a5' : '#dc2626',
-                          transition: 'all 0.2s',
-                          border: 'none',
-                          cursor: 'pointer'
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCancelReservation(reservation.id);
-                        }}
-                        title="Cancel"
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(220, 38, 38, 0.5)' : 'rgba(252, 165, 165, 0.7)';
-                          e.currentTarget.style.color = isDarkMode ? '#fee2e2' : '#991b1b';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = isDarkMode ? 'rgba(220, 38, 38, 0.3)' : 'rgba(254, 226, 226, 0.8)';
-                          e.currentTarget.style.color = isDarkMode ? '#fca5a5' : '#dc2626';
-                        }}
-                      >
-                        <i className="fas fa-times" style={{ fontSize: '0.875rem' }}></i>
-                      </button>
-                    </div>
+                    <RowActions
+                      primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed')
+                        ? { label: 'Check in', onClick: () => handleCheckIn(reservation) }
+                        : { label: 'View', onClick: () => handleViewReservation(reservation) }}
+                      items={[
+                        { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
+                        { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) },
+                        { label: 'Cancel reservation', icon: 'fa-ban', danger: true, onClick: () => handleCancelReservation(reservation.id) },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}

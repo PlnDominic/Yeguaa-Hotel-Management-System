@@ -32,16 +32,6 @@ const ReservationsPage = () => {
       <div className="reservations-backdrop h-full">
         <div className="reservations-glass-panel">
           <div className="reservations-header">
-            <div className="reservations-title-container">
-              <h2 className="reservations-title">
-                <span className="title-icon">
-                  <i className="fas fa-calendar-check"></i>
-                </span>
-                <span className="title-text">Reservations Management</span>
-              </h2>
-              <p className="reservations-subtitle">Manage, monitor, and optimize your hotel reservations</p>
-            </div>
-
             <button
               className="new-reservation-button"
               onClick={() => setIsModalOpen(true)}
