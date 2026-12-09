@@ -25,6 +25,10 @@ GRANT SELECT, INSERT, UPDATE ON public.gl_accounts, public.hotel_settings TO aut
 GRANT SELECT ON public.gl_journals, public.gl_lines, public.gl_periods TO authenticated;
 GRANT SELECT, INSERT ON public.payments TO authenticated;
 -- FINANCE-GRANTS
+REVOKE ALL ON public.checkout_settlements, public.alert_recipients, public.red_flag_alerts FROM authenticated;
+GRANT SELECT, INSERT ON public.checkout_settlements TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.alert_recipients TO authenticated;
+GRANT SELECT ON public.red_flag_alerts TO authenticated;
 REVOKE ALL ON public.goods_receipts, public.goods_receipt_items, public.supplier_invoices, public.supplier_invoice_items, public.stock_counts FROM authenticated;
 GRANT SELECT ON public.goods_receipts, public.goods_receipt_items, public.supplier_invoices, public.supplier_invoice_items, public.stock_counts TO authenticated;
 
@@ -378,4 +382,100 @@ DO $$ BEGIN
   RAISE NOTICE 'ok  stock count difference flagged';
 END $$;
 SELECT pg_temp.check('stock counts cannot be edited', :A, 'UPDATE stock_counts SET counted = 99', expect_error => true);
-\echo PROCUREMENT TESTS DONE
+
+-- =================== CHECK-OUT, ALERTS, DASHBOARD ===================
+UPDATE rooms SET status = 'Available' WHERE id = 2;
+INSERT INTO reservations (id, room_id, room_number, guest_name, status, check_in_date, check_out_date, room_type, room_price) VALUES
+  ('61000000-0000-0000-0000-000000000001', 1, 101, 'Ama Mensah', 'Checked In', now() - interval '3 days', now(), 'Std', 100),
+  ('61000000-0000-0000-0000-000000000002', 2, 102, 'Kofi Boateng', 'Checked In', now() - interval '1 day', now(), 'Std', 100);
+UPDATE rooms SET status = 'Occupied' WHERE id IN (1, 2);
+INSERT INTO checkin_records (reservation_id, room_id, guest_name, id_type, id_number, deposit_amount, deposit_method, checked_in_by) VALUES
+  ('61000000-0000-0000-0000-000000000001', 1, 'Ama Mensah', 'Passport', 'G1', 100, 'cash', '00000000-0000-0000-0000-00000000000b'),
+  ('61000000-0000-0000-0000-000000000002', 2, 'Kofi Boateng', 'Passport', 'G2', 100, 'cash', '00000000-0000-0000-0000-00000000000b');
+
+SELECT pg_temp.check('staff cannot free an unsettled room', :S, $$UPDATE rooms SET status = 'Available' WHERE id = 1$$, expect_error => true);
+SELECT pg_temp.check('staff cannot close an unsettled reservation', :S, $$UPDATE reservations SET status = 'Checked Out' WHERE id = '61000000-0000-0000-0000-000000000001'$$, expect_error => true);
+
+SELECT pg_temp.check('a settlement whose total does not add up is refused', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras_total, deposit_paid, payment_received, payment_method, total_due, balance)
+  VALUES (1, 'Ama Mensah', 300, 0, 0, 100, 200, 'Cash', 250, -50)$$, expect_error => true);
+SELECT pg_temp.check('a deposit larger than the recorded one is refused', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras_total, deposit_paid, payment_received, payment_method, total_due, balance)
+  VALUES (1, 'Ama Mensah', 300, 0, 0, 250, 50, 'Cash', 300, 0)$$, expect_error => true);
+SELECT pg_temp.check('an unpaid balance is refused without approval', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras_total, deposit_paid, payment_received, payment_method, total_due, balance)
+  VALUES (1, 'Ama Mensah', 300, 0, 0, 100, 100, 'Cash', 300, 100)$$, expect_error => true);
+SELECT pg_temp.check('the cashier asks for approval', :S, $$INSERT INTO approval_requests (kind, subject_table, subject_id, amount, reason, requested_by) VALUES ('checkout_with_balance', 'rooms', '1', 100, 'Company will pay by invoice', '00000000-0000-0000-0000-00000000000b')$$, expect_rows => 1);
+SELECT pg_temp.check('a manager approves it', :M, $$UPDATE approval_requests SET status = 'approved' WHERE kind = 'checkout_with_balance'$$, expect_rows => 1);
+SELECT pg_temp.check('the approved balance goes through', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras, extras_total, deposit_paid, payment_received, payment_method, total_due, balance)
+  VALUES (1, 'Ama Mensah', 250, 0, '[{"description":"Minibar","amount":50}]'::jsonb, 50, 100, 100, 'Cash', 300, 100)$$, expect_rows => 1);
+SELECT pg_temp.check('the approval cannot be reused', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras_total, deposit_paid, payment_received, payment_method, total_due, balance)
+  VALUES (1, 'Ama Mensah', 300, 0, 0, 100, 100, 'Cash', 300, 100)$$, expect_error => true);
+SELECT pg_temp.act(:M);
+DO $$ DECLARE d NUMERIC; c NUMERIC; ar NUMERIC; BEGIN
+  SELECT COALESCE(sum(l.debit),0), COALESCE(sum(l.credit),0) INTO d, c FROM gl_lines l JOIN gl_journals j ON j.id = l.journal_id WHERE j.source_table = 'checkout_settlements';
+  IF d <> c OR d <> 300 THEN RAISE EXCEPTION 'FAIL: settlement journal wrong (dr %, cr %)', d, c; END IF;
+  SELECT COALESCE(sum(l.debit - l.credit),0) INTO ar FROM gl_lines l JOIN gl_journals j ON j.id = l.journal_id JOIN gl_accounts a ON a.id = l.account_id WHERE j.source_table = 'checkout_settlements' AND a.code = '1100';
+  IF ar <> 100 THEN RAISE EXCEPTION 'FAIL: receivable not posted (%)', ar; END IF;
+  IF NOT EXISTS (SELECT 1 FROM payments WHERE source_table = 'checkout_settlements' AND amount = 100 AND department = 'rooms') THEN RAISE EXCEPTION 'FAIL: room payment not recorded for cash-up'; END IF;
+  RAISE NOTICE 'ok  settlement posts room revenue, extras, deposit applied and the approved receivable';
+END $$;
+SELECT pg_temp.check('once settled the room can be freed', :S, $$UPDATE rooms SET status = 'Available' WHERE id = 1$$, expect_rows => 1);
+SELECT pg_temp.check('once settled the reservation can be closed', :S, $$UPDATE reservations SET status = 'Checked Out' WHERE id = '61000000-0000-0000-0000-000000000001'$$, expect_rows => 1);
+
+-- refund of an excess deposit
+SELECT pg_temp.check('an overpaid deposit is refunded through the ledger', :S, $$INSERT INTO checkout_settlements (room_id, guest_name, room_total, late_checkout_fee, extras_total, deposit_paid, payment_received, total_due, balance)
+  VALUES (2, 'Kofi Boateng', 60, 0, 0, 100, 0, 60, -40)$$, expect_rows => 1);
+SELECT pg_temp.check('a manager may override but it is flagged', :M, $$UPDATE rooms SET status = 'Occupied' WHERE id = 1$$, expect_rows => 1);
+INSERT INTO reservations (id, room_id, room_number, guest_name, status, check_in_date, check_out_date, room_type, room_price) VALUES ('61000000-0000-0000-0000-000000000003', 1, 101, 'Walk In', 'Checked In', now(), now(), 'Std', 100);
+INSERT INTO checkin_records (reservation_id, room_id, guest_name, id_type, id_number, deposit_amount, deposit_method, checked_in_by) VALUES ('61000000-0000-0000-0000-000000000003', 1, 'Walk In', 'Passport', 'G3', 0, 'cash', '00000000-0000-0000-0000-00000000000b');
+SELECT pg_temp.check('manager override of a new unsettled stay is allowed', :M, $$UPDATE rooms SET status = 'Available' WHERE id = 1$$, expect_rows => 1);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM red_flags WHERE rule = 'checkout_without_settlement') THEN RAISE EXCEPTION 'FAIL: manager override not flagged'; END IF;
+  RAISE NOTICE 'ok  manager override is flagged';
+END $$;
+
+-- finance detection rules
+INSERT INTO inventory_transactions (item_id, transaction_type, quantity, unit_price, total_price, reference_number, department, performed_by)
+  VALUES ('52000000-0000-0000-0000-000000000001', 'purchase', 5, 5, 25, 'cash buy', 'Store', '00000000-0000-0000-0000-00000000000b');
+SELECT pg_temp.check('staff cannot run detection', :S, 'SELECT detect_red_flags(7)', expect_error => true);
+SELECT pg_temp.check('manager runs detection', :M, 'SELECT detect_red_flags(7)', expect_error => false);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM red_flags WHERE rule = 'purchase_without_po') THEN RAISE EXCEPTION 'FAIL: purchase without PO not flagged'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM red_flags WHERE rule = 'cash_up_variance') THEN RAISE EXCEPTION 'FAIL: cash-up variance not flagged'; END IF;
+  RAISE NOTICE 'ok  finance rules flag purchases without a PO and cash-up differences';
+END $$;
+SELECT pg_temp.check('detecting again adds nothing new', :M, 'SELECT detect_red_flags(7)', expect_error => false);
+
+-- alerts
+SELECT pg_temp.check('staff cannot see recipients', :S, 'SELECT * FROM alert_recipients', expect_rows => 0);
+SELECT pg_temp.check('a manager cannot add a recipient', :M, $$INSERT INTO alert_recipients (name, channel, destination) VALUES ('X', 'sms', '0240000000')$$, expect_error => true);
+SELECT pg_temp.check('the owner adds an SMS recipient', :A, $$INSERT INTO alert_recipients (id, name, channel, destination, min_severity) VALUES ('71000000-0000-0000-0000-000000000001', 'Owner phone', 'sms', '+233240000000', 'high')$$, expect_rows => 1);
+SELECT pg_temp.check('the same number cannot be added twice', :A, $$INSERT INTO alert_recipients (name, channel, destination) VALUES ('Dup', 'sms', '+233240000000')$$, expect_error => true);
+SELECT pg_temp.check('the digest is not open to signed-in users', :A, $$SELECT * FROM alert_digest('71000000-0000-0000-0000-000000000001')$$, expect_error => true);
+DO $$ DECLARE n INT; m INT; BEGIN
+  SELECT count(*) INTO n FROM alert_digest('71000000-0000-0000-0000-000000000001');
+  IF n = 0 THEN RAISE EXCEPTION 'FAIL: digest is empty'; END IF;
+  IF EXISTS (SELECT 1 FROM alert_digest('71000000-0000-0000-0000-000000000001') WHERE severity <> 'high') THEN RAISE EXCEPTION 'FAIL: digest ignores minimum severity'; END IF;
+  INSERT INTO red_flag_alerts (flag_id, recipient_id, channel, status) SELECT flag_id, '71000000-0000-0000-0000-000000000001', 'sms', 'sent' FROM alert_digest('71000000-0000-0000-0000-000000000001');
+  SELECT count(*) INTO m FROM alert_digest('71000000-0000-0000-0000-000000000001');
+  IF m <> 0 THEN RAISE EXCEPTION 'FAIL: flags would be sent twice'; END IF;
+  BEGIN
+    INSERT INTO red_flag_alerts (flag_id, recipient_id, channel, status) SELECT id, '71000000-0000-0000-0000-000000000001', 'sms', 'sent' FROM red_flags WHERE severity = 'high' LIMIT 1;
+    RAISE EXCEPTION 'FAIL: duplicate delivery accepted';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  RAISE NOTICE 'ok  digest respects severity and every flag is delivered once';
+END $$;
+SELECT pg_temp.check('the delivery log cannot be edited', :A, 'UPDATE red_flag_alerts SET status = ''failed''', expect_error => true);
+
+-- owner dashboard
+SELECT pg_temp.check('staff cannot open the owner dashboard', :S, 'SELECT owner_dashboard(current_date - 7, current_date)', expect_error => true);
+SELECT pg_temp.check('an invalid range is refused', :M, 'SELECT owner_dashboard(current_date, current_date - 7)', expect_error => true);
+SELECT pg_temp.act(:M);
+DO $$ DECLARE d JSONB; BEGIN
+  d := owner_dashboard(current_date - 7, current_date);
+  IF (d ->> 'revenue')::NUMERIC <= 0 THEN RAISE EXCEPTION 'FAIL: no revenue in dashboard'; END IF;
+  IF d -> 'occupancy' ->> 'rooms' IS NULL OR d -> 'red_flags' ->> 'open' IS NULL OR d ->> 'net_profit' IS NULL THEN RAISE EXCEPTION 'FAIL: dashboard keys missing: %', d; END IF;
+  IF (d ->> 'receivables')::NUMERIC <> 100 THEN RAISE EXCEPTION 'FAIL: receivables should be 100, got %', d ->> 'receivables'; END IF;
+  RAISE NOTICE 'ok  owner dashboard returns revenue, profit, occupancy, receivables and flags';
+END $$;
+\echo ALL FINANCE TESTS DONE

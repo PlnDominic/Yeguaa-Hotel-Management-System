@@ -64,7 +64,7 @@ SELECT pg_temp.check('staff cannot delete invoices', :S, $q$DELETE FROM invoices
 SELECT pg_temp.check('manager can delete invoices', :M, $q$DELETE FROM invoices WHERE guest_name = 'G'$q$, 1);
 SELECT pg_temp.check('staff cannot create rate plans', :S, $q$INSERT INTO rate_plans (name, base_rate) VALUES ('Hack', 1)$q$, NULL, true);
 SELECT pg_temp.check('manager can create rate plans', :M, $q$INSERT INTO rate_plans (name, base_rate) VALUES ('Corporate', 300)$q$, 1);
-SELECT pg_temp.check('staff can record a settlement', :S, $q$INSERT INTO checkout_settlements (guest_name, total_due) VALUES ('H', 100)$q$, 1);
+SELECT pg_temp.check('staff can record a settlement', :S, $q$INSERT INTO checkout_settlements (room_id, guest_name, room_total, payment_received, payment_method, total_due, balance) VALUES (1, 'H', 100, 100, 'Cash', 100, 0)$q$, 1);
 SELECT pg_temp.check('staff cannot alter settlements', :S, $q$UPDATE checkout_settlements SET total_due = 0$q$, 0);
 SELECT pg_temp.check('manager can alter settlements', :M, $q$UPDATE checkout_settlements SET total_due = 90$q$, 1);
 SELECT pg_temp.check('staff can log own sms', :S, $q$INSERT INTO sms_logs (event, phone, message, sent_by) VALUES ('checked_in', '233', 'hi', auth.uid())$q$, 1);
