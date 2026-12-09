@@ -451,7 +451,7 @@ const GuestsPage = () => {
                     </div>
 
                     <div className="overflow-x-auto px-2">
-                        <table className="min-w-full">
+                        <table className="min-w-full am-stack">
                             <thead>
                                 <tr className={`border-b ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/70'}`}>
                                     <th className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} uppercase tracking-wider`}>Name</th>
@@ -473,7 +473,7 @@ const GuestsPage = () => {
                                 ) : (
                                     filteredGuests.map((guest) => (
                                         <tr key={guest.id} className={`${isDarkMode ? 'hover:bg-gray-800/50' : 'hover:bg-gray-50'} transition-colors duration-150`}>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td data-label="Name" className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
                                                     <div className={`h-10 w-10 rounded-full bg-gradient-to-br ${guest.status === 'Checked In' ? 'from-sky-500 to-sky-600' :
                                                         guest.status === 'Checked Out' ? 'from-gray-500 to-gray-600' :
@@ -487,21 +487,21 @@ const GuestsPage = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>{guest.phone || '-'}</td>
-                                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                            <td data-label="Phone" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>{guest.phone || '-'}</td>
+                                            <td data-label="Room" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                                                 {guest.room ? (
                                                     <span className={`px-2 py-1 rounded-full text-xs ${isDarkMode ? 'bg-blue-900/30 text-blue-300 border border-blue-700/50' : 'bg-blue-100 text-blue-800 border border-blue-200'}`}>
                                                         {guest.room_name || `Room ${guest.room}`}
                                                     </span>
                                                 ) : '-'}
                                             </td>
-                                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                            <td data-label="Check in" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                                                 {formatDate(guest.checkIn || guest.check_in)}
                                             </td>
-                                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                            <td data-label="Check out" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                                                 {formatDate(guest.checkOut || guest.check_out)}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                                                 <span className={`px-2 py-1 text-xs rounded-full border ${guest.status === 'Checked In'
                                                     ? isDarkMode
                                                         ? 'bg-green-900/30 text-green-300 border-green-700/50'
@@ -521,7 +521,7 @@ const GuestsPage = () => {
                                                     {guest.status}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td data-label="Actions" className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex space-x-2">
                                                     <button
                                                         className={`p-1.5 rounded-full ${isDarkMode ? 'bg-blue-900/30 text-blue-400 hover:text-blue-300 hover:bg-blue-800/50' : 'bg-blue-100/80 text-blue-600 hover:text-blue-700 hover:bg-blue-200/70'} transition-colors`}

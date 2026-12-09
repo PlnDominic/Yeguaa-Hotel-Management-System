@@ -90,6 +90,8 @@ const NotificationBell = () => {
       {/* Bell Icon */}
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Notifications"
+        title="Notifications"
         className={`relative p-2 rounded-full transition-colors ${
           isDarkMode
             ? 'hover:bg-gray-700 text-gray-300'

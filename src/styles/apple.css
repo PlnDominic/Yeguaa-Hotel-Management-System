@@ -5,9 +5,9 @@
   --am-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Inter', system-ui, sans-serif;
   --am-red: #FA243C;
   --am-radius: 12px;
-  --am-bg: #1c1c1e;        /* content */
-  --am-side: rgba(38, 38, 40, 0.72);
-  --am-card: #2a2a2c;
+  --am-bg: #0a0a0b;        /* content */
+  --am-side: rgba(14, 14, 15, 0.82);
+  --am-card: #161618;
   --am-line: rgba(255, 255, 255, 0.10);
   --am-text: #f5f5f7;
   --am-sub: rgba(235, 235, 245, 0.60);
@@ -132,3 +132,42 @@ main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-b
 .am-login a { text-decoration: none !important; }
 .am-login .border-t { border-color: rgba(0,0,0,0.08) !important; }
 .lp-main { background: transparent !important; }
+
+/* ---------- UX pass: sidebar, inputs, mobile ---------- */
+/* Sidebar: visible thin scrollbar + fade so hidden links are discoverable; compact footer */
+.sidebar-navigation { scrollbar-width: thin !important; scrollbar-color: rgba(255,255,255,.25) transparent; -ms-overflow-style: auto !important; padding-bottom: 2rem !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.sidebar-navigation::-webkit-scrollbar { display: block !important; width: 6px; }
+.sidebar-navigation::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; }
+html.light .sidebar-navigation { scrollbar-color: rgba(0,0,0,.25) transparent; }
+html.light .sidebar-navigation::-webkit-scrollbar-thumb { background: rgba(0,0,0,.25); }
+.sidebar-footer { flex-direction: row !important; padding: .5rem .75rem !important; gap: .5rem !important; }
+.sidebar-footer .footer-button { flex: 1; padding: .5rem !important; }
+
+/* Inputs: readable placeholders everywhere */
+input::placeholder, textarea::placeholder { color: #9a9aa0 !important; opacity: 1 !important; }
+html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73 !important; }
+.search-input-group .search-input { background: transparent !important; }
+
+/* Minimum comfortable text size for chips/labels */
+.filter-btn, .status-filter button { font-size: .8125rem !important; }
+
+/* Mobile: filter chips scroll in one row; tables become stacked cards */
+@media (max-width: 640px) {
+  .status-filter { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; gap: .5rem; padding-bottom: .25rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .status-filter::-webkit-scrollbar { display: none; }
+  .status-filter > * { flex: 0 0 auto; white-space: nowrap; }
+  .filter-options { overflow: visible; }
+
+  table.am-stack { display: block; width: 100%; }
+  table.am-stack thead { display: none; }
+  table.am-stack tbody { display: block; }
+  table.am-stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; padding: .875rem 0 !important; border-bottom: 1px solid rgba(128,128,128,.2) !important; }
+  table.am-stack td { display: block; padding: 0 !important; white-space: normal !important; min-width: 0; }
+  table.am-stack td:first-child { grid-column: 1 / -1; }
+  table.am-stack td:last-child { grid-column: 1 / -1; }
+  table.am-stack td[data-label]:not(:first-child):not(:last-child)::before { content: attr(data-label); display: block; font-size: .6875rem; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin-bottom: .125rem; }
+  table.am-stack td:last-child > * { justify-content: flex-start; }
+  .overflow-x-auto { padding: .5rem !important; }
+}
+.sidebar-footer .footer-button { white-space: nowrap; font-size: .8125rem; gap: .4rem; }

@@ -627,7 +627,7 @@ const BillingPage = () => {
               </div>
             ) : (
               <div className="overflow-auto rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200/10">
+                <table className="min-w-full divide-y divide-gray-200/10 am-stack">
                   <thead className={isDarkMode ? 'bg-gray-800/60' : 'bg-gray-100/80'}>
                     <tr>
                       <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} uppercase tracking-wider`}>Guest</th>
@@ -643,10 +643,10 @@ const BillingPage = () => {
                       invoices.map(invoice => (
                         <React.Fragment key={invoice.id}>
                           <tr className={`transition-colors duration-150 ${isDarkMode ? 'hover:bg-gray-800/40' : 'hover:bg-gray-50/70'}`}>
-                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{invoice.guest}</td>
-                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{invoice.room}</td>
-                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-500'}`}>{invoice.date}</td>
-                            <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                            <td data-label="Guest" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{invoice.guest}</td>
+                            <td data-label="Room" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{invoice.room}</td>
+                            <td data-label="Date" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-500'}`}>{invoice.date}</td>
+                            <td data-label="Amount" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                               <span className="font-medium">GH₵{invoice.amount.toFixed(2)}</span>
                               {invoice.hasServiceItems && (
                                 <div className={`text-xs ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
@@ -655,7 +655,7 @@ const BillingPage = () => {
                                 </div>
                               )}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
                                 ${invoice.status === 'Paid'
                                   ? isDarkMode ? 'bg-green-900/30 text-green-400 border border-green-700/30' : 'bg-green-100 text-green-800 border border-green-200'
@@ -668,7 +668,7 @@ const BillingPage = () => {
                                 {invoice.status}
                               </span>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex justify-end space-x-3">
                                 {invoice.status !== 'Paid' && (
                                   <button

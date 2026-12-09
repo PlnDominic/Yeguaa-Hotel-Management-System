@@ -560,7 +560,7 @@ const ReservationsList = () => {
                       .filter(res => res.status === 'Reserved' || res.status === 'Confirmed')
                       .map(res => (
                         <option key={res.id} value={res.id}>
-                          {res.room_name || `Room ${res.room_number || res.room_id}`} - {res.guest_name} ({formatDate(res.check_in_date)})
+                          {res.room_name || (res.room_number || res.room_id ? `Room ${res.room_number || res.room_id}` : 'Unassigned')} - {res.guest_name} ({formatDate(res.check_in_date)})
                         </option>
                       ))
                     }
@@ -625,7 +625,7 @@ const ReservationsList = () => {
                         </div>
                       </div>
                       <div className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                        {res.room_name || `Room ${res.room_number || res.room_id}`} • {formatDate(res.check_in_date)} to {formatDate(res.check_out_date)}
+                        {res.room_name || (res.room_number || res.room_id ? `Room ${res.room_number || res.room_id}` : 'Unassigned')} • {formatDate(res.check_in_date)} to {formatDate(res.check_out_date)}
                       </div>
                       {res.cancellation_reason && (
                         <div className="mt-1 text-sm">
@@ -1233,7 +1233,7 @@ const ReservationsList = () => {
       {/* Reservations Table */}
       {!loading && filteredReservations.length > 0 && (
         <div className="overflow-x-auto" style={{ background: isDarkMode ? '#1C1C1E' : 'white', borderRadius: '0.5rem', padding: '1rem' }}>
-          <table className="min-w-full">
+          <table className="min-w-full am-stack">
             <thead>
               <tr style={{ borderBottom: isDarkMode ? '1px solid rgba(75, 85, 99, 0.5)' : '1px solid rgba(229, 231, 235, 0.7)' }}>
                 <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -1272,7 +1272,7 @@ const ReservationsList = () => {
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   onClick={() => handleViewReservation(reservation)}
                 >
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Guest" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <div style={{
                         height: '2.5rem',
@@ -1303,7 +1303,7 @@ const ReservationsList = () => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
+                  <td data-label="Room" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <span style={{
                         display: 'inline-block',
@@ -1316,20 +1316,20 @@ const ReservationsList = () => {
                         border: isDarkMode ? '1px solid rgba(29, 78, 216, 0.5)' : '1px solid rgba(191, 219, 254, 1)',
                         width: 'fit-content'
                       }}>
-                        {reservation.room_name || `Room ${reservation.room_number}`}
+                        {reservation.room_name || (reservation.room_number ? `Room ${reservation.room_number}` : 'Unassigned')}
                       </span>
                       <span style={{ fontSize: '0.75rem', color: isDarkMode ? '#9ca3af' : '#6b7280' }}>
                         {reservation.room_type}
                       </span>
                     </div>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
+                  <td data-label="Check in" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     {formatDate(reservation.check_in_date)}
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
+                  <td data-label="Check out" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     {formatDate(reservation.check_out_date)}
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Status" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
                     <span style={{
                       padding: '0.125rem 0.5rem',
                       fontSize: '0.75rem',
@@ -1347,7 +1347,7 @@ const ReservationsList = () => {
                       {reservation.status}
                     </span>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
+                  <td data-label="Payment" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <span style={{
                         padding: '0.125rem 0.5rem',
@@ -1367,7 +1367,7 @@ const ReservationsList = () => {
                       </span>
                     </div>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                  <td data-label="Actions" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       {(reservation.status === 'Reserved' || reservation.status === 'Confirmed') && (
                         <button

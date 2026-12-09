@@ -78,6 +78,8 @@ const Navbar = ({ title, toggleSidebar }) => {
                     {/* Theme toggle button */}
                     <button
                         onClick={toggleTheme}
+                        aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                        title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
                         className={`w-10 h-5 rounded-full relative flex items-center ${isDarkMode ? 'bg-blue-700/30 border-blue-600/30' : 'bg-gray-200 border-gray-300'} border transition-colors duration-300`}
                     >
                         <span className={`w-4 h-4 rounded-full absolute transition-all duration-300 ${isDarkMode ? 'bg-blue-500 translate-x-5' : 'bg-white translate-x-1'}`}></span>

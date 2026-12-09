@@ -430,8 +430,8 @@ const RestaurantPage = () => {
             ) : (
               <div className={`p-12 text-center ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
                 <FaSearch className="mx-auto text-4xl mb-4" />
-                <p className="text-xl font-medium mb-2">No menu items found</p>
-                <p>Try adjusting your search or filter criteria</p>
+                <p className="text-xl font-medium mb-2">{(searchTerm || categoryFilter !== '') ? 'No results for your filters' : 'No menu items yet'}</p>
+                <p>{(searchTerm || categoryFilter !== '') ? 'Try a different search or category.' : 'Use "Add Menu Item" to create the first one.'}</p>
               </div>
             )}
           </div>
