@@ -171,3 +171,20 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
   .overflow-x-auto { padding: .5rem !important; }
 }
 .sidebar-footer .footer-button { white-space: nowrap; font-size: .8125rem; gap: .4rem; }
+
+/* ---------- Dashboard "Today" strip ---------- */
+.am-today { margin-bottom: 24px; }
+.am-today-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.am-today-head h2 { font-size: 1.5rem; font-weight: 700; margin: 0; color: var(--am-text); }
+.am-today-head span { color: var(--am-sub); font-size: .9rem; }
+.am-today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.am-today-tile { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ic num" "lb lb" "sb sb"; align-items: center; column-gap: 12px; row-gap: 2px; text-align: left; padding: 14px 16px; border-radius: 14px; background: var(--am-card) !important; border: 1px solid var(--am-line) !important; color: var(--am-text); cursor: pointer; transition: transform .12s, border-color .12s; }
+.am-today-tile:hover { transform: translateY(-1px); border-color: rgba(250,36,60,.5) !important; }
+.am-today-tile:focus-visible { outline: 2px solid var(--am-red); outline-offset: 2px; }
+.am-today-tile i { grid-area: ic; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--am-select); color: var(--am-sub); font-size: .9rem; }
+.am-today-num { grid-area: num; font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; justify-self: end; }
+.am-today-label { grid-area: lb; font-weight: 600; font-size: .95rem; margin-top: 6px; }
+.am-today-sub { grid-area: sb; font-size: .8rem; color: var(--am-sub); }
+.am-today-tile.warn i { background: rgba(250,36,60,.18); color: var(--am-red); }
+.am-today-tile.warn .am-today-num { color: var(--am-red); }
+@media (max-width: 640px) { .am-today-grid { grid-template-columns: 1fr 1fr; } .am-today-num { font-size: 1.6rem; } }
