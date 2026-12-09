@@ -25,8 +25,8 @@ npm run dev                     # http://localhost:3000
 ### Supabase
 
 1. Create a Supabase project and put its URL / anon key / service-role key in `.env.local`.
-2. Apply the migrations in order: `supabase link --project-ref <ref> && supabase db push` (or paste each file from `supabase/migrations/` into the SQL editor).
-3. Create the first admin user (Auth → Users), then set `role = 'admin'` on its `user_profiles` row. Admins approve everyone else through the in-app access-request flow.
+2. Apply the schema: either paste `supabase/yeguaa_full_setup.sql` into the Supabase SQL Editor and Run, or `supabase link --project-ref <ref> && supabase db push`. (Regenerate the single file after editing migrations: see the header of that file.)
+3. Create the admin: in Authentication > Users add `yeguaainternationalhotel@gmail.com` (Auto Confirm), then run `supabase/admin/create_admin_user.sql` in the SQL Editor.
 4. Add Yeguaa's rooms to the `rooms` table (the Nhyiraba room list and price-change migration were intentionally **not** carried over).
 
 `SUPABASE_SERVICE_KEY` is server-only: never prefix it with `NEXT_PUBLIC_`.

@@ -40,10 +40,12 @@ CREATE INDEX IF NOT EXISTS idx_reservations_dates ON public.reservations(check_i
 ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reservations ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow full access to authenticated users" ON public.rooms;
 CREATE POLICY "Allow full access to authenticated users" ON public.rooms
     USING (auth.role() = 'authenticated')
     WITH CHECK (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Allow full access to authenticated users" ON public.reservations;
 CREATE POLICY "Allow full access to authenticated users" ON public.reservations
     USING (auth.role() = 'authenticated')
     WITH CHECK (auth.role() = 'authenticated');
