@@ -308,6 +308,11 @@ DO $$ BEGIN
   IF (SELECT status FROM inventory_purchase_orders WHERE id = '53000000-0000-0000-0000-000000000001') <> 'ordered' THEN RAISE EXCEPTION 'FAIL: order should stay open'; END IF;
   RAISE NOTICE 'ok  receipt raises stock and leaves the order open';
 END $$;
+INSERT INTO inventory_purchase_orders (id, supplier_id, status, created_by) VALUES ('53000000-0000-0000-0000-0000000000aa', '51000000-0000-0000-0000-000000000001', 'draft', '00000000-0000-0000-0000-00000000000b');
+SELECT pg_temp.check('a manager cannot mark an order approved by hand', :M, $$UPDATE inventory_purchase_orders SET status = 'approved' WHERE id = '53000000-0000-0000-0000-0000000000aa'$$, expect_error => true);
+SELECT pg_temp.check('an approved order cannot be repriced', :M, $$UPDATE inventory_purchase_order_items SET unit_price = 1 WHERE purchase_order_id = '53000000-0000-0000-0000-000000000001'$$, expect_error => true);
+SELECT pg_temp.check('received quantities cannot be typed in', :M, $$UPDATE inventory_purchase_order_items SET received_quantity = 100 WHERE purchase_order_id = '53000000-0000-0000-0000-000000000001'$$, expect_error => true);
+SELECT pg_temp.check('an approved order cannot be deleted', :M, $$DELETE FROM inventory_purchase_orders WHERE id = '53000000-0000-0000-0000-000000000001'$$, expect_error => true);
 SELECT pg_temp.check('receipts cannot be edited', :A, 'UPDATE goods_receipt_items SET quantity = 1', expect_error => true);
 
 -- supplier invoices

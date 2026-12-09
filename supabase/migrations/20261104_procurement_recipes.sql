@@ -28,11 +28,59 @@ BEGIN
   END IF;
   SELECT COALESCE(sum(quantity * unit_price), 0) INTO total FROM public.inventory_purchase_order_items WHERE purchase_order_id = p_po;
   IF total <= 0 THEN RAISE EXCEPTION 'The order has no priced lines' USING ERRCODE = '22023'; END IF;
+  PERFORM set_config('app.po_fn', 'on', true);
   UPDATE public.inventory_purchase_orders
      SET status = 'approved', approved_by = auth.uid(), approved_at = now(), total_amount = total, updated_at = now()
    WHERE id = p_po;
+  PERFORM set_config('app.po_fn', 'off', true);
 END $$;
 GRANT EXECUTE ON FUNCTION public.approve_purchase_order(UUID) TO authenticated;
+
+
+-- Orders move through approval and receipt only via approve_purchase_order() and receive_goods().
+-- (Managers can still create and edit draft orders; after approval the order is frozen.)
+CREATE OR REPLACE FUNCTION public.po_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL OR current_setting('app.po_fn', true) = 'on' THEN RETURN COALESCE(NEW, OLD); END IF;
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.status NOT IN ('draft', 'pending', 'cancelled') THEN RAISE EXCEPTION 'An approved purchase order cannot be deleted' USING ERRCODE = '42501'; END IF;
+    RETURN OLD;
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('approved', 'ordered', 'received') THEN
+    RAISE EXCEPTION 'Purchase orders are approved with the Approve button and marked received by receiving goods' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.approved_by IS DISTINCT FROM OLD.approved_by OR NEW.approved_at IS DISTINCT FROM OLD.approved_at THEN
+    RAISE EXCEPTION 'Approval details cannot be edited' USING ERRCODE = '42501';
+  END IF;
+  IF OLD.status IN ('approved', 'ordered', 'received') AND (NEW.supplier_id IS DISTINCT FROM OLD.supplier_id OR NEW.total_amount IS DISTINCT FROM OLD.total_amount) THEN
+    RAISE EXCEPTION 'An approved purchase order cannot be changed' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS po_guard_trg ON public.inventory_purchase_orders;
+CREATE TRIGGER po_guard_trg BEFORE UPDATE OR DELETE ON public.inventory_purchase_orders FOR EACH ROW EXECUTE FUNCTION public.po_guard();
+
+CREATE OR REPLACE FUNCTION public.po_item_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE st TEXT; pid UUID;
+BEGIN
+  IF auth.uid() IS NULL OR current_setting('app.po_fn', true) = 'on' THEN RETURN COALESCE(NEW, OLD); END IF;
+  pid := COALESCE(NEW.purchase_order_id, OLD.purchase_order_id);
+  SELECT status INTO st FROM public.inventory_purchase_orders WHERE id = pid;
+  IF st IN ('approved', 'ordered', 'received') THEN
+    RAISE EXCEPTION 'The lines of an approved purchase order cannot be changed' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'INSERT' AND COALESCE(NEW.received_quantity, 0) <> 0 THEN
+    RAISE EXCEPTION 'Received quantities are set by receiving goods' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.received_quantity IS DISTINCT FROM OLD.received_quantity THEN
+    RAISE EXCEPTION 'Received quantities are set by receiving goods' USING ERRCODE = '42501';
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END $$;
+DROP TRIGGER IF EXISTS po_item_guard_trg ON public.inventory_purchase_order_items;
+CREATE TRIGGER po_item_guard_trg BEFORE INSERT OR UPDATE OR DELETE ON public.inventory_purchase_order_items FOR EACH ROW EXECUTE FUNCTION public.po_item_guard();
 
 -- ---------------------------------------------------------------------------
 -- Goods receipts
@@ -83,6 +131,7 @@ BEGIN
   END IF;
   IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN RAISE EXCEPTION 'Nothing to receive' USING ERRCODE = '22023'; END IF;
 
+  PERFORM set_config('app.po_fn', 'on', true);
   INSERT INTO public.goods_receipts (purchase_order_id, received_by, note) VALUES (p_po, auth.uid(), p_note) RETURNING id, grn_no INTO rid, grn;
   FOR it IN SELECT * FROM jsonb_array_elements(p_items) LOOP
     qty := (it ->> 'quantity')::NUMERIC;
@@ -105,6 +154,7 @@ BEGIN
      SET status = CASE WHEN open_lines = 0 THEN 'received' ELSE 'ordered' END,
          actual_delivery_date = CASE WHEN open_lines = 0 THEN now() ELSE actual_delivery_date END, updated_at = now()
    WHERE id = p_po;
+  PERFORM set_config('app.po_fn', 'off', true);
   RETURN rid;
 END $$;
 GRANT EXECUTE ON FUNCTION public.receive_goods(UUID, JSONB, TEXT) TO authenticated;
