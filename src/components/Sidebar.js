@@ -30,7 +30,8 @@ import {
   faClock,
   faClipboardCheck,
   faAddressBook,
-  faCommentSms
+  faCommentSms,
+  faShieldHalved
 } from '@fortawesome/free-solid-svg-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
@@ -82,6 +83,7 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     { name: 'Bar', path: '/restaurant', icon: faUtensils },
     { name: 'Supermarket', path: '/supermarket', icon: faShoppingCart },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
+    { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
     { name: 'Reports', path: '/reports', icon: faChartBar, show: isAdmin || isManager },
     { name: 'Settings', path: '/settings', icon: faCog },
     { name: 'Access Control', path: '/admin/access-control', icon: faUserShield, show: isAdmin },

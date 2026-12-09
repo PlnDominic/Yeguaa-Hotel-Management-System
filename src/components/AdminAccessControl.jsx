@@ -217,7 +217,7 @@ const AdminAccessControl = () => {
   };
 
   // Send approval email
-  const sendApprovalEmail = async (email, fullName, password) => {
+  const sendApprovalEmail = async (email, fullName) => {
     try {
       // The server only sends approval emails for an authenticated administrator
       const { data: sessionData } = await supabase.auth.getSession();
@@ -231,7 +231,6 @@ const AdminAccessControl = () => {
         body: JSON.stringify({
           email,
           fullName,
-          password,
           hotelName: 'Yeguaa Hotel Management System'
         })
       });
@@ -312,14 +311,13 @@ const AdminAccessControl = () => {
       // Send approval email with credentials
       const emailResult = await sendApprovalEmail(
         formData.email,
-        formData.fullName,
-        formData.password
+        formData.fullName
       );
 
       let successMessage = `User account for ${formData.email} created successfully!`;
 
       if (emailResult.success && !emailResult.skipped) {
-        successMessage += ' A notification email has been sent with login credentials.';
+        successMessage += ' An email with a link to set their own password has been sent.';
       } else if (emailResult.skipped) {
         successMessage += ' (Email notification skipped - not configured)';
       } else {

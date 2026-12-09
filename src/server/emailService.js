@@ -29,11 +29,11 @@ const createTransporter = () => {
  * @param {Object} options - Email options
  * @param {string} options.email - Recipient email
  * @param {string} options.fullName - Recipient full name
- * @param {string} options.password - Generated password
+ * @param {string} options.setupLink - One-time link for choosing a password (never send passwords by email)
  * @param {string} options.hotelName - Hotel name (optional)
  * @returns {Promise<Object>} - Result with success status
  */
-const sendApprovalEmail = async ({ email, fullName, password, hotelName = 'Yeguaa Hotel Management System' }) => {
+const sendApprovalEmail = async ({ email, fullName, setupLink, hotelName = 'Yeguaa Hotel Management System' }) => {
   try {
     const transporter = createTransporter();
     
@@ -156,35 +156,28 @@ const sendApprovalEmail = async ({ email, fullName, password, hotelName = 'Yegua
               
               <p>Great news! Your access request to <strong>${hotelName}</strong> has been approved by the administrator.</p>
               
-              <p>You can now log in to the system using the credentials below:</p>
+              <p>Use the button below to choose your password and sign in. The link is single-use and expires, so open it soon.</p>
               
               <div class="credentials-box">
-                <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
-                
                 <div class="credential-item">
-                  <span class="credential-label">📧 Email Address</span>
+                  <span class="credential-label">📧 Your login email</span>
                   <span class="credential-value">${email}</span>
                 </div>
-                
-                <div class="credential-item">
-                  <span class="credential-label">🔑 Password</span>
-                  <span class="credential-value">${password}</span>
-                </div>
               </div>
-              
+
               <div class="warning">
                 <strong>⚠️ Important Security Notice:</strong>
                 <ul>
-                  <li>Please change your password after your first login</li>
-                  <li>Never share your credentials with anyone</li>
-                  <li>Keep this email secure or delete it after logging in</li>
+                  <li>Choose a strong password you do not use anywhere else</li>
+                  <li>Never share your password or this link with anyone</li>
+                  <li>Delete this email once you have signed in</li>
                   <li>Contact your administrator if you notice any suspicious activity</li>
                 </ul>
               </div>
               
               <div style="text-align: center;">
-                <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/landing" class="button">
-                  Login to Dashboard →
+                <a href="${setupLink}" class="button">
+                  Set your password →
                 </a>
               </div>
               
@@ -211,17 +204,15 @@ Dear ${fullName},
 
 Great news! Your access request to ${hotelName} has been approved.
 
-Your Login Credentials:
-------------------------
-Email: ${email}
-Password: ${password}
+Your login email: ${email}
+
+Choose your password using this single-use link:
+${setupLink}
 
 IMPORTANT SECURITY NOTICE:
-- Please change your password after your first login
-- Never share your credentials with anyone
-- Keep this email secure or delete it after logging in
-
-Login URL: ${process.env.FRONTEND_URL || 'http://localhost:3000'}/landing
+- Choose a strong password you do not use anywhere else
+- Never share your password or this link with anyone
+- Delete this email once you have signed in
 
 If you have any questions, please contact your system administrator.
 

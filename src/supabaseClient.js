@@ -1,30 +1,22 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Get Supabase URL and anon key from environment variables
-// Provide fallback values to prevent runtime errors
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321'; // local Supabase default so the app boots unconfigured
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'anon-key-not-configured';
+// Supabase URL and anon key come from NEXT_PUBLIC_* variables, which are inlined at BUILD time:
+// after adding or changing them, redeploy.
+const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const envKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const isProduction = process.env.NODE_ENV === 'production';
 
-// Log environment variable status for debugging
-console.log(`NEXT_PUBLIC_SUPABASE_URL environment variable: ${process.env.NEXT_PUBLIC_SUPABASE_URL ? 'defined' : 'undefined'}`);
-console.log(`NEXT_PUBLIC_SUPABASE_ANON_KEY environment variable: ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'defined' : 'undefined'}`);
+export const isSupabaseConfigured = Boolean(envUrl && envKey && envUrl.startsWith('http'));
 
-// Validate environment variables
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  console.warn(
-    'NEXT_PUBLIC_SUPABASE_URL is not set; using the local Supabase default. For production, set NEXT_PUBLIC_SUPABASE_URL in your .env file with your actual Supabase URL.'
+// Local development falls back to the Supabase CLI defaults. Production never talks to localhost:
+// an unconfigured build points at a reserved, unresolvable host and the app shows a setup screen.
+const supabaseUrl = envUrl || (isProduction ? 'https://supabase-not-configured.invalid' : 'http://127.0.0.1:54321');
+const supabaseAnonKey = envKey || 'anon-key-not-configured';
+
+if (!isSupabaseConfigured) {
+  console.error(
+    'Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then rebuild/redeploy.'
   );
-}
-
-if (supabaseAnonKey === 'anon-key-not-configured' || supabaseAnonKey === 'your-anon-key') {
-  console.warn(
-    'NEXT_PUBLIC_SUPABASE_ANON_KEY is not set. For production, set NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env file with your actual anon key.'
-  );
-}
-
-// Validate URL format
-if (!supabaseUrl.startsWith('http')) {
-  console.error('Invalid Supabase URL format. The URL should start with http:// or https://');
 }
 
 // Custom fetch with retry logic

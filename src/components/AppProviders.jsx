@@ -15,9 +15,25 @@ import { StaffProvider } from '../context/StaffContext';
 import { InventoryProvider } from '../context/InventoryContext';
 import { RestaurantProvider } from '../context/RestaurantContext';
 import { NotificationProvider } from '../context/NotificationContext';
+import { isSupabaseConfigured } from '../supabaseClient';
 
 // Same provider nesting as the original App.js.
-export default function AppProviders({ children }) {
+function ConfigError() {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: '#1C1C1E', fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
+      <div style={{ maxWidth: 520 }}>
+        <h1 style={{ color: '#FA243C', fontSize: '1.4rem', marginBottom: '0.75rem' }}>Setup incomplete</h1>
+        <p style={{ marginBottom: '0.75rem' }}>
+          This deployment has no database connection. Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in the hosting environment, then redeploy
+          (these values are read at build time).
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ConfiguredProviders({ children }) {
   const [showSplash, setShowSplash] = useState(false);
 
   useEffect(() => {
@@ -63,4 +79,9 @@ export default function AppProviders({ children }) {
       </ThemeProvider>
     </ErrorBoundary>
   );
+}
+
+export default function AppProviders({ children }) {
+  if (process.env.NODE_ENV === 'production' && !isSupabaseConfigured) return <ConfigError />;
+  return <ConfiguredProviders>{children}</ConfiguredProviders>;
 }

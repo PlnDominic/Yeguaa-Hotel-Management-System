@@ -66,6 +66,11 @@ const ProtectedRoute = ({ children }) => {
       return null;
     }
 
+    // Control Centre: every signed-in user can request approvals; managers-only tabs are enforced by the database
+    if (path === 'controls') {
+      return null;
+    }
+
     // Changing your own password is always allowed
     if (path === 'change-password') {
       return null;
