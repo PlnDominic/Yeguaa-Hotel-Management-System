@@ -275,7 +275,7 @@ const ResetPasswordPage = () => {
         </div>
         
         <div className="text-center mt-8 text-xs text-gray-500">
-          <p>© {new Date().getFullYear()} Hotel Management System • All rights reserved | Developed by Ecstasy Geospatial Services</p>
+          <p>© {new Date().getFullYear()} Hotel Management System • All rights reserved | Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer" className="hover:underline">Ecstasy Technologies</a></p>
         </div>
       </div>
     </div>

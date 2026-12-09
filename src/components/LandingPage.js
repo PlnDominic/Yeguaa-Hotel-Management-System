@@ -17,7 +17,7 @@ function LandingPage() {
         </div>
       </main>
 
-      <footer className="lp-foot">Powered by Ecstasy Geospatial Services</footer>
+      <footer className="lp-foot">Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer">Ecstasy Technologies</a></footer>
     </div>
   );
 }

@@ -123,3 +123,6 @@
   .lp-bg, .lp-main { animation: none; }
   .lp-btn, .lp-btn i, .lp-link { transition: none; }
 }
+
+.lp-foot a { color: rgba(255, 255, 255, .9); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .35); }
+.lp-foot a:hover { color: #fff; border-color: #fff; }

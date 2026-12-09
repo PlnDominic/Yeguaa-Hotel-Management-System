@@ -312,7 +312,7 @@ const LoginPage = () => {
         {/* Footer */}
         <div className="text-center mt-6">
           <p className="text-white/60 text-xs">
-            © {new Date().getFullYear()} Yeguaa HMS • Powered by <span className="font-semibold text-white">Ecstasy Geospatial Services</span>
+            © {new Date().getFullYear()} Yeguaa HMS • Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:underline">Ecstasy Technologies</a>
           </p>
         </div>
       </div>
