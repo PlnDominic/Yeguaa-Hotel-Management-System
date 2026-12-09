@@ -104,7 +104,7 @@ const ReportModal = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-black/60 backdrop-blur-sm flex items-center justify-center">
-      <div className={`relative w-11/12 max-w-5xl rounded-3xl shadow-[0_40px_80px_-60px_rgba(15,23,42,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'} overflow-hidden m-4`}>
+      <div className={`relative w-11/12 max-w-5xl rounded-3xl shadow-[0_40px_80px_-60px_rgba(10, 10, 10,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'} overflow-hidden m-4`}>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold sr-only">{title}</h2>
           <button onClick={onClose} className={`${darkMode ? 'text-white/60 hover:text-white/90' : 'text-slate-500 hover:text-slate-700'} transition`}
@@ -201,7 +201,7 @@ const PreviewModal = ({ isOpen, onClose, report, hotelLogo, hotelConfig }) => {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className={`w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl shadow-[0_40px_80px_-60px_rgba(15,23,42,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-800'}`}>
+      <div className={`w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl shadow-[0_40px_80px_-60px_rgba(10, 10, 10,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-800'}`}>
         <div className="p-4 flex justify-between items-center border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-xl font-bold">{report.name}</h2>
           <button onClick={onClose}><FaTimesCircle size={24} /></button>
@@ -241,7 +241,7 @@ const Reports = () => {
       secondary: '#059669',
       accent: '#dc2626',
       gold: '#d97706',
-      dark: '#1f2937',
+      dark: '#1C1C1E',
       light: '#f8fafc'
     }
   };
@@ -801,7 +801,7 @@ const Reports = () => {
       <ToastContainer />
       <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: ${darkMode ? 'rgba(15, 23, 42, 0.3)' : 'rgba(241, 245, 249, 0.7)'}; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: ${darkMode ? 'rgba(10, 10, 10, 0.3)' : 'rgba(241, 245, 249, 0.7)'}; border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: ${darkMode ? 'rgba(148, 163, 184, 0.5)' : 'rgba(148, 163, 184, 0.5)'}; border-radius: 10px; }
       `}</style>
     </DashboardLayout>

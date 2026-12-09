@@ -318,7 +318,7 @@ const RevenuePage = () => {
                     avoidLabelOverlap: false,
                     itemStyle: {
                         borderRadius: 10,
-                        borderColor: isDarkMode ? '#1f2937' : '#fff',
+                        borderColor: isDarkMode ? '#1C1C1E' : '#fff',
                         borderWidth: 2
                     },
                     label: {

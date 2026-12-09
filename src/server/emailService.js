@@ -106,7 +106,7 @@ const sendApprovalEmail = async ({ email, fullName, password, hotelName = 'Yegua
             .credential-value {
               font-family: 'Courier New', monospace;
               font-size: 16px;
-              color: #1f2937;
+              color: #1C1C1E;
               word-break: break-all;
             }
             .button {
@@ -134,7 +134,7 @@ const sendApprovalEmail = async ({ email, fullName, password, hotelName = 'Yegua
               padding-left: 20px;
             }
             .footer {
-              background: #1f2937;
+              background: #1C1C1E;
               color: #9ca3af;
               padding: 20px;
               text-align: center;

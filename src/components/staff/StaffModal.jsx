@@ -112,7 +112,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
           {/* Form section with smooth scrolling - Enhanced */}
           <div className={`p-8 overflow-y-auto max-h-[70vh] ${isDarkMode ? 'scrollbar-dark' : 'scrollbar-light'}`} style={{
             scrollbarWidth: 'thin',
-            scrollbarColor: isDarkMode ? '#4B5563 #1F2937' : '#CBD5E1 #F3F4F6'
+            scrollbarColor: isDarkMode ? '#48484A #1C1C1E' : '#CBD5E1 #F3F4F6'
           }}>
             <form onSubmit={handleSubmit} className="space-y-6">
 

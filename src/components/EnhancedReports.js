@@ -23,7 +23,7 @@ const HOTEL_CONFIG = {
     secondary: '#059669',     // Green
     accent: '#dc2626',        // Red
     gold: '#d97706',         // Gold
-    dark: '#1f2937',         // Dark gray
+    dark: '#1C1C1E',         // Dark gray
     light: '#f8fafc'         // Light gray
   },
   theme: {

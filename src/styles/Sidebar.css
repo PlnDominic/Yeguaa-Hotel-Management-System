@@ -40,7 +40,7 @@
 
 /* Dark mode styles */
 .sidebar-container.dark-mode .sidebar-backdrop {
-  background: linear-gradient(135deg, rgba(23, 25, 35, 0.9), rgba(17, 24, 39, 0.85));
+  background: linear-gradient(135deg, rgba(23, 25, 35, 0.9), rgba(10, 10, 10, 0.85));
   border-right: 1px solid rgba(75, 85, 99, 0.2);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
 }
@@ -414,7 +414,7 @@
 .sidebar-container.light-mode .sidebar-content {
   background: #ffffff;
   border-right: 1px solid #e2e8f0;
-  box-shadow: 14px 0 34px rgba(15, 23, 42, 0.14);
+  box-shadow: 14px 0 34px rgba(10, 10, 10, 0.14);
 }
 
 .sidebar-container.light-mode .sidebar-header {
@@ -423,7 +423,7 @@
 }
 
 .sidebar-container.light-mode .sidebar-title {
-  color: #0f172a;
+  color: #0A0A0A;
   letter-spacing: 0.02em;
 }
 
@@ -524,7 +524,7 @@
 @media (max-width: 768px) {
   .sidebar-container.light-mode {
     width: min(19rem, calc(100vw - 2.5rem));
-    box-shadow: 18px 0 40px rgba(15, 23, 42, 0.2);
+    box-shadow: 18px 0 40px rgba(10, 10, 10, 0.2);
   }
 
   .sidebar-container.light-mode .sidebar-content {
@@ -544,7 +544,7 @@
   }
 
   .sidebar-container.light-mode .sidebar-backdrop {
-    background: rgba(15, 23, 42, 0.42);
+    background: rgba(10, 10, 10, 0.42);
     backdrop-filter: blur(2px);
   }
 

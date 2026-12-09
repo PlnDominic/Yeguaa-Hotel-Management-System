@@ -51,7 +51,7 @@ export const ThemeProvider = ({ children }) => {
 
             // Additional class for custom CSS if needed
             document.body.style.backgroundColor = '#f8fafc';
-            document.body.style.color = '#334155';
+            document.body.style.color = '#2C2C2E';
         }
     }
 

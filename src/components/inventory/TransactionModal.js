@@ -293,7 +293,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
             {(itemId || (transaction && transaction.item_id)) ? (
               <div className="col-span-2 bg-opacity-50 p-4 rounded-md mb-2"
                 style={{
-                  backgroundColor: isDarkMode ? 'rgba(55, 65, 81, 0.5)' : 'rgba(243, 244, 246, 0.7)'
+                  backgroundColor: isDarkMode ? 'rgba(44, 44, 46, 0.5)' : 'rgba(243, 244, 246, 0.7)'
                 }}>
                 <div className="flex justify-between items-center">
                   <div>

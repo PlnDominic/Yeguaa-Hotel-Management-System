@@ -9,13 +9,13 @@
 }
 
 .reservations-container.dark-mode {
-  background: #0f172a;
+  background: #0A0A0A;
   color: #f8fafc;
 }
 
 .reservations-container.light-mode {
   background: #f1f5f9;
-  color: #1e293b;
+  color: #1C1C1E;
 }
 
 /* Content area */
@@ -39,7 +39,7 @@
 }
 
 .dark-mode .reservations-backdrop {
-  background-color: #0f172a;
+  background-color: #0A0A0A;
 }
 
 /* Glass panel container */
@@ -53,7 +53,7 @@
 }
 
 .dark-mode .reservations-glass-panel {
-  background: rgba(15, 23, 42, 0.3);
+  background: rgba(10, 10, 10, 0.3);
   border: 1px solid rgba(51, 65, 85, 0.3);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
@@ -211,7 +211,7 @@
 }
 
 .dark-mode .stat-item {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(28, 28, 30, 0.4);
 }
 
 .light-mode .stat-item {
@@ -224,7 +224,7 @@
 }
 
 .dark-mode .stat-item:hover {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(28, 28, 30, 0.6);
 }
 
 .light-mode .stat-item:hover {
@@ -342,13 +342,13 @@
 }
 
 .dark-mode .search-input {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(28, 28, 30, 0.4);
   color: white;
 }
 
 .light-mode .search-input {
   background: rgba(255, 255, 255, 0.5);
-  color: #1e293b;
+  color: #1C1C1E;
 }
 
 .search-input:focus {
@@ -356,7 +356,7 @@
 }
 
 .dark-mode .search-input:focus {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(28, 28, 30, 0.6);
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
 }
 
@@ -422,7 +422,7 @@
 }
 
 .dark-mode .filter-btn {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(28, 28, 30, 0.4);
   color: #94a3b8;
 }
 
@@ -436,13 +436,13 @@
 }
 
 .dark-mode .filter-btn:hover {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(28, 28, 30, 0.6);
   color: #e2e8f0;
 }
 
 .light-mode .filter-btn:hover {
   background: rgba(255, 255, 255, 0.8);
-  color: #334155;
+  color: #2C2C2E;
 }
 
 .filter-btn.active {
@@ -480,7 +480,7 @@
 }
 
 .dark-mode .action-btn {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(28, 28, 30, 0.4);
   color: #94a3b8;
 }
 
@@ -494,13 +494,13 @@
 }
 
 .dark-mode .action-btn:hover {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(28, 28, 30, 0.6);
   color: #e2e8f0;
 }
 
 .light-mode .action-btn:hover {
   background: rgba(255, 255, 255, 0.8);
-  color: #334155;
+  color: #2C2C2E;
 }
 
 /* Loader */
@@ -619,7 +619,7 @@
 }
 
 .dark-mode .reservation-card {
-  background: rgba(30, 41, 59, 0.4);
+  background: rgba(28, 28, 30, 0.4);
   border: 1px solid rgba(51, 65, 85, 0.3);
 }
 
@@ -634,7 +634,7 @@
 }
 
 .dark-mode .reservation-card:hover {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(28, 28, 30, 0.6);
   border-color: rgba(59, 130, 246, 0.3);
 }
 
@@ -664,7 +664,7 @@
 }
 
 .card-status-indicator[data-status="checked out"] {
-  background: linear-gradient(to bottom, #6b7280, #4b5563);
+  background: linear-gradient(to bottom, #6b7280, #48484A);
 }
 
 .card-status-indicator[data-status="cancelled"] {
@@ -943,7 +943,7 @@
 }
 
 .dark-mode .action-button {
-  background: rgba(30, 41, 59, 0.5);
+  background: rgba(28, 28, 30, 0.5);
   color: #94a3b8;
 }
 
@@ -957,13 +957,13 @@
 }
 
 .dark-mode .action-button:hover {
-  background: rgba(30, 41, 59, 0.7);
+  background: rgba(28, 28, 30, 0.7);
   color: #e2e8f0;
 }
 
 .light-mode .action-button:hover {
   background: rgba(226, 232, 240, 0.9);
-  color: #334155;
+  color: #2C2C2E;
 }
 
 .action-button.check-in {

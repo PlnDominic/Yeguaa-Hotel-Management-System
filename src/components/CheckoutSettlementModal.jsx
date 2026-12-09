@@ -25,9 +25,9 @@ const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, l
   const win = window.open('', '_blank', 'width=480,height=700');
   if (!win) return;
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Receipt · ${escapeHtml(guestName)}</title>
-<style>body{font-family:Inter,system-ui,sans-serif;color:#0f172a;margin:32px;font-size:14px}h1{font-size:20px;margin:0}
+<style>body{font-family:Inter,system-ui,sans-serif;color:#0A0A0A;margin:32px;font-size:14px}h1{font-size:20px;margin:0}
 .muted{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:20px}td{padding:6px 0;border-bottom:1px solid #e2e8f0}
-.r{text-align:right}.total td{font-weight:700;border-bottom:2px solid #0f172a}.bal td{font-size:16px;font-weight:700;border:0}</style></head>
+.r{text-align:right}.total td{font-weight:700;border-bottom:2px solid #0A0A0A}.bal td{font-size:16px;font-weight:700;border:0}</style></head>
 <body><h1>Yeguaa Hotel</h1><div class="muted">Guest receipt</div>
 <p><strong>${escapeHtml(guestName)}</strong><br>Room ${escapeHtml(roomNumber)} · ${day(checkIn)} – ${day(checkOut)}</p>
 <table>${rows}<tr class="total"><td>Total</td><td class="r">${money(folio.totalDue)}</td></tr>

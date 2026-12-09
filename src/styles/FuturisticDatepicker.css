@@ -22,7 +22,7 @@
 .futuristic-modal.light-mode {
   background: linear-gradient(135deg, rgba(240, 245, 255, 0.96), rgba(225, 235, 250, 0.98));
   border: 1px solid rgba(130, 180, 255, 0.4);
-  color: #1f2937;
+  color: #1C1C1E;
   box-shadow: 
     0 10px 25px rgba(0, 0, 20, 0.1),
     0 0 40px rgba(80, 120, 255, 0.15),
@@ -335,11 +335,11 @@
 .light-mode .form-input {
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid rgba(130, 180, 255, 0.3);
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 .dark-mode .form-input {
-  background: rgba(17, 24, 39, 0.7);
+  background: rgba(10, 10, 10, 0.7);
   border: 1px solid rgba(59, 130, 246, 0.3);
   color: rgba(255, 255, 255, 0.9);
 }
@@ -372,7 +372,7 @@
 }
 
 .dark-mode .form-select {
-  background-color: rgba(17, 24, 39, 0.7);
+  background-color: rgba(10, 10, 10, 0.7);
   border: 1px solid rgba(59, 130, 246, 0.3);
   color: rgba(255, 255, 255, 0.9);
 }
@@ -380,20 +380,20 @@
 .light-mode .form-select {
   background-color: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(100, 150, 255, 0.3);
-  color: #1f2937;
+  color: #1C1C1E;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='rgba(30, 30, 30, 0.8)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Dark mode dropdown options */
 .dark-mode select option {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: rgba(255, 255, 255, 0.9);
 }
 
 /* Light mode dropdown options */
 .light-mode select option {
   background-color: #ffffff;
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 .form-select:focus {
@@ -451,7 +451,7 @@
 }
 
 .light-mode .guest-select select {
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 .guest-select select:focus {
@@ -503,7 +503,7 @@
 }
 
 .dark-mode .futuristic-datepicker {
-  background: rgba(17, 24, 39, 0.7);
+  background: rgba(10, 10, 10, 0.7);
   border: 1px solid rgba(59, 130, 246, 0.3);
   color: rgba(255, 255, 255, 0.9);
 }
@@ -511,7 +511,7 @@
 .light-mode .futuristic-datepicker {
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid rgba(130, 180, 255, 0.3);
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 .futuristic-datepicker:focus {
@@ -545,7 +545,7 @@
   box-shadow: 
     0 8px 24px rgba(0, 0, 0, 0.08),
     0 0 10px rgba(80, 120, 255, 0.05) !important;
-  color: #1f2937 !important;
+  color: #1C1C1E !important;
   padding: 12px !important;
   font-family: inherit !important;
 }
@@ -760,7 +760,7 @@
   background-position: right 12px center;
   background-size: 16px;
   border: 1px solid rgba(130, 180, 255, 0.3);
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 .price-summary {
@@ -946,7 +946,7 @@
 .dark-mode .modal-body input,
 .dark-mode .modal-body select,
 .dark-mode .modal-body textarea {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
   border-color: #475569;
 }
@@ -964,12 +964,12 @@
 }
 
 .dark-mode .modal-body .form-select {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
 }
 
 .dark-mode .modal-body option {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
 }
 

@@ -1232,7 +1232,7 @@ const ReservationsList = () => {
 
       {/* Reservations Table */}
       {!loading && filteredReservations.length > 0 && (
-        <div className="overflow-x-auto" style={{ background: isDarkMode ? '#1f2937' : 'white', borderRadius: '0.5rem', padding: '1rem' }}>
+        <div className="overflow-x-auto" style={{ background: isDarkMode ? '#1C1C1E' : 'white', borderRadius: '0.5rem', padding: '1rem' }}>
           <table className="min-w-full">
             <thead>
               <tr style={{ borderBottom: isDarkMode ? '1px solid rgba(75, 85, 99, 0.5)' : '1px solid rgba(229, 231, 235, 0.7)' }}>
@@ -1268,7 +1268,7 @@ const ReservationsList = () => {
                     transition: 'background-color 0.15s',
                     cursor: 'pointer'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? 'rgba(55, 65, 81, 0.5)' : 'rgba(249, 250, 251, 1)'}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = isDarkMode ? 'rgba(44, 44, 46, 0.5)' : 'rgba(249, 250, 251, 1)'}
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   onClick={() => handleViewReservation(reservation)}
                 >
@@ -1292,7 +1292,7 @@ const ReservationsList = () => {
                         {reservation.guest_name.split(' ').map(n => n[0]).join('')}
                       </div>
                       <div style={{ marginLeft: '1rem' }}>
-                        <div style={{ fontSize: '0.875rem', fontWeight: '500', color: isDarkMode ? 'white' : '#1f2937' }}>
+                        <div style={{ fontSize: '0.875rem', fontWeight: '500', color: isDarkMode ? 'white' : '#1C1C1E' }}>
                           {reservation.guest_name}
                         </div>
                         {reservation.guest_email && (
@@ -1303,7 +1303,7 @@ const ReservationsList = () => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#4b5563' }}>
+                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <span style={{
                         display: 'inline-block',
@@ -1323,10 +1323,10 @@ const ReservationsList = () => {
                       </span>
                     </div>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#4b5563' }}>
+                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     {formatDate(reservation.check_in_date)}
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#4b5563' }}>
+                  <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: '0.875rem', color: isDarkMode ? '#d1d5db' : '#48484A' }}>
                     {formatDate(reservation.check_out_date)}
                   </td>
                   <td style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }}>
@@ -1342,7 +1342,7 @@ const ReservationsList = () => {
                           ? { background: isDarkMode ? 'rgba(220, 38, 38, 0.3)' : 'rgba(254, 226, 226, 1)', color: isDarkMode ? '#fca5a5' : '#991b1b', borderColor: isDarkMode ? 'rgba(220, 38, 38, 0.5)' : 'rgba(252, 165, 165, 1)' }
                           : reservation.status === 'Reserved' || reservation.status === 'Confirmed'
                             ? { background: isDarkMode ? 'rgba(217, 119, 6, 0.3)' : 'rgba(254, 243, 199, 1)', color: isDarkMode ? '#fcd34d' : '#92400e', borderColor: isDarkMode ? 'rgba(217, 119, 6, 0.5)' : 'rgba(253, 224, 71, 1)' }
-                            : { background: isDarkMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(243, 244, 246, 1)', color: isDarkMode ? '#d1d5db' : '#374151', borderColor: isDarkMode ? 'rgba(107, 114, 128, 0.5)' : 'rgba(209, 213, 219, 1)' })
+                            : { background: isDarkMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(243, 244, 246, 1)', color: isDarkMode ? '#d1d5db' : '#2C2C2E', borderColor: isDarkMode ? 'rgba(107, 114, 128, 0.5)' : 'rgba(209, 213, 219, 1)' })
                     }}>
                       {reservation.status}
                     </span>

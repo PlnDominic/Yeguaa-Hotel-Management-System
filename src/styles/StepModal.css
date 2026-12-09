@@ -1,21 +1,21 @@
 /* Step modal: header bar, step rail, form area and footer bar, all inside one dialog */
 .sm-overlay {
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
-  padding: 24px; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
+  padding: 24px; background: rgba(10, 10, 10, 0.55); backdrop-filter: blur(4px);
   animation: smFade 0.18s ease-out;
 }
 .sm-sheet {
-  --sm-bg: #f8fafc; --sm-panel: #ffffff; --sm-border: #e2e8f0; --sm-text: #0f172a; --sm-muted: #64748b;
+  --sm-bg: #f8fafc; --sm-panel: #ffffff; --sm-border: #e2e8f0; --sm-text: #0A0A0A; --sm-muted: #64748b;
   --sm-input: #ffffff; --sm-input-border: #cbd5e1; --sm-accent: #2563eb; --sm-accent-soft: #eff6ff; --sm-danger: #dc2626;
   position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1240px;
   height: min(780px, calc(100vh - 48px)); background: var(--sm-bg); color: var(--sm-text);
-  border-radius: 16px; overflow: hidden; box-shadow: 0 30px 90px rgba(15, 23, 42, 0.45);
+  border-radius: 16px; overflow: hidden; box-shadow: 0 30px 90px rgba(10, 10, 10, 0.45);
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   animation: smRise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sm-sheet--dark {
-  --sm-bg: #0f172a; --sm-panel: #1e293b; --sm-border: #334155; --sm-text: #f1f5f9; --sm-muted: #94a3b8;
-  --sm-input: #0f172a; --sm-input-border: #475569; --sm-accent: #3b82f6; --sm-accent-soft: rgba(59, 130, 246, 0.14); --sm-danger: #f87171;
+  --sm-bg: #0A0A0A; --sm-panel: #1C1C1E; --sm-border: #2C2C2E; --sm-text: #f1f5f9; --sm-muted: #94a3b8;
+  --sm-input: #0A0A0A; --sm-input-border: #475569; --sm-accent: #3b82f6; --sm-accent-soft: rgba(59, 130, 246, 0.14); --sm-danger: #f87171;
 }
 .sm-header { display: flex; align-items: center; justify-content: space-between; height: 72px; flex: none; padding: 0 32px; background: var(--sm-panel); border-bottom: 1px solid var(--sm-border); }
 .sm-brand { font-weight: 600; font-size: 17px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -133,7 +133,7 @@
 .sm-sheet--dark .sm-room--occupied { --rc-bg: rgba(127, 29, 29, 0.3); --rc-border: #991b1b; --rc-border-hover: #b91c1c; --rc-dot: #ef4444; }
 .sm-sheet--dark .sm-room--reserved { --rc-bg: rgba(30, 58, 138, 0.3); --rc-border: #1e40af; --rc-border-hover: #1d4ed8; --rc-dot: #3b82f6; }
 .sm-sheet--dark .sm-room--maintenance, .sm-sheet--dark .sm-room--other { --rc-bg: rgba(113, 63, 18, 0.3); --rc-border: #854d0e; --rc-border-hover: #a16207; --rc-dot: #f59e0b; }
-.sm-room:hover:not(:disabled) { border-color: var(--rc-border-hover); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); }
+.sm-room:hover:not(:disabled) { border-color: var(--rc-border-hover); box-shadow: 0 4px 12px rgba(10, 10, 10, 0.12); }
 .sm-room-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .sm-room-id { display: flex; flex-direction: column; min-width: 0; }
 .sm-room-id b { font-size: 14px; font-weight: 700; line-height: 1.2; }

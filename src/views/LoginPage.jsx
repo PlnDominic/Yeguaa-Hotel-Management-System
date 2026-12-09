@@ -119,7 +119,7 @@ const LoginPage = () => {
   return (
     <div 
       className="min-h-screen flex items-center justify-center px-4 py-8"
-      style={{ background: '#FA243C' }}
+      style={{ background: '#ffffff' }}
     >
 
 
@@ -128,10 +128,10 @@ const LoginPage = () => {
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <div 
-            className="bg-white p-6 shadow-2xl border-4"
+            className="bg-white p-6 shadow-xl border"
             style={{
               borderRadius: '16px',
-              borderColor: '#ffffff',
+              borderColor: '#f1f1f3',
             }}
           >
             <img
@@ -145,24 +145,23 @@ const LoginPage = () => {
         {/* Title */}
         <div className="text-center mb-8">
           <h1 
-            className="text-white text-4xl mb-2"
+            className="text-gray-900 text-4xl mb-2"
             style={{
               fontFamily: "'Playfair Display', serif",
               fontWeight: '900',
-              textShadow: '0 4px 20px rgba(0,0,0,0.3)',
             }}
           >
             Welcome Back
           </h1>
-          <p className="text-white/80 text-lg">
+          <p className="text-gray-500 text-lg">
             Sign in to access the system
           </p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-white/20 backdrop-blur-sm border-l-4 border-white rounded-lg shadow-lg">
-            <div className="flex items-center text-white">
+          <div className="mb-6 p-4 bg-red-50 border-l-4 rounded-lg" style={{ borderColor: '#FA243C' }}>
+            <div className="flex items-center text-red-700">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
@@ -172,7 +171,7 @@ const LoginPage = () => {
         )}
 
         {/* Login Form */}
-        <div className="bg-white/95 backdrop-blur-sm shadow-2xl rounded-2xl p-8">
+        <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email Field */}
             <div className="space-y-2">
@@ -192,7 +191,7 @@ const LoginPage = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all"
                   style={{ 
                     focusRingColor: '#FA243C',
                   }}
@@ -220,7 +219,7 @@ const LoginPage = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all"
                   style={{ 
                     focusRingColor: '#FA243C',
                   }}
@@ -311,8 +310,8 @@ const LoginPage = () => {
 
         {/* Footer */}
         <div className="text-center mt-6">
-          <p className="text-white/60 text-xs">
-            © {new Date().getFullYear()} Yeguaa HMS • Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:underline">Ecstasy Technologies</a>
+          <p className="text-gray-400 text-xs">
+            © {new Date().getFullYear()} Yeguaa HMS • Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline" style={{ color: '#FA243C' }}>Ecstasy Technologies</a>
           </p>
         </div>
       </div>

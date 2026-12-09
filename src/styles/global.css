@@ -6,9 +6,9 @@
 .dark input[type="number"],
 .dark input[type="date"],
 .dark textarea {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
-  border-color: #334155;
+  border-color: #2C2C2E;
 }
 
 .dark .form-input:focus,
@@ -20,14 +20,14 @@
 
 .dark .form-select,
 .dark select {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
-  border-color: #334155;
+  border-color: #2C2C2E;
 }
 
 /* Dark mode dropdown options */
 .dark option {
-  background-color: #1e293b;
+  background-color: #1C1C1E;
   color: #f8fafc;
 }
 

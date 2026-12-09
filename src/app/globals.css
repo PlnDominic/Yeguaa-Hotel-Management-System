@@ -5,20 +5,21 @@
 
 :root {
   color-scheme: dark;
+  /* Dark theme: black + charcoal (neutral, no blue tint) */
   --primary-color: #00A3FF;
   --accent-color: #FA243C;
-  --gray-dark: #1F2937;
-  --gray-light: #F3F4F6;
+  --gray-dark: #1C1C1E;
+  --gray-light: #F5F5F5;
   --bg-primary: #000000;
-  --bg-secondary: #1f2937;
-  --bg-tertiary: #374151;
+  --bg-secondary: #1C1C1E;
+  --bg-tertiary: #2C2C2E;
   --text-primary: #ffffff;
-  --text-secondary: #d1d5db;
-  --text-tertiary: #9ca3af;
-  --border-color: #4b5563;
-  --card-bg: #1f2937;
-  --sidebar-bg: #111827;
-  --input-bg: #374151;
+  --text-secondary: #D4D4D4;
+  --text-tertiary: #A3A3A3;
+  --border-color: #3A3A3C;
+  --card-bg: #1C1C1E;
+  --sidebar-bg: #0A0A0A;
+  --input-bg: #2C2C2E;
 }
 
 @layer base {
@@ -216,16 +217,16 @@
 /* Dark Mode (Default) */
 .dark-mode {
   --bg-primary: #000000;
-  --bg-secondary: #1f2937;
-  --bg-tertiary: #374151;
+  --bg-secondary: #1C1C1E;
+  --bg-tertiary: #2C2C2E;
   --text-primary: #ffffff;
   --text-secondary: #d1d5db;
   --text-tertiary: #9ca3af;
   --accent-color: #3b82f6;
-  --border-color: #4b5563;
-  --card-bg: #1f2937;
-  --sidebar-bg: #111827;
-  --input-bg: #374151;
+  --border-color: #48484A;
+  --card-bg: #1C1C1E;
+  --sidebar-bg: #0A0A0A;
+  --input-bg: #2C2C2E;
 }
 
 /* Light Mode */
@@ -233,8 +234,8 @@
   --bg-primary: #ffffff;
   --bg-secondary: #f3f4f6;
   --bg-tertiary: #e5e7eb;
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
+  --text-primary: #0A0A0A;
+  --text-secondary: #48484A;
   --text-tertiary: #6b7280;
   --accent-color: #2563eb;
   --border-color: #d1d5db;
@@ -361,7 +362,7 @@ td {
 }
 
 .light-mode td {
-  color: #1f2937;
+  color: #1C1C1E;
 }
 
 /* Enhanced visibility for light theme borders */
@@ -468,7 +469,7 @@ td {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(30, 41, 59, 0.2);
+  background: rgba(28, 28, 30, 0.2);
   border-radius: 4px;
 }
 
@@ -496,7 +497,7 @@ td {
 .datepicker-theme {
   border-radius: 1rem;
   border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 25px 50px -25px rgba(15, 23, 42, 0.55);
+  box-shadow: 0 25px 50px -25px rgba(10, 10, 10, 0.55);
   padding: 1rem;
   font-family: inherit;
   min-width: 18rem;
@@ -504,13 +505,13 @@ td {
 
 .datepicker-theme-light {
   background: #ffffff;
-  color: #1f2937;
+  color: #1C1C1E;
   border-color: rgba(209, 213, 219, 0.9);
   box-shadow: 0 25px 50px -25px rgba(37, 99, 235, 0.35);
 }
 
 .datepicker-theme-dark {
-  background: #0f172a;
+  background: #0A0A0A;
   color: #e2e8f0;
   border-color: rgba(94, 114, 154, 0.6);
   box-shadow: 0 35px 60px -30px rgba(14, 23, 42, 0.9);
@@ -634,7 +635,7 @@ td {
 .datepicker-theme-dark .react-datepicker__day--keyboard-selected {
   background: linear-gradient(135deg, rgba(96, 165, 250, 0.35), rgba(129, 140, 248, 0.35));
   color: #f8fafc !important;
-  box-shadow: 0 10px 25px -18px rgba(15, 23, 42, 0.8);
+  box-shadow: 0 10px 25px -18px rgba(10, 10, 10, 0.8);
 }
 
 .datepicker-theme .react-datepicker__day--outside-month {
