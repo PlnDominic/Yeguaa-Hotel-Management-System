@@ -1,0 +1,17 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  // The ported UI is plain JS/JSX; lint noise should not block production builds.
+  eslint: { ignoreDuringBuilds: true },
+  webpack: (config) => {
+    // Browser-only code paths guard their own use of these Node modules.
+    config.resolve.fallback = { ...config.resolve.fallback, fs: false, path: false, crypto: false };
+    // Keep the existing `react-router-dom` imports working on top of next/navigation.
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'react-router-dom': new URL('./src/lib/router-compat.jsx', import.meta.url).pathname,
+    };
+    return config;
+  },
+};
+export default nextConfig;

@@ -1,0 +1,650 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+:root {
+  color-scheme: dark;
+  --primary-color: #00A3FF;
+  --accent-color: #FF6B00;
+  --gray-dark: #1F2937;
+  --gray-light: #F3F4F6;
+  --bg-primary: #000000;
+  --bg-secondary: #1f2937;
+  --bg-tertiary: #374151;
+  --text-primary: #ffffff;
+  --text-secondary: #d1d5db;
+  --text-tertiary: #9ca3af;
+  --border-color: #4b5563;
+  --card-bg: #1f2937;
+  --sidebar-bg: #111827;
+  --input-bg: #374151;
+}
+
+@layer base {
+  html {
+    font-size: 80%; /* Scale down base font size by 20% */
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+}
+
+@layer components {
+  .landing-page {
+    @apply min-h-screen;
+  }
+
+  .container {
+    @apply max-w-7xl mx-auto p-8 flex items-center gap-16 min-h-screen;
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .content {
+    @apply flex-1;
+  }
+
+  .hotel-name {
+    @apply text-2xl mb-4;
+  }
+
+  .title {
+    @apply text-5xl font-bold mb-6;
+  }
+
+  .description {
+    @apply text-lg mb-8 max-w-lg;
+  }
+
+  .buttons {
+    @apply flex flex-wrap gap-4 mb-12;
+  }
+
+  .button {
+    @apply flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all duration-300;
+  }
+
+  .button i {
+    @apply mr-2;
+  }
+
+  .button-primary {
+    @apply bg-blue-600 text-white hover:bg-blue-700;
+  }
+
+  .button-outline {
+    @apply bg-transparent border transition-all duration-300;
+  }
+
+  .dark-mode .button-outline {
+    @apply border-white text-white hover:bg-white/10;
+  }
+
+  .light-mode .button-outline {
+    @apply border-gray-800 text-gray-800 hover:bg-gray-800/10;
+  }
+
+  .stats {
+    @apply flex gap-6 flex-wrap;
+  }
+
+  .stat {
+    @apply flex items-center gap-3 p-4 rounded-lg;
+  }
+
+  .stat-icon {
+    @apply text-2xl;
+  }
+
+  .stat-text {
+    @apply flex flex-col;
+  }
+
+  .stat-label {
+    @apply text-sm;
+  }
+
+  .stat-value {
+    @apply text-lg font-bold;
+  }
+
+  .image-section {
+    @apply flex-1 relative;
+  }
+
+  .hotel-image {
+    @apply w-full h-[500px] object-cover rounded-3xl shadow-lg;
+  }
+
+  .badge {
+    @apply absolute bottom-4 right-4 px-4 py-2 rounded-lg font-medium;
+  }
+
+  .dashboard {
+    @apply bg-[color:var(--gray-light)] min-h-screen p-8;
+  }
+
+  .dashboard-header {
+    @apply flex justify-between items-center mb-8;
+  }
+
+  .dashboard-title {
+    @apply text-2xl font-bold text-[color:var(--gray-dark)];
+  }
+
+  .stats-grid {
+    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8;
+  }
+
+  .stat-card {
+    @apply bg-white p-6 rounded-xl shadow-sm;
+  }
+
+  .chart-container {
+    @apply w-full h-[300px] bg-white p-6 rounded-xl shadow-sm;
+  }
+}
+
+@layer utilities {
+  input[type="checkbox"] {
+    accent-color: var(--primary-color);
+  }
+  
+  /* Ensure all elements scale with font-size */
+  * {
+    box-sizing: border-box;
+  }
+  
+  /* Scale padding, margins, and dimensions with rem units */
+  .landing-page {
+    padding: 0;
+    margin: 0;
+  }
+  
+  /* Ensure buttons and interactive elements scale properly */
+  .button {
+    font-size: 1rem;
+    padding: 0.75rem 1.5rem;
+  }
+  
+  /* Scale images proportionally */
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (max-width: 1024px) {
+  .container {
+    @apply flex-col p-4 gap-8;
+  }
+
+  .content, .image-section {
+    @apply w-full;
+  }
+
+  .buttons {
+    @apply flex-col;
+  }
+
+  .stats {
+    @apply flex-col gap-4;
+  }
+
+  .stats-grid {
+    @apply grid-cols-1;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-page .image-section,
+  .landing-page .badge,
+  .landing-page .stats {
+    display: none !important;
+  }
+}
+
+/* Dark Mode (Default) */
+.dark-mode {
+  --bg-primary: #000000;
+  --bg-secondary: #1f2937;
+  --bg-tertiary: #374151;
+  --text-primary: #ffffff;
+  --text-secondary: #d1d5db;
+  --text-tertiary: #9ca3af;
+  --accent-color: #3b82f6;
+  --border-color: #4b5563;
+  --card-bg: #1f2937;
+  --sidebar-bg: #111827;
+  --input-bg: #374151;
+}
+
+/* Light Mode */
+.light-mode {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f3f4f6;
+  --bg-tertiary: #e5e7eb;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-tertiary: #6b7280;
+  --accent-color: #2563eb;
+  --border-color: #d1d5db;
+  --card-bg: #ffffff;
+  --sidebar-bg: #f3f4f6;
+  --input-bg: #ffffff;
+}
+
+/* Theme Toggle Button */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  transform: scale(1.1);
+}
+
+.dark-mode .theme-toggle {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.light-mode .theme-toggle {
+  background-color: rgba(0, 0, 0, 0.1);
+  color: var(--text-primary);
+}
+
+/* Apply CSS variables to elements */
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Pulse animation for the End Shift button */
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+.pulse-button {
+  box-shadow: 0 0 0 rgba(220, 38, 38, 0.4);
+  animation: pulse 2s infinite;
+}
+
+/* Light mode specific overrides */
+.light-mode .landing-page,
+.light-mode .min-h-screen {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.light-mode input,
+.light-mode select,
+.light-mode textarea {
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.light-mode .max-w-md {
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+/* Enhanced Theme Transition */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+  font-size: 80%; /* Consistent scaling approach */
+}
+
+body, 
+div, 
+section, 
+header, 
+footer, 
+input, 
+textarea, 
+select,
+button,
+table,
+th,
+td {
+  transition: background-color 0.3s ease, 
+              color 0.3s ease, 
+              border-color 0.3s ease, 
+              box-shadow 0.3s ease;
+}
+
+/* Fix for the light theme text color in inputs and selects */
+.light-mode input,
+.light-mode select,
+.light-mode textarea {
+  color: var(--text-primary);
+}
+
+/* Fix for light theme on StaffTimeAttendancePage */
+.light-mode .staff-time-attendance-page {
+  background-color: var(--bg-secondary);
+}
+
+/* Dark/Light mode specifics for data tables */
+.dark-mode th {
+  color: #93c5fd;
+}
+
+.light-mode th {
+  color: #3b82f6;
+}
+
+.dark-mode td {
+  color: #ffffff;
+}
+
+.light-mode td {
+  color: #1f2937;
+}
+
+/* Enhanced visibility for light theme borders */
+.light-mode .border-gray-700 {
+  border-color: #e5e7eb;
+}
+
+/* Calendar date input color fix for light theme */
+.light-mode input[type="date"] {
+  color-scheme: light;
+}
+
+.dark-mode input[type="date"] {
+  color-scheme: dark;
+}
+
+/* Add futuristic animations for Staff Access page */
+@keyframes blob {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(30px, -50px) scale(1.1);
+  }
+  66% {
+    transform: translate(-20px, 20px) scale(0.9);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.animate-blob {
+  animation: blob 7s infinite;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+.animation-delay-6000 {
+  animation-delay: 6s;
+}
+
+/* Styled scrollbar for the futuristic design */
+.styled-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.styled-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.styled-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.styled-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Blob animation for gradient elements */
+@keyframes blob {
+  0% {
+    transform: scale(1) translate(0px, 0px);
+  }
+  33% {
+    transform: scale(1.1) translate(30px, -30px);
+  }
+  66% {
+    transform: scale(0.9) translate(-20px, 20px);
+  }
+  100% {
+    transform: scale(1) translate(0px, 0px);
+  }
+}
+
+.animate-blob {
+  animation: blob 7s infinite;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+.animation-delay-6000 {
+  animation-delay: 6s;
+}
+
+/* Futuristic scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(30, 41, 59, 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #2563eb, #7c3aed);
+}
+
+/* Grid pattern background */
+.bg-grid-pattern {
+  background-image: url('../assets/grid.svg');
+}
+
+/* Date picker enhancements */
+.datepicker-popper {
+  z-index: 60 !important;
+  padding-top: 0.5rem;
+}
+
+.datepicker-theme {
+  border-radius: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 25px 50px -25px rgba(15, 23, 42, 0.55);
+  padding: 1rem;
+  font-family: inherit;
+  min-width: 18rem;
+}
+
+.datepicker-theme-light {
+  background: #ffffff;
+  color: #1f2937;
+  border-color: rgba(209, 213, 219, 0.9);
+  box-shadow: 0 25px 50px -25px rgba(37, 99, 235, 0.35);
+}
+
+.datepicker-theme-dark {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-color: rgba(94, 114, 154, 0.6);
+  box-shadow: 0 35px 60px -30px rgba(14, 23, 42, 0.9);
+}
+
+.datepicker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.datepicker-header__label {
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.datepicker-nav-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  color: inherit;
+  background: transparent;
+}
+
+.datepicker-nav-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(76, 29, 149, 0.15));
+  color: #1d4ed8;
+}
+
+.datepicker-theme-dark .datepicker-nav-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.2), rgba(129, 140, 248, 0.2));
+  color: #bfdbfe;
+}
+
+.datepicker-nav-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.datepicker-theme .react-datepicker__triangle {
+  display: none;
+}
+
+.datepicker-theme .react-datepicker__header {
+  background: transparent;
+  border-bottom: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.datepicker-theme .react-datepicker__current-month {
+  display: none;
+}
+
+.datepicker-theme .react-datepicker__day-names,
+.datepicker-theme .react-datepicker__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(2.25rem, 1fr));
+  gap: 0.25rem;
+}
+
+.datepicker-theme .react-datepicker__day-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  opacity: 0.6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+}
+
+.datepicker-day {
+  margin: 0;
+  width: auto;
+  height: 2.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  position: relative;
+}
+
+.datepicker-day--today::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  pointer-events: none;
+}
+
+.datepicker-day--weekend {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.datepicker-theme-light .datepicker-day:hover,
+.datepicker-theme-light .react-datepicker__day--selected,
+.datepicker-theme-light .react-datepicker__day--in-selecting-range,
+.datepicker-theme-light .react-datepicker__day--in-range,
+.datepicker-theme-light .react-datepicker__day--keyboard-selected {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #ffffff !important;
+  box-shadow: 0 10px 20px -12px rgba(59, 130, 246, 0.6);
+}
+
+.datepicker-theme-dark .datepicker-day:hover,
+.datepicker-theme-dark .react-datepicker__day--selected,
+.datepicker-theme-dark .react-datepicker__day--in-selecting-range,
+.datepicker-theme-dark .react-datepicker__day--in-range,
+.datepicker-theme-dark .react-datepicker__day--keyboard-selected {
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.35), rgba(129, 140, 248, 0.35));
+  color: #f8fafc !important;
+  box-shadow: 0 10px 25px -18px rgba(15, 23, 42, 0.8);
+}
+
+.datepicker-theme .react-datepicker__day--outside-month {
+  opacity: 0.35;
+}
+
+.datepicker-theme .react-datepicker__month {
+  margin: 0;
+}
+
+.datepicker-theme .react-datepicker__time-container {
+  border-left: 1px solid rgba(148, 163, 184, 0.2);
+}

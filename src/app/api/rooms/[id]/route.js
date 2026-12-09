@@ -1,0 +1,49 @@
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+import { NextResponse } from 'next/server';
+import { authorize, isManager } from '@/server/auth';
+
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+    const auth = await authorize(request.headers.get('authorization'));
+    if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
+
+    const { data, error } = await auth.supabase.from('rooms').select('*').eq('id', id).single();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ success: false, error: 'Room not found' }, { status: 404 });
+    return NextResponse.json({ success: true, data });
+  } catch (error) {
+    console.error('Error fetching room:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+// Only whitelisted fields; pricing and room definition are manager-only (same rules as the original API).
+const STAFF_FIELDS = ['status', 'guest', 'housekeeping_status'];
+const MANAGER_FIELDS = ['price', 'type', 'capacity', 'amenities', 'room_number'];
+
+export async function PUT(request, { params }) {
+  try {
+    const { id } = await params;
+    const auth = await authorize(request.headers.get('authorization'));
+    if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
+
+    const payload = await request.json().catch(() => ({}));
+    const allowed = isManager(auth) ? [...STAFF_FIELDS, ...MANAGER_FIELDS] : STAFF_FIELDS;
+    const rejected = Object.keys(payload).filter((k) => !allowed.includes(k) && !['id', 'created_at', 'updated_at'].includes(k));
+    if (rejected.length) {
+      return NextResponse.json({ success: false, error: `Not allowed to change: ${rejected.join(', ')}` }, { status: 403 });
+    }
+    const updateData = Object.fromEntries(Object.entries(payload).filter(([k]) => allowed.includes(k)));
+    updateData.updated_at = new Date().toISOString();
+
+    const { data, error } = await auth.supabase.from('rooms').update(updateData).eq('id', id).select().single();
+    if (error) throw error;
+    return NextResponse.json({ success: true, message: 'Room updated successfully', data });
+  } catch (error) {
+    console.error('Error updating room:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
