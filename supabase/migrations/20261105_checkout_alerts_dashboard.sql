@@ -322,3 +322,15 @@ BEGIN
   RETURN res;
 END $$;
 GRANT EXECUTE ON FUNCTION public.owner_dashboard(DATE, DATE) TO authenticated;
+
+-- The server (service role) runs detection and builds alert digests
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    GRANT EXECUTE ON FUNCTION public.alert_digest(UUID) TO service_role;
+    GRANT EXECUTE ON FUNCTION public.detect_red_flags(INT) TO service_role;
+    GRANT SELECT ON public.alert_recipients TO service_role;
+    GRANT SELECT, INSERT ON public.red_flag_alerts TO service_role;
+    GRANT USAGE ON SEQUENCE public.red_flag_alerts_id_seq TO service_role;
+  END IF;
+END $$;

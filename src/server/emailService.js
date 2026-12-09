@@ -271,7 +271,23 @@ const testEmailConfig = async () => {
   }
 };
 
+/** Plain alert email (red-flag digest). Returns { success, skipped?, error? } and never throws. */
+const sendAlertEmail = async ({ to, subject, text }) => {
+  try {
+    const transporter = createTransporter();
+    if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
+    const info = await transporter.sendMail({
+      from: `"Yeguaa Hotel Management System" <${process.env.EMAIL_USER}>`,
+      to, subject, text,
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
 module.exports = {
   sendApprovalEmail,
+  sendAlertEmail,
   testEmailConfig
 };
