@@ -105,6 +105,7 @@ const ControlCentrePage = () => {
       const res = await fetch('/api/alerts/dispatch', { method: 'POST', headers: { Authorization: `Bearer ${sessionData?.session?.access_token || ''}` } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.success) throw new Error(body.error || `Request failed (${res.status})`);
+      if (body.busy) { setMessage({ ok: false, text: 'An alert run is already in progress. Try again in a few minutes.' }); setBusy(false); return; }
       setMessage({ ok: true, text: `${body.detected} new flag${body.detected === 1 ? '' : 's'} found. ${body.sent} alert${body.sent === 1 ? '' : 's'} sent${body.failed ? `, ${body.failed} failed` : ''}${body.skipped ? `, ${body.skipped} not sent because SMS or email is not set up on the server` : ''}.` });
       loadAlerts(); loadFlags();
     } catch (e) { fail(e); }

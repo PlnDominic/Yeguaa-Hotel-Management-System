@@ -11,6 +11,7 @@ const USERS = {
 };
 let smsCountInWindow = 0;
 let bulkCountInWindow = 0;
+let recentCampaign = false;
 const inserted = [];
 const updated = [];
 const fetchCalls = [];
@@ -28,7 +29,7 @@ const fakeClient = (token) => ({
       in: () => q,
       gte: () => (q._head ? Promise.resolve({ count: q._bulk ? bulkCountInWindow : smsCountInWindow, error: null }) : q),
       order: () => q,
-      limit: () => Promise.resolve({ data: [], error: null }),
+      limit: () => Promise.resolve({ data: table === 'sms_campaigns' && recentCampaign ? [{ id: 'old' }] : [], error: null }),
       update: (row) => ({ eq: async () => { updated.push({ table, row }); return { error: null }; } }),
       maybeSingle: async () => {
         const user = Object.values(USERS).find((u) => u.id === q._eq);
@@ -210,4 +211,14 @@ test('guest names are cut to one short line in lifecycle messages', () => {
   const msg = buildMessage('checked_in', { guestName: 'Ama'+String.fromCharCode(10)+'x'.repeat(200), roomNumber: 4, checkOutDate: '2026-12-10' });
   assert.ok(!msg.includes(String.fromCharCode(10)));
   assert.ok(!msg.includes('x'.repeat(61)));
+});
+
+test('the same message to the same number of people within 10 minutes is refused', async () => {
+  reset();
+  recentCampaign = true;
+  try {
+    const res = await handleBulkSend(bearer('manager-token'), bulk());
+    assert.equal(res.status, 409);
+    assert.equal(fetchCalls.length, 0);
+  } finally { recentCampaign = false; }
 });

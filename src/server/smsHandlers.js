@@ -198,12 +198,12 @@ const handleBulkSend = async (authHeader, payload = {}) => {
     return { status: 200, body: { success: true, skipped: true, message: 'SMS service not configured' } };
   }
 
-  // A retry after a timeout, or a double click, must not text everyone twice.
+  // A retry after a timeout, or a double click, must not text the same audience twice (same message and size).
   const recent = await auth.supabase.from('sms_campaigns').select('id')
-    .eq('created_by', auth.user.id).eq('message', template)
+    .eq('created_by', auth.user.id).eq('message', template).eq('total', valid.length)
     .gte('created_at', new Date(Date.now() - 10 * 60000).toISOString()).limit(1);
   if (recent.data?.length) {
-    return { status: 409, body: { success: false, error: 'This exact message was already sent in the last 10 minutes. Check the campaign list before sending again.' } };
+    return { status: 409, body: { success: false, error: 'This exact message was already sent to the same number of people in the last 10 minutes. Check the campaign list before sending again.' } };
   }
 
   const campaignId = crypto.randomUUID();

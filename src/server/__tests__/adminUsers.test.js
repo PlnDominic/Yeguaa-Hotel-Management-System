@@ -10,18 +10,18 @@ const { handleSetPassword, handleDeleteUser, handleCreateUser } = require('../ad
 process.env.SUPABASE_SERVICE_KEY = 'service';
 
 const makeAuth = (role, { admins = 2, target = { user_id: 't1', email: 'kofi@hotel.com', role: 'staff' } } = {}) => {
-  const log = { passwords: [], flagged: [], deletedAuth: [], deletedRows: [] };
+  const log = { passwords: [], flagged: [], deletedAuth: [], deletedRows: [], order: [] };
   const supabase = {
     auth: { admin: {
       updateUserById: async (id, attrs) => { log.passwords.push({ id, ...attrs }); return { error: null }; },
-      deleteUser: async (id) => { log.deletedAuth.push(id); return { error: null }; },
+      deleteUser: async (id) => { log.deletedAuth.push(id); log.order.push('auth'); return { error: null }; },
     } },
     from: (table) => {
       const q = {
         select: (_c, opts) => { q._head = opts?.head; return q; },
         in: () => Promise.resolve({ count: admins, error: null }),
         eq: (_c, v) => {
-          if (q._delete) { log.deletedRows.push({ table, v }); return Promise.resolve({ error: null }); }
+          if (q._delete) { log.deletedRows.push({ table, v }); log.order.push(table); return Promise.resolve({ error: null }); }
           if (q._update) { log.flagged.push({ table, v, ...q._update }); return Promise.resolve({ error: null }); }
           q._id = v; return q;
         },
@@ -66,6 +66,7 @@ test('delete removes permissions, profile and sign-in account', async () => {
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(log.deletedRows.map((d) => d.table), ['user_permissions', 'user_profiles']);
   assert.deepStrictEqual(log.deletedAuth, ['t1']);
+  assert.strictEqual(log.order[0], 'auth'); // the sign-in goes first, so a failure never leaves a working login without a profile
 });
 
 test('cannot delete yourself or the last admin', async () => {
@@ -85,7 +86,7 @@ test('reports a clear error when the service key is missing', async () => {
   assert.strictEqual(r.status, 503);
 });
 
-const makeCreate = (role, { authError = null, profileError = null } = {}) => {
+const makeCreate = (role, { authError = null, profileError = null, permError = null } = {}) => {
   const log = { created: [], deletedAuth: [], profiles: [], perms: [] };
   const supabase = {
     auth: { admin: {
@@ -94,11 +95,12 @@ const makeCreate = (role, { authError = null, profileError = null } = {}) => {
     } },
     from: (table) => ({
       insert: (row) => {
-        if (table === 'user_permissions') { log.perms.push(row); return Promise.resolve({ error: null }); }
+        if (table === 'user_permissions') { log.perms.push(row); return Promise.resolve({ error: permError }); }
         log.profiles.push(row);
         return { select: () => ({ single: async () => (profileError ? { data: null, error: profileError } : { data: row, error: null }) }) };
       },
       select: () => ({ in: async () => ({ data: [{ id: 7, name: 'view_reports' }] }) }),
+      delete: () => ({ eq: async () => { log.profilesDeleted = (log.profilesDeleted || 0) + 1; return { error: null }; } }),
     }),
   };
   return { fn: async () => ({ supabase, user: { id: 'me' }, role }), log };
@@ -108,6 +110,15 @@ const newUser = { email: 'Ama@hotel.com', password: 'Violet-River-4821', fullNam
 test('create: staff cannot create accounts; managers cannot create administrators', async () => {
   assert.strictEqual((await handleCreateUser('Bearer x', newUser, makeCreate('staff').fn)).status, 403);
   assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, role: 'admin' }, makeCreate('manager').fn)).status, 403);
+});
+
+test('create: a manager may add plain staff only, with no extra permissions', async () => {
+  const asManager = (over) => handleCreateUser('Bearer x', { ...newUser, permissions: [], ...over }, makeCreate('manager').fn);
+  assert.strictEqual((await asManager({ role: 'manager' })).status, 403);
+  assert.strictEqual((await asManager({ permissions: ['view_reports'] })).status, 403);
+  const { fn, log } = makeCreate('manager');
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, permissions: [] }, fn)).status, 200);
+  assert.strictEqual(log.profiles[0].role, 'staff');
 });
 
 test('create: makes a confirmed account, profile with the chosen role, and permissions', async () => {
@@ -132,4 +143,11 @@ test('create: a failed profile insert removes the sign-in account again', async 
   const { fn, log } = makeCreate('admin', { profileError: { message: 'boom' } });
   assert.strictEqual((await handleCreateUser('Bearer x', newUser, fn)).status, 500);
   assert.deepStrictEqual(log.deletedAuth, ['new1']);
+});
+
+test('create: if permissions cannot be saved, the account is removed and the request fails', async () => {
+  const { fn, log } = makeCreate('admin', { permError: { message: 'denied' } });
+  assert.strictEqual((await handleCreateUser('Bearer x', newUser, fn)).status, 500);
+  assert.deepStrictEqual(log.deletedAuth, ['new1']);
+  assert.strictEqual(log.profilesDeleted, 1);
 });

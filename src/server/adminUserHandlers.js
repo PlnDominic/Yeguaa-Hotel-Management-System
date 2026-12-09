@@ -103,7 +103,12 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
   const role = payload.role || 'staff';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(400, 'Enter a valid email address');
   if (!['staff', 'manager', 'admin'].includes(role)) return fail(400, 'Unknown role');
-  if (role === 'admin' && !isAdmin(auth)) return fail(403, 'Only administrators can create administrators');
+  // Same limits the database sets for managers: only administrators create managers or administrators, or grant extra permissions.
+  const names = Array.isArray(payload.permissions) ? payload.permissions : [];
+  if (!isAdmin(auth)) {
+    if (role !== 'staff') return fail(403, 'Only administrators can create managers or administrators');
+    if (names.length) return fail(403, 'Only administrators can grant extra permissions');
+  }
   const problems = passwordProblems(payload.password, email);
   if (problems.length) return fail(400, `Password too weak. ${problems.join(' ')}`);
 
@@ -139,12 +144,16 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
       : fail(500, profileError.message || 'Could not create the staff profile');
   }
 
-  const names = Array.isArray(payload.permissions) ? payload.permissions : [];
   if (names.length) {
     const { data: perms } = await auth.supabase.from('permissions').select('id, name').in('name', names);
-    if (perms?.length) {
-      const { error: permError } = await auth.supabase.from('user_permissions').insert(perms.map((p) => ({ user_id: userId, permission_id: p.id })));
-      if (permError) console.error('Could not save permissions for new user:', permError.message);
+    const { error: permError } = perms?.length
+      ? await auth.supabase.from('user_permissions').insert(perms.map((p) => ({ user_id: userId, permission_id: p.id })))
+      : { error: null };
+    if (permError) {
+      // Do not report success for an account that lacks the access the admin chose.
+      await auth.supabase.auth.admin.deleteUser(userId);
+      await auth.supabase.from('user_profiles').delete().eq('user_id', userId);
+      return fail(500, permError.message || 'Could not save the permissions');
     }
   }
 
