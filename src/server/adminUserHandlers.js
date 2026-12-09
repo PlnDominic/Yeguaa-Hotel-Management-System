@@ -1,7 +1,7 @@
 // Admin-only staff account actions: set / reset a password and delete an account.
 // These need the Supabase service key (auth.admin API), so they run on the server only.
 const crypto = require('node:crypto');
-const { authenticate, isAdmin } = require('./auth');
+const { authenticate, isAdmin, serviceKeyFromEnv } = require('./auth');
 
 const MIN_LENGTH = 10;
 
@@ -39,7 +39,7 @@ const requireAdmin = async (authHeader, authenticateFn) => {
   const auth = await authenticateFn(authHeader);
   if (auth.error) return { response: auth.error };
   if (!isAdmin(auth)) return { response: fail(403, 'Only administrators can manage staff accounts') };
-  if (!process.env.SUPABASE_SERVICE_KEY) {
+  if (!serviceKeyFromEnv()) {
     return { response: fail(503, 'Account management is not configured: add SUPABASE_SERVICE_KEY to the server environment.') };
   }
   return { auth };

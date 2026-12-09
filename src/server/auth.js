@@ -6,11 +6,13 @@ const { createClient } = require('@supabase/supabase-js');
 const MANAGER_ROLES = ['admin', 'administrator', 'manager'];
 const ADMIN_ROLES = ['admin', 'administrator'];
 
+// Accepts the names used by the Supabase<->Vercel integration as well as ours.
+const serviceKeyFromEnv = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 // Service key when configured (bypasses RLS, server only); otherwise act as the user so RLS applies.
 const getClient = (token) => {
-  const serviceKey = process.env.SUPABASE_SERVICE_KEY;
+  const serviceKey = serviceKeyFromEnv();
   if (serviceKey) return createClient(supabaseUrl(), serviceKey);
   return createClient(supabaseUrl(), process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -69,4 +71,4 @@ const requireAuth = (roles = null) => async (req, res, next) => {
   }
 };
 
-module.exports = { authenticate, authorize, requireAuth, isManager, isAdmin, MANAGER_ROLES, ADMIN_ROLES };
+module.exports = { serviceKeyFromEnv, authenticate, authorize, requireAuth, isManager, isAdmin, MANAGER_ROLES, ADMIN_ROLES };

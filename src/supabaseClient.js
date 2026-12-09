@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 // Get Supabase URL and anon key from environment variables
 // Provide fallback values to prevent runtime errors
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321'; // local Supabase default so the app boots unconfigured
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'anon-key-not-configured';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'anon-key-not-configured';
 
 // Log environment variable status for debugging
 console.log(`NEXT_PUBLIC_SUPABASE_URL environment variable: ${process.env.NEXT_PUBLIC_SUPABASE_URL ? 'defined' : 'undefined'}`);
@@ -16,7 +16,7 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
   );
 }
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY === 'your-anon-key') {
+if (supabaseAnonKey === 'anon-key-not-configured' || supabaseAnonKey === 'your-anon-key') {
   console.warn(
     'NEXT_PUBLIC_SUPABASE_ANON_KEY is not set. For production, set NEXT_PUBLIC_SUPABASE_ANON_KEY in your .env file with your actual anon key.'
   );
