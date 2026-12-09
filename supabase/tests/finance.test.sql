@@ -25,6 +25,8 @@ GRANT SELECT, INSERT, UPDATE ON public.gl_accounts, public.hotel_settings TO aut
 GRANT SELECT ON public.gl_journals, public.gl_lines, public.gl_periods TO authenticated;
 GRANT SELECT, INSERT ON public.payments TO authenticated;
 -- FINANCE-GRANTS
+REVOKE ALL ON public.goods_receipts, public.goods_receipt_items, public.supplier_invoices, public.supplier_invoice_items, public.stock_counts FROM authenticated;
+GRANT SELECT ON public.goods_receipts, public.goods_receipt_items, public.supplier_invoices, public.supplier_invoice_items, public.stock_counts TO authenticated;
 
 CREATE FUNCTION pg_temp.act(u TEXT) RETURNS VOID LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false);
@@ -278,4 +280,102 @@ SELECT pg_temp.check('ignoring a line needs a reason', :M, $$UPDATE bank_stateme
 SELECT pg_temp.check('statement lines cannot be deleted', :A, 'DELETE FROM bank_statement_lines', expect_error => true);
 SELECT pg_temp.check('daily earned-vs-received report', :M, 'SELECT * FROM recon_daily(current_date - 10, current_date)', expect_error => false);
 SELECT pg_temp.check('staff cannot read the report', :S, 'SELECT * FROM recon_daily(current_date - 10, current_date)', expect_error => true);
-\echo CASH TESTS DONE
+
+-- =================== PROCUREMENT & RECIPES ===================
+INSERT INTO inventory_suppliers (id, name) VALUES ('51000000-0000-0000-0000-000000000001', 'Acme Foods');
+INSERT INTO inventory_items (id, name, unit_of_measure, current_stock, unit_cost) VALUES
+  ('52000000-0000-0000-0000-000000000001', 'Rice', 'kg', 10, 5),
+  ('52000000-0000-0000-0000-000000000002', 'Chicken', 'kg', 2, 20);
+INSERT INTO inventory_purchase_orders (id, supplier_id, status, created_by) VALUES
+  ('53000000-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'draft', '00000000-0000-0000-0000-00000000000b');
+INSERT INTO inventory_purchase_order_items (id, purchase_order_id, item_id, quantity, unit_price, total_price) VALUES
+  ('54000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', '52000000-0000-0000-0000-000000000001', 100, 5, 500),
+  ('54000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000001', '52000000-0000-0000-0000-000000000002', 10, 20, 200);
+
+SELECT pg_temp.check('goods cannot be received on an unapproved order', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":10}]')$$, expect_error => true);
+SELECT pg_temp.check('staff cannot approve an order', :S, $$SELECT approve_purchase_order('53000000-0000-0000-0000-000000000001')$$, expect_error => true);
+SELECT pg_temp.check('manager approves the order', :M, $$SELECT approve_purchase_order('53000000-0000-0000-0000-000000000001')$$, expect_error => false);
+SELECT pg_temp.check('an approved order cannot be approved twice', :M, $$SELECT approve_purchase_order('53000000-0000-0000-0000-000000000001')$$, expect_error => true);
+SELECT pg_temp.check('cannot receive more than ordered', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":101}]')$$, expect_error => true);
+SELECT pg_temp.check('receive part of the order', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":60},{"po_item_id":"54000000-0000-0000-0000-000000000002","quantity":10}]')$$, expect_error => false);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF (SELECT current_stock FROM inventory_items WHERE name = 'Rice') <> 70 THEN RAISE EXCEPTION 'FAIL: stock not raised by receipt (got %)', (SELECT current_stock FROM inventory_items WHERE name = 'Rice'); END IF;
+  IF (SELECT status FROM inventory_purchase_orders WHERE id = '53000000-0000-0000-0000-000000000001') <> 'ordered' THEN RAISE EXCEPTION 'FAIL: order should stay open'; END IF;
+  RAISE NOTICE 'ok  receipt raises stock and leaves the order open';
+END $$;
+SELECT pg_temp.check('receipts cannot be edited', :A, 'UPDATE goods_receipt_items SET quantity = 1', expect_error => true);
+
+-- supplier invoices
+SELECT pg_temp.check('staff cannot enter an invoice', :S, $$SELECT submit_supplier_invoice('51000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', 'INV-1', current_date, '[{"po_item_id":"54000000-0000-0000-0000-000000000001","description":"Rice","quantity":60,"unit_price":5}]')$$, expect_error => true);
+SELECT pg_temp.check('a matching invoice is accepted as matched', :M, $$SELECT submit_supplier_invoice('51000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', 'INV-1', current_date, '[{"po_item_id":"54000000-0000-0000-0000-000000000001","description":"Rice","quantity":60,"unit_price":5},{"po_item_id":"54000000-0000-0000-0000-000000000002","description":"Chicken","quantity":10,"unit_price":20}]')$$, expect_error => false);
+SELECT pg_temp.check('the same invoice number cannot be entered twice', :M, $$SELECT submit_supplier_invoice('51000000-0000-0000-0000-000000000001', NULL, ' inv-1 ', current_date, '[{"description":"x","quantity":1,"unit_price":1}]')$$, expect_error => true);
+SELECT pg_temp.check('an over-priced, over-quantity invoice is flagged', :M, $$SELECT submit_supplier_invoice('51000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', 'INV-2', current_date, '[{"po_item_id":"54000000-0000-0000-0000-000000000001","description":"Rice","quantity":90,"unit_price":6}]')$$, expect_error => false);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF (SELECT status FROM supplier_invoices WHERE invoice_no = 'INV-1') <> 'matched' THEN RAISE EXCEPTION 'FAIL: INV-1 should be matched'; END IF;
+  IF (SELECT status FROM supplier_invoices WHERE invoice_no = 'INV-2') <> 'flagged' THEN RAISE EXCEPTION 'FAIL: INV-2 should be flagged'; END IF;
+  IF jsonb_array_length((SELECT issues FROM supplier_invoices WHERE invoice_no = 'INV-2')) < 2 THEN RAISE EXCEPTION 'FAIL: expected price and quantity issues'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM red_flags WHERE rule = 'supplier_invoice_flagged') THEN RAISE EXCEPTION 'FAIL: mismatch not red-flagged'; END IF;
+  RAISE NOTICE 'ok  invoice matching flags price and quantity';
+END $$;
+SELECT pg_temp.check('invoice status cannot be edited directly', :A, $$UPDATE supplier_invoices SET status = 'approved'$$, expect_error => true);
+SELECT pg_temp.check('invoices cannot be deleted', :A, 'DELETE FROM supplier_invoices', expect_error => true);
+SELECT pg_temp.check('the enterer cannot approve their own invoice', :M, $$SELECT approve_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-1'))$$, expect_error => true);
+SELECT pg_temp.check('owner approves the matched invoice', :A, $$SELECT approve_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-1'))$$, expect_error => false);
+SELECT pg_temp.check('a mismatched invoice needs an explanation', :A, $$SELECT approve_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-2'))$$, expect_error => true);
+SELECT pg_temp.check('a mismatched invoice can be rejected', :A, $$SELECT approve_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-2'), 'wrong price', true)$$, expect_error => false);
+SELECT pg_temp.check('an unapproved invoice cannot be paid', :M, $$SELECT pay_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-2'), 'cash')$$, expect_error => true);
+SELECT pg_temp.check('a momo payment needs a reference', :M, $$SELECT pay_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-1'), 'mobile_money')$$, expect_error => true);
+SELECT pg_temp.check('pay the approved invoice', :M, $$SELECT pay_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-1'), 'bank', 'CHQ-77')$$, expect_error => false);
+SELECT pg_temp.check('a paid invoice cannot be paid again', :M, $$SELECT pay_supplier_invoice((SELECT id FROM supplier_invoices WHERE invoice_no = 'INV-1'), 'bank', 'CHQ-78')$$, expect_error => true);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF (SELECT debit - credit FROM gl_balances_as_of(current_date) WHERE code = '2000') <> 0 THEN RAISE EXCEPTION 'FAIL: payables should be cleared'; END IF;
+  RAISE NOTICE 'ok  invoice approval and payment post to the ledger and clear payables';
+END $$;
+
+-- recipes and costing
+INSERT INTO restaurant_categories (id, name) VALUES ('55000000-0000-0000-0000-000000000001', 'Mains');
+INSERT INTO restaurant_menu_items (id, name, price, category_id) VALUES ('56000000-0000-0000-0000-000000000001', 'Jollof', 50, '55000000-0000-0000-0000-000000000001');
+SELECT pg_temp.check('staff cannot write recipes', :S, $$INSERT INTO recipes (menu_item_id, yield_portions) VALUES ('56000000-0000-0000-0000-000000000001', 4)$$, expect_error => true);
+SELECT pg_temp.check('manager writes a recipe', :M, $$INSERT INTO recipes (id, menu_item_id, yield_portions) VALUES ('57000000-0000-0000-0000-000000000001', '56000000-0000-0000-0000-000000000001', 4)$$, expect_rows => 1);
+SELECT pg_temp.check('manager adds ingredients', :M, $$INSERT INTO recipe_ingredients (recipe_id, item_id, quantity) VALUES ('57000000-0000-0000-0000-000000000001', '52000000-0000-0000-0000-000000000001', 2), ('57000000-0000-0000-0000-000000000001', '52000000-0000-0000-0000-000000000002', 1)$$, expect_rows => 2);
+SELECT pg_temp.act(:M);
+DO $$ DECLARE c RECORD; BEGIN
+  SELECT * INTO c FROM recipe_costing() WHERE name = 'Jollof';
+  -- (2*5 + 1*20) / 4 = 7.50 ; 7.5/50 = 15%
+  IF c.cost_per_portion <> 7.50 OR c.food_cost_pct <> 15.0 THEN RAISE EXCEPTION 'FAIL: costing wrong (% / %)', c.cost_per_portion, c.food_cost_pct; END IF;
+  RAISE NOTICE 'ok  recipe costing: cost per portion and food-cost %%';
+END $$;
+SELECT pg_temp.check('staff cannot see costing', :S, 'SELECT * FROM recipe_costing()', expect_rows => 0);
+
+INSERT INTO restaurant_orders (id, status, order_type, total_amount) VALUES ('58000000-0000-0000-0000-000000000001', 'pending', 'dine-in', 100);
+SELECT pg_temp.check('an order line deducts recipe stock', :S, $$INSERT INTO restaurant_order_items (order_id, menu_item_id, quantity, unit_price, total_price) VALUES ('58000000-0000-0000-0000-000000000001', '56000000-0000-0000-0000-000000000001', 2, 50, 100)$$, expect_rows => 1);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  -- 2 portions of 4 => rice 1, chicken 0.5
+  IF (SELECT current_stock FROM inventory_items WHERE name = 'Rice') <> 69 THEN RAISE EXCEPTION 'FAIL: rice not deducted (%)', (SELECT current_stock FROM inventory_items WHERE name = 'Rice'); END IF;
+  IF (SELECT current_stock FROM inventory_items WHERE name = 'Chicken') <> 11.5 THEN RAISE EXCEPTION 'FAIL: chicken not deducted (%)', (SELECT current_stock FROM inventory_items WHERE name = 'Chicken'); END IF;
+  IF NOT EXISTS (SELECT 1 FROM gl_journals WHERE source_table = 'inventory_transactions') THEN RAISE EXCEPTION 'FAIL: cost of sales not posted'; END IF;
+  RAISE NOTICE 'ok  recipe deduction lowers stock and posts cost of sales';
+END $$;
+
+-- adjustments and negative stock
+SELECT pg_temp.check('a stock adjustment without approval is refused', :S, $$INSERT INTO inventory_transactions (item_id, transaction_type, quantity, notes, performed_by) VALUES ('52000000-0000-0000-0000-000000000001', 'adjustment', -5, 'spoiled sacks', '00000000-0000-0000-0000-00000000000b')$$, expect_error => true);
+SELECT pg_temp.check('staff cannot use more than is in stock', :S, $$INSERT INTO inventory_transactions (item_id, transaction_type, quantity, notes, performed_by) VALUES ('52000000-0000-0000-0000-000000000002', 'consumption', 999, 'kitchen use', '00000000-0000-0000-0000-00000000000b')$$, expect_error => true);
+SELECT pg_temp.check('staff raise an adjustment request', :S, $$INSERT INTO approval_requests (kind, subject_table, subject_id, reason, requested_by) VALUES ('stock_adjustment', 'inventory_items', '52000000-0000-0000-0000-000000000001', 'spoiled sacks, 5kg', '00000000-0000-0000-0000-00000000000b')$$, expect_rows => 1);
+SELECT pg_temp.check('manager approves the request', :M, $$UPDATE approval_requests SET status = 'approved' WHERE kind = 'stock_adjustment'$$, expect_rows => 1);
+SELECT pg_temp.check('the approved adjustment goes through', :S, $$INSERT INTO inventory_transactions (item_id, transaction_type, quantity, notes, performed_by) VALUES ('52000000-0000-0000-0000-000000000001', 'adjustment', -5, 'spoiled sacks', '00000000-0000-0000-0000-00000000000b')$$, expect_rows => 1);
+SELECT pg_temp.check('the approval cannot be reused', :S, $$INSERT INTO inventory_transactions (item_id, transaction_type, quantity, notes, performed_by) VALUES ('52000000-0000-0000-0000-000000000001', 'adjustment', -5, 'spoiled again', '00000000-0000-0000-0000-00000000000b')$$, expect_error => true);
+
+-- stock counts
+SELECT pg_temp.check('a stock count with a shortage is recorded', :S, $$SELECT record_stock_count('52000000-0000-0000-0000-000000000001', 60, 'monthly count')$$, expect_error => false);
+SELECT pg_temp.act(:M);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM red_flags WHERE rule = 'stock_shortage') THEN RAISE EXCEPTION 'FAIL: shortage not flagged'; END IF;
+  IF (SELECT difference FROM stock_counts LIMIT 1) <> -4 THEN RAISE EXCEPTION 'FAIL: wrong difference (%)', (SELECT difference FROM stock_counts LIMIT 1); END IF;
+  RAISE NOTICE 'ok  stock count difference flagged';
+END $$;
+SELECT pg_temp.check('stock counts cannot be edited', :A, 'UPDATE stock_counts SET counted = 99', expect_error => true);
+\echo PROCUREMENT TESTS DONE
