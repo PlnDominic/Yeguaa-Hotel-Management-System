@@ -67,7 +67,13 @@ export const ThemeProvider = ({ children }) => {
 
     // Toggle between light and dark themes
     const toggleTheme = () => {
-        setTheme(prevTheme => prevTheme === 'dark' ? 'light' : 'dark');
+        const root = document.documentElement;
+        const next = theme === 'dark' ? 'light' : 'dark';
+        // Freeze every transition for the swap so all colours change in the same frame
+        root.classList.add('theme-switching');
+        rawSetTheme(next);
+        setTheme(next);
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     };
 
     return (

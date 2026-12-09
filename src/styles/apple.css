@@ -73,7 +73,7 @@ header[data-am="navbar"] img.rounded-full { border-color: var(--am-red) !importa
 main { background: var(--am-bg); color: var(--am-text); }
 .flex.h-screen { background: var(--am-bg) !important; }
 main .rounded-xl, main .rounded-2xl, main .rounded-lg[class*="border"], main [class*="shadow"][class*="rounded"] { border-radius: var(--am-radius) !important; }
-main .rounded-xl[class*="bg-"]:not(button), main .rounded-2xl[class*="bg-"]:not(button) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
 main .rounded-xl.border, main .rounded-2xl.border { border-color: transparent !important; }
 main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) !important; }
 main thead th { font-size: 0.78rem; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
@@ -115,7 +115,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 .nav-link .icon-container svg { font-size: 0.95rem; }
 .nav-link { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-image: none !important; min-height: 0 !important; }
 .nav-links li { margin-bottom: 0 !important; }
-main .rounded-xl[class*="bg-"]:not(button), main .rounded-2xl[class*="bg-"]:not(button) { background: var(--am-card) !important; }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; }
 main button.rounded-xl[class*="bg-orange-500"], main button.rounded-xl[class*="bg-blue"] { background: var(--am-red) !important; }
 main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]) { background: var(--am-select) !important; border-radius: 999px !important; }
 
@@ -171,3 +171,157 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
   .overflow-x-auto { padding: .5rem !important; }
 }
 .sidebar-footer .footer-button { white-space: nowrap; font-size: .8125rem; gap: .4rem; }
+
+/* ---------- One stat-card style (dashboard, rooms, guests, billing, finance) ---------- */
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div,
+.grid.grid-cols-1.md\:grid-cols-3 > div {
+  background: var(--am-card) !important; border: 1px solid var(--am-line) !important; border-radius: 14px !important;
+  box-shadow: none !important; backdrop-filter: none !important; overflow: hidden; position: relative;
+}
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-3 > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-3 > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.-inset-0\.5 { display: none !important; }
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div:hover, .grid.grid-cols-1.md\:grid-cols-3 > div:hover { box-shadow: none !important; transform: none !important; border-color: rgba(250,36,60,.4) !important; }
+
+/* ---------- Row actions (primary + "…" menu) ---------- */
+.am-rowactions { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.am-ra-primary { font-size: .8125rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--am-select) !important; color: var(--am-text); border: 0; cursor: pointer; }
+.am-ra-primary:hover:not(:disabled) { background: var(--am-red) !important; color: #fff; }
+.am-ra-primary:disabled { opacity: .4; cursor: not-allowed; }
+.am-ra-more { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--am-sub); cursor: pointer; }
+.am-ra-more:hover, .am-ra-more[aria-expanded="true"] { background: var(--am-select); color: var(--am-text); }
+.am-ra-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 170px; padding: 6px; border-radius: 12px; background: var(--am-card); border: 1px solid var(--am-line); box-shadow: 0 12px 32px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+.am-ra-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--am-text); font-size: .875rem; cursor: pointer; }
+.am-ra-menu button i { width: 16px; color: var(--am-sub); }
+.am-ra-menu button:hover { background: var(--am-select); }
+.am-ra-menu button.danger, .am-ra-menu button.danger i { color: var(--am-red); }
+.am-ra-menu button.danger { border-top: 1px solid var(--am-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
+
+/* ---------- Section tabs (Guests|Profiles, Invoices|Revenue) ---------- */
+.am-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--am-select); margin-bottom: 4px; }
+.am-tabs button { padding: 6px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--am-sub); font-weight: 600; font-size: .875rem; cursor: pointer; }
+.am-tabs button.active { background: var(--am-card) !important; color: var(--am-text); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+
+/* ---------- Modals: one consistent width that fills the window (confirm dialogs stay compact) ---------- */
+div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) {
+  width: min(1240px, calc(100vw - 2rem)) !important; max-width: none !important; max-height: calc(100vh - 2rem); overflow-y: auto;
+  border-radius: 16px !important; background: var(--am-card);
+}
+div.fixed.inset-0 { padding: 1rem; }
+
+/* Dashboard overview keeps its coloured gradient cards */
+.am-statcolor { border-color: rgba(255,255,255,.12) !important; color: #fff; }
+.am-statcolor h3, .am-statcolor span, .am-statcolor p { color: rgba(255,255,255,.92); }
+
+/* Modals never cover the sidebar: overlays start where the content canvas starts */
+div.fixed.inset-0.z-50, div.fixed.inset-0.z-\[60\], div.fixed.inset-0.z-40 { }
+@media (min-width: 768px) {
+  div.fixed.inset-0:not(.sidebar-backdrop):not([class*="z-[100"]) { left: var(--am-sidebar-w, 244px); }
+}
+@media (min-width: 768px) {
+  div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) { width: min(1240px, calc(100vw - var(--am-sidebar-w, 244px) - 2rem)) !important; }
+}
+@media (min-width: 768px) { .sm-overlay { left: var(--am-sidebar-w, 244px) !important; } .sm-sheet { max-width: min(1240px, 100%) !important; } }
+
+/* Instant theme switch: no transitions while the theme class flips */
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; animation-duration: 0s !important; }
+
+/* ---------- Sidebar hover effects ---------- */
+.nav-link { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease !important; }
+.nav-link .link-text { transition: transform .18s ease; }
+.nav-link .icon-container { transition: transform .18s ease, color .15s ease; }
+.nav-link:hover:not(.active) { background: var(--am-select) !important; color: var(--am-text) !important; box-shadow: inset 3px 0 0 rgba(250,36,60,.55) !important; }
+.nav-link:hover .link-text { transform: translateX(3px); }
+.nav-link:hover .icon-container { transform: scale(1.18); }
+.nav-link:active { background: rgba(250,36,60,.16) !important; }
+.nav-link:focus-visible { outline: 2px solid var(--am-red); outline-offset: -2px; }
+.nav-link.active:hover { box-shadow: inset 3px 0 0 var(--am-red) !important; }
+.sidebar-footer .footer-button { transition: background-color .15s ease, transform .15s ease, color .15s ease !important; }
+.sidebar-footer .footer-button:hover { background: var(--am-select) !important; transform: translateY(-1px); }
+.sidebar-footer .footer-button.logout:hover { background: rgba(250,36,60,.16) !important; color: var(--am-red) !important; }
+.toggle-button:hover { color: var(--am-text) !important; background: var(--am-select) !important; }
+
+/* ---------- Unified modal design (all dialogs, wizard and form alike) ---------- */
+:root { --am-panel-r: 16px; --am-ctl-h: 44px; --am-input-bg: #232326; }
+html.light { --am-input-bg: #ececef; }
+.sm-sheet, .sm-sheet--dark { --sm-bg: var(--am-card); --sm-panel: var(--am-card); --sm-border: var(--am-line); --sm-text: var(--am-text); --sm-muted: var(--am-sub);
+  --sm-input: var(--am-input-bg); --sm-input-border: var(--am-line); --sm-accent: var(--am-red); --sm-accent-soft: rgba(250,36,60,.22); }
+.sm-overlay { padding: 1rem !important; }
+.sm-sheet { border: 1px solid var(--am-line); border-radius: var(--am-panel-r) !important; font-family: var(--am-font) !important; }
+.sm-label { text-transform: none !important; letter-spacing: 0 !important; font-size: .8125rem !important; }
+.sm-brand, .sm-h1 { font-family: var(--am-font) !important; letter-spacing: -.02em; }
+.sm-btn { height: 40px !important; border-radius: 999px !important; font-size: .9375rem !important; font-weight: 600 !important; padding: 0 24px !important; background: var(--am-select) !important; border: 0 !important; color: var(--am-text) !important; }
+.sm-btn--primary, .sm-btn--success { background: var(--am-red) !important; color: #fff !important; padding: 0 30px !important; }
+.sm-input, .sm-select, .sm-textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+
+/* Panels built from Tailwind: same surface, border, radius */
+div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm) {
+  background: var(--am-card) !important; color: var(--am-text) !important; border: 1px solid var(--am-line) !important;
+  border-radius: var(--am-panel-r) !important; box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; backdrop-filter: none !important;
+}
+div.fixed.inset-0 > div.flex.min-h-screen, div.fixed.inset-0 > div > div.flex.min-h-screen { padding: 0 !important; min-height: 100% !important; }
+/* no coloured accent bars, titles are plain text colour */
+div.fixed.inset-0 > div[class*="max-w-"] .absolute.top-0.h-1,
+div.fixed.inset-0 > div > div[class*="max-w-"] .absolute.top-0.h-1,
+div.fixed.inset-0 > div[class*="max-w-"] > div.h-1,
+div.fixed.inset-0 > div[class*="max-w-"] > div[class*="bg-gradient"] { display: none !important; }
+div.fixed.inset-0 h2, div.fixed.inset-0 h1 { color: var(--am-text) !important; font-size: 1.25rem !important; font-weight: 600 !important; letter-spacing: -.02em; }
+div.fixed.inset-0 h2 i, div.fixed.inset-0 h2 svg { color: var(--am-red); }
+/* labels */
+div.fixed.inset-0 label { font-size: .8125rem !important; font-weight: 600 !important; color: var(--am-sub) !important; text-transform: none !important; letter-spacing: 0 !important; }
+div.fixed.inset-0 label:has(input[type="checkbox"]), div.fixed.inset-0 label:has(input[type="radio"]) { color: var(--am-text) !important; font-weight: 500 !important; }
+/* controls: same height, radius, tint, red focus ring */
+div.fixed.inset-0 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+div.fixed.inset-0 select, div.fixed.inset-0 textarea {
+  background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important;
+  min-height: var(--am-ctl-h); font-size: .9375rem; box-shadow: none !important;
+}
+div.fixed.inset-0 textarea { min-height: 88px; }
+div.fixed.inset-0 input:focus, div.fixed.inset-0 select:focus, div.fixed.inset-0 textarea:focus, .sm-input:focus, .sm-select:focus, .sm-textarea:focus {
+  outline: none !important; border-color: var(--am-red) !important; box-shadow: 0 0 0 3px rgba(250,36,60,.25) !important;
+}
+/* footer buttons: red primary, grey secondary, all pills of the same height */
+div.fixed.inset-0 button[type="submit"], div.fixed.inset-0 button.bg-blue-500, div.fixed.inset-0 button.bg-blue-600, div.fixed.inset-0 button.bg-green-500, div.fixed.inset-0 button.bg-green-600,
+div.fixed.inset-0 button[class*="bg-gradient"] { background: var(--am-red) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+div.fixed.inset-0 button[class*="bg-gray-2"], div.fixed.inset-0 button[class*="bg-gray-3"], div.fixed.inset-0 button[class*="bg-gray-7"], div.fixed.inset-0 button[class*="bg-gray-6"] { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+div.fixed.inset-0 button[class*="bg-red-5"], div.fixed.inset-0 button[class*="bg-red-6"] { border-radius: 999px !important; min-height: 40px; padding: 0 24px; font-weight: 600; }
+
+/* Reservations: no boxed container or duplicate title, the page title lives in the navbar */
+.reservations-backdrop, .reservations-glass-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; padding: 0 !important; border-radius: 0 !important; }
+.reservations-header { justify-content: flex-end !important; padding: 0 0 12px !important; border: 0 !important; }
+.new-reservation-button { background: var(--am-red) !important; border-radius: 999px !important; box-shadow: none !important; }
+
+/* Legibility: nothing smaller than 12px; status pills keep their text label */
+main .text-xs { font-size: .8125rem !important; }
+main th { font-size: .75rem !important; }
+.sm-close { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; height: 36px; padding: 0 16px; }
+
+/* control padding with zero specificity so icon-offset utilities (pl-10 …) still win */
+:where(div.fixed.inset-0) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { padding: .5rem .75rem; }
+/* flat headers: no gradient banners inside dialogs */
+div.fixed.inset-0 div[class*="bg-gradient-to"]:not(button) { background: transparent !important; }
+
+/* Reservation edit modal (futuristic-modal) brought in line with the other dialogs */
+div.fixed.inset-0 > .futuristic-modal { width: min(1240px, calc(100vw - var(--am-sidebar-w, 244px) - 2rem)) !important; max-width: none !important; max-height: calc(100vh - 2rem); overflow-y: auto;
+  background: var(--am-card) !important; color: var(--am-text) !important; border: 1px solid var(--am-line) !important; border-radius: var(--am-panel-r) !important; box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; }
+.futuristic-modal .modal-glow { display: none !important; }
+.futuristic-modal .modal-header, .futuristic-modal .step-indicator, .futuristic-modal .modal-footer { background: transparent !important; border-color: var(--am-line) !important; }
+.futuristic-modal .title-icon { background: rgba(250,36,60,.16) !important; color: var(--am-red) !important; }
+.futuristic-modal .close-button { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; }
+.futuristic-modal .step.active .step-number { background: var(--am-red) !important; border-color: var(--am-red) !important; color: #fff !important; box-shadow: none !important; }
+.futuristic-modal .step-number { background: var(--am-select) !important; color: var(--am-text) !important; border-color: transparent !important; }
+.futuristic-modal .step-title, .futuristic-modal label, .futuristic-modal .modal-body h3 { color: var(--am-text) !important; }
+.futuristic-modal .connector-line.active, .futuristic-modal .connector-line.completed { background: var(--am-red) !important; }
+.futuristic-modal .next-button, .futuristic-modal .submit-button { background: var(--am-red) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
+.futuristic-modal .back-button { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; }
+.futuristic-modal .modal-body i[class*="fa-user"], .futuristic-modal .modal-body h3 i { color: var(--am-red) !important; }
+.futuristic-modal input, .futuristic-modal select, .futuristic-modal textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+/* pool modal selects use a custom dark class; make them match the other fields */
+div.fixed.inset-0 select { background-color: var(--am-input-bg) !important; }

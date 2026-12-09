@@ -4,6 +4,8 @@ import CheckInModal from './CheckInModal';
 import GuestViewModal from './GuestViewModal';
 import GuestEditModal from './GuestEditModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import RowActions from './RowActions';
+import SectionTabs from './SectionTabs';
 import { useGuests } from '../context/GuestContext';
 import { useTheme } from '../context/ThemeContext';
 import { format, formatDistance } from 'date-fns';
@@ -358,6 +360,7 @@ const GuestsPage = () => {
     return (
         <DashboardLayout title="Guest Management" activeLink="Guests">
             <div className="space-y-6">
+                <SectionTabs group="guests" />
                 {/* Stats cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <Card
@@ -522,44 +525,14 @@ const GuestsPage = () => {
                                                 </span>
                                             </td>
                                             <td data-label="Actions" className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex space-x-2">
-                                                    <button
-                                                        className={`p-1.5 rounded-full ${isDarkMode ? 'bg-blue-900/30 text-blue-400 hover:text-blue-300 hover:bg-blue-800/50' : 'bg-blue-100/80 text-blue-600 hover:text-blue-700 hover:bg-blue-200/70'} transition-colors`}
-                                                        onClick={() => handleViewGuest(guest.id)}
-                                                        title="View"
-                                                    >
-                                                        <FaEye size={14} />
-                                                    </button>
-                                                    <button
-                                                        className={`p-1.5 rounded-full ${isDarkMode ? 'bg-green-900/30 text-green-400 hover:text-green-300 hover:bg-green-800/50' : 'bg-green-100/80 text-green-600 hover:text-green-700 hover:bg-green-200/70'} transition-colors`}
-                                                        onClick={() => handleEditGuest(guest.id)}
-                                                        title="Edit"
-                                                    >
-                                                        <FaEdit size={14} />
-                                                    </button>
-                                                    <button
-                                                        className={`p-1.5 rounded-full ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:text-red-300 hover:bg-red-800/50' : 'bg-red-100/80 text-red-600 hover:text-red-700 hover:bg-red-200/70'} transition-colors`}
-                                                        onClick={() => handleDeleteGuest(guest.id)}
-                                                        title="Delete"
-                                                    >
-                                                        <FaTrash size={14} />
-                                                    </button>
-                                                    <button
-                                                        className={`p-1.5 rounded-full ${guest.status === 'Checked Out'
-                                                            ? isDarkMode
-                                                                ? 'bg-gray-800/50 text-gray-500 cursor-not-allowed'
-                                                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                            : isDarkMode
-                                                                ? 'bg-amber-900/30 text-amber-400 hover:text-amber-300 hover:bg-amber-800/50'
-                                                                : 'bg-amber-100/80 text-amber-600 hover:text-amber-700 hover:bg-amber-200/70'
-                                                            } transition-colors`}
-                                                        onClick={() => guest.status !== 'Checked Out' && handleCheckOut(guest.id)}
-                                                        title="Check Out"
-                                                        disabled={guest.status === 'Checked Out'}
-                                                    >
-                                                        <FaSignOutAlt size={14} />
-                                                    </button>
-                                                </div>
+                                                <RowActions
+                                                    primary={{ label: 'Check out', disabled: guest.status === 'Checked Out', onClick: () => handleCheckOut(guest.id) }}
+                                                    items={[
+                                                        { label: 'View details', icon: 'fa-eye', onClick: () => handleViewGuest(guest.id) },
+                                                        { label: 'Edit guest', icon: 'fa-pen', onClick: () => handleEditGuest(guest.id) },
+                                                        { label: 'Delete guest', icon: 'fa-trash', danger: true, onClick: () => handleDeleteGuest(guest.id) },
+                                                    ]}
+                                                />
                                             </td>
                                         </tr>
                                     ))
@@ -706,8 +679,7 @@ const GuestsPage = () => {
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={confirmDeleteGuest}
-                title="Delete Guest"
-                message={`Are you sure you want to delete ${selectedGuest?.name}? This action cannot be undone.`}
+                guestName={selectedGuest?.name}
             />
         </DashboardLayout>
     );

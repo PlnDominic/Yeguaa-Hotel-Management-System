@@ -1725,9 +1725,9 @@ const Dashboard = () => {
   // Overview Section
   const renderOverviewSection = () => {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 am-overview">
         {/* 1. Total Revenue (All Sources) */}
-        <div className={`bg-gradient-to-br from-blue-500/80 to-blue-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-blue-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-blue-500/40 transition-all duration-300`}>
+        <div className={`am-statcolor bg-gradient-to-br from-blue-500/80 to-blue-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-blue-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-blue-500/40 transition-all duration-300`}>
           <div className={`absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-blue-600 rounded-xl opacity-0 group-hover:opacity-50 blur-xl transition-all duration-500`}></div>
           <div className="relative z-10 flex flex-col items-center justify-center text-center">
             <div className={`bg-blue-500/30 p-3 rounded-full h-12 w-12 flex items-center justify-center mb-2 text-blue-400`}>
@@ -1740,7 +1740,7 @@ const Dashboard = () => {
         </div>
 
         {/* 2. Rooms Revenue */}
-        <div className={`bg-gradient-to-br from-purple-500/80 to-purple-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-purple-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-purple-500/40 transition-all duration-300`}>
+        <div className={`am-statcolor bg-gradient-to-br from-purple-500/80 to-purple-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-purple-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-purple-500/40 transition-all duration-300`}>
           <div className={`absolute -inset-0.5 bg-gradient-to-r from-purple-600 to-purple-600 rounded-xl opacity-0 group-hover:opacity-50 blur-xl transition-all duration-500`}></div>
           <div className="relative z-10 flex flex-col items-center justify-center text-center">
             <div className={`bg-purple-500/30 p-3 rounded-full h-12 w-12 flex items-center justify-center mb-2 text-purple-400`}>
@@ -1753,7 +1753,7 @@ const Dashboard = () => {
         </div>
 
         {/* 3. Restaurant & Bar Revenue */}
-        <div className={`bg-gradient-to-br from-amber-500/80 to-amber-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-amber-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-amber-500/40 transition-all duration-300`}>
+        <div className={`am-statcolor bg-gradient-to-br from-amber-500/80 to-amber-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-amber-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-amber-500/40 transition-all duration-300`}>
           <div className={`absolute -inset-0.5 bg-gradient-to-r from-amber-600 to-amber-600 rounded-xl opacity-0 group-hover:opacity-50 blur-xl transition-all duration-500`}></div>
           <div className="relative z-10 flex flex-col items-center justify-center text-center">
             <div className={`bg-amber-500/30 p-3 rounded-full h-12 w-12 flex items-center justify-center mb-2 text-amber-400`}>
@@ -1766,7 +1766,7 @@ const Dashboard = () => {
         </div>
 
         {/* 4. Pool Revenue */}
-        <div className={`bg-gradient-to-br from-cyan-500/80 to-cyan-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-cyan-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-cyan-500/40 transition-all duration-300`}>
+        <div className={`am-statcolor bg-gradient-to-br from-cyan-500/80 to-cyan-700/80 backdrop-blur-lg rounded-xl p-6 shadow-custom border border-cyan-500/30 relative overflow-hidden group hover:shadow-lg hover:shadow-cyan-500/40 transition-all duration-300`}>
           <div className={`absolute -inset-0.5 bg-gradient-to-r from-cyan-600 to-cyan-600 rounded-xl opacity-0 group-hover:opacity-50 blur-xl transition-all duration-500`}></div>
           <div className="relative z-10 flex flex-col items-center justify-center text-center">
             <div className={`bg-cyan-500/30 p-3 rounded-full h-12 w-12 flex items-center justify-center mb-2 text-cyan-400`}>
@@ -1962,7 +1962,6 @@ const Dashboard = () => {
     <DashboardLayout title="Dashboard" activeLink="Dashboard">
       <div className="relative z-10">
         <div className="max-w-[1440px] mx-auto">
-          {/* Statistics Overview Cards */}
           {/* Statistics Overview Cards */}
           {renderOverviewSection()}
 
