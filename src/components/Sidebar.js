@@ -110,6 +110,16 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     return hasDepartmentAccess(link.name);
   });
 
+  // Apple Music style: small section headings above groups of links
+  const SECTION_OF = {
+    Dashboard: 'Hotel', Owner: 'Hotel',
+    Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
+    Staff: 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
+    Billing: 'Money', Revenue: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
+    Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Supermarket: 'Operations', Pool: 'Operations',
+    'Control Centre': 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
+  };
+
 
 
   const handleNavigation = (path) => {
@@ -161,8 +171,12 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
         <div className="sidebar-navigation">
           <nav>
             <ul className="nav-links">
-              {sidebarLinks.map((link) => (
-                <li key={link.name} className={location.pathname === link.path ? 'active' : ''}>
+              {sidebarLinks.map((link, index) => (
+                <React.Fragment key={link.name}>
+                {sidebarOpen && SECTION_OF[link.name] && SECTION_OF[link.name] !== SECTION_OF[sidebarLinks[index - 1]?.name] && (
+                  <li className="nav-section" aria-hidden="true">{SECTION_OF[link.name]}</li>
+                )}
+                <li className={location.pathname === link.path ? 'active' : ''}>
                   <a
                     href="#"
                     className={`nav-link ${location.pathname === link.path ? 'active' : ''}`}
@@ -179,6 +193,7 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
                     {sidebarOpen && <span className="link-text">{link.name}</span>}
                   </a>
                 </li>
+                </React.Fragment>
               ))}
             </ul>
           </nav>

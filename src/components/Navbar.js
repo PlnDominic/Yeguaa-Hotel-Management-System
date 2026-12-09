@@ -54,7 +54,7 @@ const Navbar = ({ title, toggleSidebar }) => {
     };
 
     return (
-        <header className={`${isDarkMode ? 'bg-gray-900/80' : 'bg-white/90'} backdrop-blur-md border-b mb-8 sticky top-0 z-40 ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/70'} transition-all duration-300`}>
+        <header data-am="navbar" className={`${isDarkMode ? 'bg-gray-900/80' : 'bg-white/90'} backdrop-blur-md border-b mb-8 sticky top-0 z-40 ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/70'} transition-all duration-300`}>
             <div className="px-6 py-3 flex items-center justify-between">
                 <div className="flex items-center">
                     {/* Mobile Sidebar Toggle Button */}
@@ -68,23 +68,7 @@ const Navbar = ({ title, toggleSidebar }) => {
                         </svg>
                     </button>
 
-                    <div className={`mr-3 flex items-center justify-center w-9 h-9 rounded-full ${isDarkMode ? 'bg-blue-500' : 'bg-blue-600'} text-white`}>
-                        <FontAwesomeIcon icon={faShieldAlt} className="text-sm" />
-                    </div>
-                    <h1 className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-800'} flex items-center`}>
-                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-purple-600">
-                            {title}
-                        </span>
-                    </h1>
-                </div>
-
-                <div className={`hidden md:flex items-center mx-4 px-4 py-2 flex-1 max-w-md rounded-full ${isDarkMode ? 'bg-gray-800/70 text-gray-300' : 'bg-gray-100/80 text-gray-600'} border ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/50'}`}>
-                    <FontAwesomeIcon icon={faSearch} className="text-gray-400 mr-2" />
-                    <input
-                        type="text"
-                        placeholder="Search..."
-                        className={`bg-transparent border-none outline-none w-full text-sm ${isDarkMode ? 'placeholder-gray-500' : 'placeholder-gray-400'}`}
-                    />
+                    <h1 className="am-page-title">{title}</h1>
                 </div>
 
                 <div className="flex items-center space-x-5">

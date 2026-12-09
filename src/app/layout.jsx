@@ -1,5 +1,6 @@
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './globals.css';
+import '../styles/apple.css';
 import ClientProviders from './providers';
 
 export const metadata = {
