@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import DashboardLayout from './DashboardLayout';
+import SectionTabs from './SectionTabs';
 import { useTheme } from '../context/ThemeContext';
 import InvoiceModal from './InvoiceModal';
 import { useRoomReservation } from '../context/RoomReservationContext';
@@ -532,6 +533,7 @@ const BillingPage = () => {
   return (
     <DashboardLayout title="Billing Management" activeLink="Billing">
       <div className="space-y-6">
+        <SectionTabs group="billing" />
         {/* Revenue Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className={`relative overflow-hidden rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 hover:shadow-xl

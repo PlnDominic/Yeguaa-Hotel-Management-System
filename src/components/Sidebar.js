@@ -46,9 +46,11 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import usePermission from '../hooks/usePermission';
 import '../styles/Sidebar.css';
 
+const NAV_ALIAS = { '/guest-profiles': '/guests', '/revenue': '/billing' };
 const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const activePath = NAV_ALIAS[location.pathname] || location.pathname;
   const { theme, toggleTheme } = useTheme();
   const { user, logoutUser } = useUser();
   const { isShiftActive, endShift } = useRoomReservation();
@@ -71,13 +73,11 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     { name: 'Reservations', path: '/reservations', icon: faCalendar },
     { name: 'Rooms', path: '/rooms', icon: faBed },
     { name: 'Guests', path: '/guests', icon: faUsers },
-    { name: 'Guest Profiles', path: '/guest-profiles', icon: faAddressBook, show: hasDepartmentAccess('Guests') },
     { name: 'Communications', path: '/communications', icon: faCommentSms, show: isAdmin || isManager },
     { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager },
     { name: 'Time & Attendance', path: '/time-attendance', icon: faClock },
     { name: 'Tasks', path: '/tasks', icon: faClipboardList },
     { name: 'Billing', path: '/billing', icon: faFileInvoiceDollar },
-    { name: 'Revenue', path: '/revenue', icon: faMoneyBillWave, show: isAdmin || isManager },
     { name: 'Operations', path: '/operations', icon: faClipboardCheck, show: isAdmin || isManager },
     { name: 'Services', path: '/services', icon: faWrench },
     {
@@ -176,10 +176,10 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
                 {sidebarOpen && SECTION_OF[link.name] && SECTION_OF[link.name] !== SECTION_OF[sidebarLinks[index - 1]?.name] && (
                   <li className="nav-section" aria-hidden="true">{SECTION_OF[link.name]}</li>
                 )}
-                <li className={location.pathname === link.path ? 'active' : ''}>
+                <li className={activePath === link.path ? 'active' : ''}>
                   <a
                     href="#"
-                    className={`nav-link ${location.pathname === link.path ? 'active' : ''}`}
+                    className={`nav-link ${activePath === link.path ? 'active' : ''}`}
                     onClick={(e) => {
                       e.preventDefault();
                       handleNavigation(link.path);

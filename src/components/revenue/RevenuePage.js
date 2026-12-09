@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import DashboardLayout from '../DashboardLayout';
+import SectionTabs from '../SectionTabs';
 import { useTheme } from '../../context/ThemeContext';
 import supabase from '../../supabaseClient';
 import * as echarts from 'echarts';
@@ -358,6 +359,7 @@ const RevenuePage = () => {
     return (
         <DashboardLayout title="Revenue Management" activeLink="Revenue">
             <div className="space-y-6 flex-1">
+                <SectionTabs group="billing" />
                 {/* Controls */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center space-x-2 bg-white dark:bg-gray-800 p-1 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">

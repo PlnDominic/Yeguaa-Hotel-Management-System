@@ -188,3 +188,44 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 .am-today-tile.warn i { background: rgba(250,36,60,.18); color: var(--am-red); }
 .am-today-tile.warn .am-today-num { color: var(--am-red); }
 @media (max-width: 640px) { .am-today-grid { grid-template-columns: 1fr 1fr; } .am-today-num { font-size: 1.6rem; } }
+
+/* ---------- One stat-card style (dashboard, rooms, guests, billing, finance) ---------- */
+.grid.grid-cols-1.md\:grid-cols-4 > div:not(.am-today-tile),
+.grid.grid-cols-1.md\:grid-cols-3 > div:not(.am-today-tile) {
+  background: var(--am-card) !important; border: 1px solid var(--am-line) !important; border-radius: 14px !important;
+  box-shadow: none !important; backdrop-filter: none !important; overflow: hidden; position: relative;
+}
+.grid.grid-cols-1.md\:grid-cols-4 > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-3 > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-4 > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-3 > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-4 > div > .absolute.-inset-0\.5 { display: none !important; }
+.grid.grid-cols-1.md\:grid-cols-4 > div:hover, .grid.grid-cols-1.md\:grid-cols-3 > div:hover { box-shadow: none !important; transform: none !important; border-color: rgba(250,36,60,.4) !important; }
+
+/* ---------- Row actions (primary + "…" menu) ---------- */
+.am-rowactions { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.am-ra-primary { font-size: .8125rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--am-select) !important; color: var(--am-text); border: 0; cursor: pointer; }
+.am-ra-primary:hover:not(:disabled) { background: var(--am-red) !important; color: #fff; }
+.am-ra-primary:disabled { opacity: .4; cursor: not-allowed; }
+.am-ra-more { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--am-sub); cursor: pointer; }
+.am-ra-more:hover, .am-ra-more[aria-expanded="true"] { background: var(--am-select); color: var(--am-text); }
+.am-ra-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 170px; padding: 6px; border-radius: 12px; background: var(--am-card); border: 1px solid var(--am-line); box-shadow: 0 12px 32px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+.am-ra-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--am-text); font-size: .875rem; cursor: pointer; }
+.am-ra-menu button i { width: 16px; color: var(--am-sub); }
+.am-ra-menu button:hover { background: var(--am-select); }
+.am-ra-menu button.danger, .am-ra-menu button.danger i { color: var(--am-red); }
+.am-ra-menu button.danger { border-top: 1px solid var(--am-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
+
+/* ---------- Section tabs (Guests|Profiles, Invoices|Revenue) ---------- */
+.am-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--am-select); margin-bottom: 4px; }
+.am-tabs button { padding: 6px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--am-sub); font-weight: 600; font-size: .875rem; cursor: pointer; }
+.am-tabs button.active { background: var(--am-card) !important; color: var(--am-text); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+
+/* ---------- Modals: one consistent width that fills the window (confirm dialogs stay compact) ---------- */
+div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm),
+div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) {
+  width: min(1240px, calc(100vw - 2rem)) !important; max-width: none !important; max-height: calc(100vh - 2rem); overflow-y: auto;
+  border-radius: 16px !important; background: var(--am-card);
+}
+div.fixed.inset-0 { padding: 1rem; }

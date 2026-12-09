@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DashboardLayout from './DashboardLayout';
+import SectionTabs from './SectionTabs';
 import { useTheme } from '../context/ThemeContext';
 import { buildProfiles, findProbableDuplicatePairs } from '../utils/guestIdentity';
 import {
@@ -90,6 +91,7 @@ const GuestProfilesPage = () => {
   return (
     <DashboardLayout activeLink="Guest Profiles" title="Guest Profiles">
       <div className="space-y-6 pb-10">
+        <SectionTabs group="guests" />
         {notice && <div role="status" className={`rounded-xl border px-4 py-3 text-sm ${notice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-700'}`}>{notice.message}</div>}
         {bundle?.warnings?.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
