@@ -70,8 +70,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
     const newErrors = {};
     
     if (!formData.guestName.trim()) newErrors.guestName = 'Guest name is required';
-    if (!formData.email.trim()) newErrors.email = 'Email is required';
-    if (!/^\S+@\S+\.\S+$/.test(formData.email)) newErrors.email = 'Email is invalid';
+    if (formData.email.trim() && !/^\S+@\S+\.\S+$/.test(formData.email)) newErrors.email = 'Email is invalid';
     if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
     if (!formData.roomNumber) newErrors.roomNumber = 'Room number is required';
     
@@ -91,8 +90,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
     if (currentStep === 1) {
       // Validate guest info fields
       if (!formData.guestName.trim()) formErrors.guestName = 'Guest name is required';
-      if (!formData.email.trim()) formErrors.email = 'Email is required';
-      else if (!/^\S+@\S+\.\S+$/.test(formData.email)) formErrors.email = 'Email is invalid';
+      if (formData.email.trim() && !/^\S+@\S+\.\S+$/.test(formData.email)) formErrors.email = 'Email is invalid';
       if (!formData.phoneNumber.trim()) formErrors.phoneNumber = 'Phone number is required';
     } else if (currentStep === 2) {
       // Validate room and dates fields
@@ -259,7 +257,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                 
           <div className="form-group">
             <label className="form-label">
-              Email <span className="required">*</span>
+              Email (optional)
             </label>
             <div className="input-wrapper">
               <span className="input-icon">
@@ -656,4 +654,4 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
   );
 };
 
-export default ReservationEditModal; 
+export default ReservationEditModal;

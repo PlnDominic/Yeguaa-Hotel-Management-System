@@ -7,7 +7,7 @@ import DuplicateGuestHint from './DuplicateGuestHint';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
-const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
+const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
     const { rooms } = useRoomReservation();
@@ -17,13 +17,15 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
         rooms.filter(room => room.status === 'Available'), 
         [rooms]
     );
+    const defaultRoom = availableRooms.find(room => String(room.id) === String(roomId))?.id
+        ?? availableRooms[0]?.id ?? '';
     
     // Initial form state - use as a reference instead of re-creating each time
     const initialFormState = {
         fullName: '',
         phone: '',
         gender: '',
-        room: availableRooms.length > 0 ? availableRooms[0].id : '',
+        room: defaultRoom,
         checkIn: new Date(),
         checkOut: new Date(new Date().setDate(new Date().getDate() + 1)),
     };
@@ -38,7 +40,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
         if (isOpen) {
             setGuestInfo({
                 ...initialFormState,
-                room: availableRooms.length > 0 ? availableRooms[0].id : '',
+                room: defaultRoom,
             });
             setErrors({});
             setStep(0);

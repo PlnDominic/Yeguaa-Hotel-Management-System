@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import { useRoomReservation } from '../context/RoomReservationContext';
+import { useGuests } from '../context/GuestContext';
 import { useModals } from '../context/ModalContext';
 import { useTheme } from '../context/ThemeContext';
 import DashboardLayout from './DashboardLayout';
@@ -11,9 +14,11 @@ import RoomContextMenu from './RoomContextMenu';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
 const RoomsPage = () => {
+  const navigate = useNavigate();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
-  const { rooms, loading, error, updateRoomStatus, checkInGuest, createReservation, refreshData } = useRoomReservation();
+  const { rooms, loading, error, updateRoomStatus, refreshData } = useRoomReservation();
+  const { addGuestToList } = useGuests();
   const { modals, openModal, closeModal, registerModal } = useModals();
   
   const [hoveredRoom, setHoveredRoom] = useState(null);
@@ -108,34 +113,14 @@ const RoomsPage = () => {
 
   // Function to set room to maintenance
   const handleSetMaintenance = (roomId) => {
-    updateRoomStatus(roomId, 'Maintenance');
+    return updateRoomStatus(roomId, 'Maintenance');
   };
 
   // Function to mark room as available
   const handleSetAvailable = (roomId) => {
-    updateRoomStatus(roomId, 'Available');
+    return updateRoomStatus(roomId, 'Available');
   };
 
-  // Function to reserve a room
-  const handleReserveRoom = (roomId) => {
-    setSelectedRoomId(roomId);
-    // Using the old modal system for now - we can refactor as a separate task
-    setIsCheckInModalOpen(true);
-  };
-
-  // Function to process check-in with guest details
-  const processCheckIn = (roomId, guestName, checkInDate, checkOutDate) => {
-    const guestData = { name: guestName };
-    const dates = { checkIn: checkInDate, checkOut: checkOutDate };
-    checkInGuest(roomId, guestData, dates);
-  };
-
-  // Function to process reservation
-  const processReservation = (roomId, guestName, checkInDate, checkOutDate) => {
-    const guestData = { name: guestName };
-    const dates = { checkIn: checkInDate, checkOut: checkOutDate };
-    createReservation(roomId, guestData, dates);
-  };
 
   // Function to handle context menu
   const handleContextMenu = (e, room) => {
@@ -148,6 +133,31 @@ const RoomsPage = () => {
   // Function to close context menu
   const closeContextMenu = () => {
     setContextMenuVisible(false);
+  };
+
+  const handleRoomAction = async (action, roomId) => {
+    closeContextMenu();
+    try {
+      switch (action) {
+        case 'checkIn':
+          if (contextMenuRoom.status === 'Reserved') navigate('/reservations');
+          else handleCheckIn(roomId);
+          break;
+        case 'checkOut': handleCheckOut(roomId); break;
+        case 'maintenance': await handleSetMaintenance(roomId); break;
+        case 'available': await handleSetAvailable(roomId); break;
+        case 'reserve':
+        case 'cancel': navigate('/reservations'); break;
+        case 'invoice': navigate('/billing'); break;
+        case 'details':
+          setHoveredRoom(contextMenuRoom);
+          setTooltipPosition(contextMenuPosition);
+          break;
+        default: break;
+      }
+    } catch (roomError) {
+      toast.error(roomError.message || 'Could not update the room.');
+    }
   };
 
   // Handle mouse over for tooltip
@@ -360,7 +370,11 @@ const RoomsPage = () => {
                 <div
                   key={room.id}
                     className={`relative p-2 rounded-lg cursor-pointer hover:shadow-lg transition-all duration-300 border backdrop-blur-sm h-[88px] flex flex-col justify-between text-xs ${getRoomStatusClass(room.status)}`}
-                    onClick={() => handleCheckIn(room.id)}
+                    onClick={() => {
+                      if (room.status === 'Occupied') handleCheckOut(room.id);
+                      else if (room.status === 'Reserved') navigate('/reservations');
+                      else if (room.status === 'Available') handleCheckIn(room.id);
+                    }}
                   onMouseOver={(e) => handleMouseOver(e, room)}
                   onMouseOut={handleMouseOut}
                   onContextMenu={(e) => handleContextMenu(e, room)}
@@ -432,11 +446,7 @@ const RoomsPage = () => {
           room={contextMenuRoom}
           position={contextMenuPosition}
           onClose={closeContextMenu}
-          onCheckIn={() => handleCheckIn(contextMenuRoom.id)}
-          onCheckOut={() => handleCheckOut(contextMenuRoom.id)}
-          onSetMaintenance={() => handleSetMaintenance(contextMenuRoom.id)}
-          onSetAvailable={() => handleSetAvailable(contextMenuRoom.id)}
-          onReserve={() => handleReserveRoom(contextMenuRoom.id)}
+          onAction={handleRoomAction}
           isDarkMode={isDarkMode}
         />
       )}
@@ -445,18 +455,10 @@ const RoomsPage = () => {
       <CheckInModal
         isOpen={isCheckInModalOpen}
         onClose={() => setIsCheckInModalOpen(false)}
-        onAddGuest={(guest) => {
-          console.log('Guest added from RoomsPage:', guest);
-          // You can add additional room-specific logic here if needed
-          if (guest.room && selectedRoomId) {
-            // Process check-in or reservation based on dates
-            const today = new Date().toISOString().split('T')[0];
-            if (guest.checkIn === today) {
-              processCheckIn(selectedRoomId, guest.name, guest.checkIn, guest.checkOut);
-            } else {
-              processReservation(selectedRoomId, guest.name, guest.checkIn, guest.checkOut);
-            }
-          }
+        onAddGuest={async (guest) => {
+          const result = await addGuestToList(guest);
+          if (!result.success) toast.error(result.error || 'Check-in failed.');
+          return result;
         }}
         roomId={selectedRoomId}
       />
