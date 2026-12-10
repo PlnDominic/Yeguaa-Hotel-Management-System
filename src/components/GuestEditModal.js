@@ -39,8 +39,8 @@ const GuestEditModal = ({ isOpen, onClose, guest, onUpdateGuest }) => {
 
   const roomsForSelect = useMemo(() => {
     const available = rooms.filter(room => room.status === 'Available');
-    if (guestInfo.room && !available.some(room => room.id === guestInfo.room)) {
-      const currentRoom = rooms.find(room => room.id === guestInfo.room);
+    if (guestInfo.room && !available.some(room => String(room.id) === String(guestInfo.room))) {
+      const currentRoom = rooms.find(room => String(room.id) === String(guestInfo.room));
       return currentRoom ? [currentRoom, ...available] : available;
     }
     return available;

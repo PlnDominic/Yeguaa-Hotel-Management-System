@@ -187,6 +187,8 @@ const cachingFetch = async (...args) => {
   const isRest = url.includes('/rest/v1/');
   if (!isRest) return baseFetch(...args);
   if (method !== 'GET') {
+    // Older in-flight reads must not refill entries invalidated by a write.
+    sessionCacheGeneration += 1;
     // A write drops every cached read of that table, including reads that embed it; an RPC could touch anything
     const m = /\/rest\/v1\/([^/?]+)/.exec(url);
     const table = m && m[1];

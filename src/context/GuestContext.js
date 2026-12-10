@@ -16,11 +16,12 @@ export const GuestProvider = ({ children }) => {
     const { updateRoomStatus } = useRoomReservation();
 
     const { user, loading: userLoading } = useUser();
+    const userId = user?.id;
 
     // Load guests from Supabase on mount
     useEffect(() => {
         // Wait for user to be loaded
-        if (userLoading) return;
+        if (userLoading || !userId) return;
 
         const loadGuests = async () => {
             try {
@@ -83,6 +84,7 @@ export const GuestProvider = ({ children }) => {
                 }));
 
                 setGuestList(guestsWithPreferences || []);
+                setError(null);
             } catch (error) {
                 console.error('Error loading guests:', error);
                 setError(error.message);
@@ -163,7 +165,7 @@ export const GuestProvider = ({ children }) => {
                 supabase.removeChannel(guestsSubscription);
             }
         };
-    }, [userLoading]);
+    }, [userLoading, userId]);
 
     // Helper function to generate default preferences for a guest
     const generateDefaultPreferences = (guest) => {
@@ -344,6 +346,7 @@ export const GuestProvider = ({ children }) => {
             }));
 
             setGuestList(guestsWithPreferences || []);
+            setError(null);
             console.log('Guests refreshed successfully');
         } catch (error) {
             console.error('Error refreshing guests:', error);

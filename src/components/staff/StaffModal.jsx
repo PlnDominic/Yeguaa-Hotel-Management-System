@@ -286,7 +286,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
 
 
                   <div>
-                    <label className={`block mb-2 font-medium ${labelClass}`}>Hire Date</label>
+                    <label className={`block mb-2 font-medium ${labelClass}`}>Hire Date *</label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <FaIdCard className={iconClass} />
@@ -294,6 +294,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
                       <input
                         type="date"
                         name="hire_date"
+                        required
                         value={formData.hire_date}
                         onChange={handleChange}
                         readOnly={viewMode}

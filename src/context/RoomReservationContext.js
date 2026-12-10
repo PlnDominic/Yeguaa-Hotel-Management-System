@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useUser } from './UserContext';
-import supabase from '../supabaseClient';
+import supabase, { clearSessionReadCache } from '../supabaseClient';
 import {
   getReservations,
   createReservation as createReservationService,
@@ -195,9 +195,7 @@ const formatError = (error) => {
 
 export const RoomReservationProvider = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const isLoadingRef = useRef(false);
-  const fetchTimeoutRef = useRef(null);
-  const prefetchTriggeredRef = useRef(false);
+  const currentRefresh = useRef(0);
 
   // Free rooms that are marked Occupied / Reserved although no guest or
   // reservation is attached to them (left behind by edits, deletes, failed
@@ -214,11 +212,14 @@ export const RoomReservationProvider = ({ children }) => {
 
       const stale = findStaleRooms(roomsRes.data, reservationsRes.data, guestsRes.data);
       for (const { room, status } of stale) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('rooms')
           .update({ status, guest: null, updated_at: new Date().toISOString() })
-          .eq('id', room.id);
-        if (!error) {
+          .eq('id', room.id)
+          .eq('status', room.status)
+          .filter('updated_at', room.updated_at ? 'eq' : 'is', room.updated_at ?? null)
+          .select('id');
+        if (!error && data?.length) {
           dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: room.id, status, guest: '' } });
           console.warn(`Room ${room.room_number || room.id} was ${room.status} with no guest or reservation; set to ${status}.`);
         }
@@ -242,6 +243,8 @@ export const RoomReservationProvider = ({ children }) => {
     }
 
     const now = Date.now();
+    const revision = ++currentRefresh.current;
+    if (forceRefresh) clearSessionReadCache();
 
     // Set loading state
     dispatch({ type: 'SET_LOADING', payload: true });
@@ -250,6 +253,7 @@ export const RoomReservationProvider = ({ children }) => {
     try {
       // Fetch rooms and dispatch to state
       const roomResult = await fetchRoomsFromSupabase();
+      if (revision !== currentRefresh.current) return;
       if (roomResult.data && Array.isArray(roomResult.data)) {
         console.log(`Dispatching ${roomResult.data.length} rooms to state`);
         dispatch({ type: 'SET_ROOMS', payload: roomResult.data });
@@ -262,6 +266,7 @@ export const RoomReservationProvider = ({ children }) => {
       try {
         // The service answers { data, error }, not a bare array
         const reservationsResult = await getReservations();
+        if (revision !== currentRefresh.current) return;
         if (reservationsResult?.error) throw reservationsResult.error;
         const reservationsData = Array.isArray(reservationsResult) ? reservationsResult : reservationsResult?.data;
         if (reservationsData && Array.isArray(reservationsData)) {
@@ -279,8 +284,10 @@ export const RoomReservationProvider = ({ children }) => {
       console.error('Error during refresh:', error);
       dispatch({ type: 'SET_ERROR', payload: formatError(error) });
     } finally {
-      dispatch({ type: 'SET_LOADING', payload: false });
-      dispatch({ type: 'SET_LAST_FETCH_TIME', payload: now });
+      if (revision === currentRefresh.current) {
+        dispatch({ type: 'SET_LOADING', payload: false });
+        dispatch({ type: 'SET_LAST_FETCH_TIME', payload: now });
+      }
     }
   }, [state.isDataFresh, state.rooms.length, state.reservations.length, reconcileRoomStatuses]);
 
@@ -390,12 +397,6 @@ export const RoomReservationProvider = ({ children }) => {
         return { success: false, error: availability.error.message };
       }
 
-      // Update local state for room status
-      dispatch({
-        type: 'UPDATE_ROOM_STATUS',
-        payload: { roomId, status: 'Reserved' }
-      });
-
       // Prepare reservation data with consistent field names for database
       const reservationData = {
         room_id: roomId,
@@ -417,41 +418,10 @@ export const RoomReservationProvider = ({ children }) => {
         updated_at: new Date().toISOString()
       };
 
-      // Generate a local temporary ID
-      const tempId = 'local-' + Date.now();
-      const newReservation = { id: tempId, ...reservationData };
-
-      // Log the processed reservation data
-      console.log('Processed reservation data for Supabase:', reservationData);
-
-      // Update local state with new reservation
-      dispatch({ type: 'ADD_RESERVATION', payload: newReservation });
-
-      // Update room status in database
-      console.log('Updating room status in Supabase:', { roomId, status: 'Reserved' });
-      const roomUpdateResult = await supabase
-        .from('rooms')
-        .update({ status: 'Reserved', updated_at: new Date().toISOString() })
-        .eq('id', roomId);
-
-      if (roomUpdateResult.error) {
-        console.error('Error updating room status in Supabase:', roomUpdateResult.error);
-        throw roomUpdateResult.error;
-      }
-
-      // Create reservation in database
-      console.log('Sending reservation data to createReservationService:', reservationData);
+      // The database marks the room reserved in the same transaction as the insert.
       const { data, error } = await createReservationService(reservationData);
-
-      if (error) {
-        console.error('Error returned from createReservationService:', error);
-        throw error;
-      }
-
-      console.log('Reservation successfully created in Supabase:', data);
-
-      // Update the local reservation with the real ID
-      dispatch({ type: 'UPDATE_RESERVATION', payload: { ...newReservation, id: data.id } });
+      if (error) throw error;
+      await refreshData(true);
 
       sendSmsNotification('reservation_created', data.id);
 
@@ -535,52 +505,33 @@ export const RoomReservationProvider = ({ children }) => {
     try {
       // Re-check availability (excluding this reservation) when dates are being changed
       const existing = state.reservations.find(r => r.id === reservationData.id);
+      const roomId = reservationData.roomNumber ?? existing?.room_id;
+      const room = state.rooms.find(candidate => String(candidate.id) === String(roomId));
+      if (!existing || !room) return { success: false, error: 'The reservation or room could not be found.' };
       const newCheckIn = reservationData.checkInDate || reservationData.check_in_date;
       const newCheckOut = reservationData.checkOutDate || reservationData.check_out_date;
-      if (existing && newCheckIn && newCheckOut && ['Reserved', 'Confirmed'].includes(existing.status)) {
-        const availability = await validateRoomAvailability(
-          existing.room_id,
-          String(newCheckIn).slice(0, 10),
-          String(newCheckOut).slice(0, 10),
-          existing.id
-        );
-        if (availability.error) {
-          return { success: false, error: availability.error.message };
-        }
+      const movingRoom = String(existing.room_id) !== String(room.id);
+      if (newCheckIn && newCheckOut && ['Reserved', 'Confirmed'].includes(reservationData.status)) {
+        const availability = await validateRoomAvailability(room.id, newCheckIn, newCheckOut, existing.id);
+        if (availability.error) return { success: false, error: availability.error.message };
       }
 
-      // Update local state first
-      dispatch({
-        type: 'UPDATE_RESERVATION',
-        payload: reservationData
+      const { error } = await updateReservationService(existing.id, {
+        guest_name: reservationData.guestName,
+        guest_email: reservationData.email,
+        guest_phone: reservationData.phoneNumber,
+        ...(movingRoom && { room_id: room.id, room_number: room.room_number, room_type: room.type, room_price: room.price }),
+        check_in_date: newCheckIn,
+        check_out_date: newCheckOut,
+        adults: reservationData.adults,
+        children: reservationData.children,
+        special_requests: reservationData.specialRequests,
+        payment_method: reservationData.paymentMethod,
+        status: reservationData.status,
+        updated_at: new Date().toISOString()
       });
-
-      // Update reservation status in database
-      const { error } = await updateReservationService(
-        reservationData.id,
-        {
-          guest_name: reservationData.guestName,
-          guest_email: reservationData.email,
-          guest_phone: reservationData.phoneNumber,
-          room_price: reservationData.roomPrice || reservationData.room_rate || 0,
-          room_number: reservationData.roomNumber,
-          check_in_date: reservationData.checkInDate,
-          check_out_date: reservationData.checkOutDate,
-          adults: reservationData.adults,
-          children: reservationData.children,
-          special_requests: reservationData.specialRequests,
-          payment_method: reservationData.paymentMethod,
-          status: reservationData.status,
-          updated_at: new Date().toISOString()
-        }
-      );
-
-      if (error) {
-        throw error;
-      }
-
-      // Cancelling / checking out / moving a reservation must release its room
-      await reconcileRoomStatuses();
+      if (error) throw error;
+      await refreshData(true);
 
       sendSmsNotification('reservation_updated', reservationData.id);
 
@@ -750,7 +701,10 @@ export const RoomReservationProvider = ({ children }) => {
     }
   };
 
-  const { loading: userLoading } = useUser();
+  const { loading: userLoading, user } = useUser();
+  const userId = user?.id;
+  const refreshDataRef = useRef(refreshData);
+  refreshDataRef.current = refreshData;
 
   // Offline changes have just been uploaded (or rejected): reload so the screen shows the server's truth
   useEffect(() => {
@@ -762,9 +716,9 @@ export const RoomReservationProvider = ({ children }) => {
   // Load initial data and set up real-time subscriptions
   useEffect(() => {
     // Wait for user to be loaded
-    if (userLoading) return;
+    if (userLoading || !userId) return;
 
-    refreshData();
+    refreshDataRef.current(true);
 
     // Set up real-time subscription
     try {
@@ -776,7 +730,7 @@ export const RoomReservationProvider = ({ children }) => {
           table: 'rooms'
         }, () => {
           console.log('Room data changed, refreshing...');
-          refreshData();
+          refreshDataRef.current(true);
         })
         .subscribe();
 
@@ -788,7 +742,7 @@ export const RoomReservationProvider = ({ children }) => {
           table: 'reservations'
         }, () => {
           console.log('Reservation data changed, refreshing...');
-          refreshData();
+          refreshDataRef.current(true);
         })
         .subscribe();
 
@@ -799,7 +753,7 @@ export const RoomReservationProvider = ({ children }) => {
     } catch (err) {
       console.error('Error setting up real-time subscriptions:', err);
     }
-  }, [refreshData, userLoading]);
+  }, [userLoading, userId]);
 
   // Create a memoized value object to prevent unnecessary re-renders
   const value = useMemo(() => ({

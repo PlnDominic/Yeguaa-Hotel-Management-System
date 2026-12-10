@@ -15,7 +15,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
     assignee: '',
     status: 'Pending',
     dueDate: new Date().toISOString().split('T')[0],
-    duration: '30 min'
+    duration: 30
   });
   
   const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +23,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
   
   // If editing, populate form with task data
   useEffect(() => {
+    setError(null);
     if (task) {
       setFormData({
         room: task.room || '',
@@ -30,8 +31,8 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
         priority: task.priority || 'Medium',
         assignee: task.assignee || '',
         status: task.status || 'Pending',
-        dueDate: task.due_date || new Date().toISOString().split('T')[0],
-        duration: task.duration || '30 min'
+        dueDate: task.due_date?.slice(0, 10) || new Date().toISOString().split('T')[0],
+        duration: task.duration ?? 30
       });
     } else {
       // Reset form for new task
@@ -42,7 +43,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
         assignee: '',
         status: 'Pending',
         dueDate: new Date().toISOString().split('T')[0],
-        duration: '30 min'
+        duration: 30
       });
     }
   }, [task, isOpen]);
@@ -68,7 +69,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
         assignee: formData.assignee,
         status: formData.status,
         due_date: formData.dueDate,
-        duration: formData.duration
+        duration: formData.duration === '' ? null : Number(formData.duration)
       };
       
       let result;
@@ -106,15 +107,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
     } catch (error) {
       console.error('Error saving task:', error);
       setError(error.message);
-      
-      // Handle error gracefully
-      console.error('Failed to save task to database');
-      
-      // Close modal even if save failed
-      if (onSave) onSave(null);
-      
-      // Close modal
-      onClose();
+
     } finally {
       setIsLoading(false);
     }
@@ -270,15 +263,17 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
           
             <div>
               <label className={`block mb-1.5 text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                Duration
+                Duration (minutes)
               </label>
             <input 
-              type="text" 
+              type="number"
+              min="0"
+              step="1"
               name="duration"
               value={formData.duration}
               onChange={handleChange}
                 className={`w-full p-2.5 rounded-lg border ${isDarkMode ? 'bg-gray-700/60 border-gray-600 text-white placeholder-gray-400 focus:border-blue-500' : 'bg-white border-gray-300 text-gray-700 placeholder-gray-400 focus:border-blue-500'} focus:ring-2 focus:ring-blue-500/30 outline-none transition-all duration-200`}
-              placeholder="e.g. 30 min, 1 hour"
+              placeholder="30"
             />
             </div>
           </div>

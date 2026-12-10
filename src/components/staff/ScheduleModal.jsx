@@ -6,8 +6,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
   const [formData, setFormData] = useState({
     staff_id: '',
     shift_date: format(new Date(), 'yyyy-MM-dd'),
-    shift_start: '09:00',
-    shift_end: '17:00',
+    start_time: '09:00',
+    end_time: '17:00',
     shift_type: 'regular',
     location: '',
     notes: '',
@@ -19,8 +19,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
       setFormData({
         staff_id: schedule.staff_id || '',
         shift_date: schedule.shift_date || format(new Date(), 'yyyy-MM-dd'),
-        shift_start: schedule.shift_start || '09:00',
-        shift_end: schedule.shift_end || '17:00',
+        start_time: schedule.start_time || '09:00',
+        end_time: schedule.end_time || '17:00',
         shift_type: schedule.shift_type || 'regular',
         location: schedule.location || '',
         notes: schedule.notes || '',
@@ -37,9 +37,26 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const [saveError, setSaveError] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { if (isOpen) setSaveError(null); }, [isOpen]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    const member = staff.find(person => String(person.id) === String(formData.staff_id));
+    if (!member?.department) {
+      setSaveError('Select a staff member with a department.');
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const result = await onSave({ ...formData, department: member.department, position: member.position });
+      if (!result.success) setSaveError(result.error || 'Could not save the schedule.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -60,6 +77,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="p-4">
+          {saveError && <p role="alert" className="mb-3 text-red-600">{saveError}</p>}
           <div className="mb-4">
             <label className="block text-gray-700 dark:text-gray-300 mb-1">Staff Member *</label>
             <div className="relative">
@@ -109,8 +127,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
                 </div>
                 <input
                   type="time"
-                  name="shift_start"
-                  value={formData.shift_start}
+                  name="start_time"
+                  value={formData.start_time}
                   onChange={handleChange}
                   required
                   className="pl-10 w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -125,8 +143,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
                 </div>
                 <input
                   type="time"
-                  name="shift_end"
-                  value={formData.shift_end}
+                  name="end_time"
+                  value={formData.end_time}
                   onChange={handleChange}
                   required
                   className="pl-10 w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -206,6 +224,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
             >
               {schedule && schedule.id ? 'Update' : 'Save'}

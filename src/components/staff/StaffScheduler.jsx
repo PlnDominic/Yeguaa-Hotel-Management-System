@@ -87,6 +87,7 @@ const StaffScheduler = () => {
       const endDateStr = format(weekEnd, 'yyyy-MM-dd');
       fetchSchedules(selectedStaff !== 'all' ? selectedStaff : null, startDateStr, endDateStr);
     }
+    return result;
   };
 
   const handleSwapShift = (schedule) => {
@@ -182,7 +183,7 @@ const StaffScheduler = () => {
                     {schedule ? (
                       <div>
                         <div className="font-medium text-blue-700 dark:text-blue-300">
-                          {schedule.shift_start} - {schedule.shift_end}
+                          {schedule.start_time} - {schedule.end_time}
                         </div>
                         <div className="text-sm text-gray-600 dark:text-gray-400">
                           {schedule.shift_type}
@@ -263,7 +264,7 @@ const StaffScheduler = () => {
                   {schedule ? (
                     <div>
                       <div className="font-medium text-blue-700 dark:text-blue-300 text-center">
-                        {schedule.shift_start} - {schedule.shift_end}
+                        {schedule.start_time} - {schedule.end_time}
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 text-center mb-2">
                         {schedule.shift_type}
@@ -410,7 +411,7 @@ const StaffScheduler = () => {
                   {staff.find(s => s.id === swapSource?.staff_id)?.first_name} {staff.find(s => s.id === swapSource?.staff_id)?.last_name}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {format(parseISO(swapSource?.shift_date), 'MMM d, yyyy')} • {swapSource?.shift_start} - {swapSource?.shift_end}
+                  {format(parseISO(swapSource?.shift_date), 'MMM d, yyyy')} • {swapSource?.start_time} - {swapSource?.end_time}
                 </p>
               </div>
               
@@ -423,7 +424,7 @@ const StaffScheduler = () => {
                   {staff.find(s => s.id === swapTarget?.staff_id)?.first_name} {staff.find(s => s.id === swapTarget?.staff_id)?.last_name}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {format(parseISO(swapTarget?.shift_date), 'MMM d, yyyy')} • {swapTarget?.shift_start} - {swapTarget?.shift_end}
+                  {format(parseISO(swapTarget?.shift_date), 'MMM d, yyyy')} • {swapTarget?.start_time} - {swapTarget?.end_time}
                 </p>
               </div>
             </div>

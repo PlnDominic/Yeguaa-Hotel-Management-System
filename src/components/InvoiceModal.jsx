@@ -19,68 +19,19 @@ const ServiceSelectionModal = ({ isOpen, onClose, onAddService, isDarkMode, room
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   
-  // Filtered service requests based on room number or search term
+  const normalizedRoom = String(roomNumber ?? '').trim().replace(/^room\s*/i, '');
   const filteredRequests = useMemo(() => {
-    if (!serviceRequests.length) return [];
-    
-    // Start with all service requests
-    let filtered = [...serviceRequests];
-    
-    // Filter out already added service requests
-    filtered = filtered.filter(request => {
-      return !currentInvoiceItems.some(item => 
-        item.id === request.id && item.isServiceRequest
-      );
+    if (!normalizedRoom) return [];
+    const term = searchTerm.trim().toLowerCase();
+    return serviceRequests.filter(request => {
+      const room = String(request.room ?? '').trim().replace(/^room\s*/i, '');
+      if (room !== normalizedRoom) return false;
+      if (currentInvoiceItems.some(item => item.id === request.id && item.isServiceRequest)) return false;
+      return [request.service_name, request.room, request.requested_by, request.notes]
+        .some(value => String(value ?? '').toLowerCase().includes(term));
     });
-    
-    // If we have a search term, filter by it
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(req => 
-        (req.service_name && req.service_name.toLowerCase().includes(term)) ||
-        (req.room && String(req.room).toLowerCase().includes(term)) ||
-        (req.requested_by && req.requested_by.toLowerCase().includes(term)) ||
-        (req.notes && req.notes.toLowerCase().includes(term))
-      );
-    }
-    
-    // If we have a room number, prefer requests for this room
-    if (roomNumber) {
-      // First try exact match
-      const roomMatch = filtered.filter(req => 
-        String(req.room) === String(roomNumber)
-      );
-      
-      // If we found exact matches, prioritize those
-      if (roomMatch.length > 0) {
-        const otherRequests = filtered.filter(req => 
-          String(req.room) !== String(roomNumber)
-        );
-        
-        // Show room matches first, then other matches
-        return [...roomMatch, ...otherRequests];
-      }
-      
-      // Try partial match if no exact matches
-      const roomPartialMatch = filtered.filter(req => 
-        String(req.room).includes(String(roomNumber)) || 
-        String(roomNumber).includes(String(req.room))
-      );
-      
-      if (roomPartialMatch.length > 0) {
-        const otherRequests = filtered.filter(req => 
-          !String(req.room).includes(String(roomNumber)) && 
-          !String(roomNumber).includes(String(req.room))
-        );
-        
-        // Show partial matches first, then other matches
-        return [...roomPartialMatch, ...otherRequests];
-      }
-    }
-    
-    return filtered;
-  }, [serviceRequests, searchTerm, roomNumber, currentInvoiceItems]);
-  
+  }, [serviceRequests, searchTerm, normalizedRoom, currentInvoiceItems]);
+
   // Fetch service requests for the specific room when modal opens
   useEffect(() => {
     if (isOpen && roomNumber) {
@@ -366,7 +317,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   
   // Add state for existing invoices
   const [existingInvoices, setExistingInvoices] = useState([]);
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [loadingInvoices, setLoadingInvoices] = useState(true);
   
   // Add state for form management
   const [guestOptions, setGuestOptions] = useState([]);
@@ -1478,7 +1429,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
               </div>
             ) : guestOptions.length === 0 ? (
               <div className={`w-full p-2.5 rounded-lg border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-300'}`}>
-                No guests without invoices found. All guests have been invoiced.
+                No checked-in guests without an invoice.
               </div>
             ) : (
               <select 

@@ -34,7 +34,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
         email: reservation.email || '',
         phoneNumber: reservation.phoneNumber || '',
         roomType: reservation.roomType || 'Standard',
-        roomNumber: reservation.roomNumber || '',
+        roomNumber: reservation.room_id ?? reservation.roomNumber ?? '',
         checkInDate: reservation.checkInDate ? new Date(reservation.checkInDate) : new Date(),
         checkOutDate: reservation.checkOutDate ? new Date(reservation.checkOutDate) : new Date(),
         adults: reservation.adults || 1,
@@ -43,6 +43,8 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
         paymentMethod: reservation.paymentMethod || 'Credit Card',
         status: reservation.status || 'Confirmed'
       });
+      setCurrentStep(1);
+      setErrors({});
     }
   }, [reservation, isOpen]);
 
@@ -353,6 +355,9 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                     onChange={handleChange}
               className="form-select"
                   >
+                    {formData.roomType && !['Standard', 'Deluxe', 'Suite', 'Executive'].includes(formData.roomType) && (
+                      <option value={formData.roomType}>{formData.roomType}</option>
+                    )}
                     <option value="Standard">Standard</option>
                     <option value="Deluxe">Deluxe</option>
                     <option value="Suite">Suite</option>

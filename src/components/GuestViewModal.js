@@ -10,10 +10,8 @@ const GuestViewModal = ({ isOpen, onClose, guest }) => {
   // Helper function to format dates
   const formatDate = (date) => {
     if (!date) return '-';
-    if (date instanceof Date) {
-      return date.toLocaleDateString();
-    }
-    return date;
+    const value = new Date(date);
+    return Number.isNaN(value.getTime()) ? '-' : value.toLocaleDateString();
   };
 
   return (
@@ -61,17 +59,17 @@ const GuestViewModal = ({ isOpen, onClose, guest }) => {
           
           <div className="grid grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Room:</div>
-            <div className="col-span-2">{guest.room_name || '-'}</div>
+            <div className="col-span-2">{guest.room_name || (guest.room ? 'Room ' + guest.room : '-')}</div>
           </div>
           
           <div className="grid grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Check In:</div>
-            <div className="col-span-2">{formatDate(guest.checkIn)}</div>
+            <div className="col-span-2">{formatDate(guest.checkIn ?? guest.check_in)}</div>
           </div>
           
           <div className="grid grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Check Out:</div>
-            <div className="col-span-2">{formatDate(guest.checkOut)}</div>
+            <div className="col-span-2">{formatDate(guest.checkOut ?? guest.check_out)}</div>
           </div>
           
           {guest.notes && (

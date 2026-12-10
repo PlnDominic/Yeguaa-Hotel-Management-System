@@ -16,10 +16,10 @@ import Card from './ui/Card';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
 const GuestsPage = () => {
-    const { guestList, addGuestToList, viewGuest, editGuest, deleteGuest, refreshGuests } = useGuests();
+    const { guestList, addGuestToList, viewGuest, editGuest, deleteGuest, refreshGuests, loading: guestsLoading, error: guestLoadError } = useGuests();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
-    const { updateRoomStatus, getRooms, getReservations } = useRoomReservation();
+    const { updateRoomStatus, getRooms, getReservations, refreshData } = useRoomReservation();
     const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -424,6 +424,10 @@ const GuestsPage = () => {
 
                 {/* Guest Directory */}
                 <Card title="Guest Directory" className="overflow-hidden">
+                    {guestsLoading && <p role="status" className="p-4">Loading guests…</p>}
+                    {guestLoadError && (
+                        <div role="alert" className="p-4">Could not load guests. <button type="button" onClick={refreshGuests} className="underline">Retry</button></div>
+                    )}
                     <div className="flex justify-between items-center mb-6 px-6 pt-2">
                         <div className={`relative flex-1 max-w-md px-3 py-2 rounded-full ${isDarkMode ? 'bg-gray-800/70 text-gray-300 border-gray-700/50' : 'bg-gray-100/80 text-gray-600 border-gray-200/50'} border flex items-center`}>
                             <FaSearch className="text-gray-400 mr-2" />
@@ -667,9 +671,9 @@ const GuestsPage = () => {
                 <CheckoutSettlementModal
                     roomId={guestList.find(g => g.id === settlementGuestId)?.room}
                     onCancel={() => setSettlementGuestId(null)}
-                    onSettled={() => {
+                    onSettled={async () => {
                         setSettlementGuestId(null);
-                        refreshGuests();
+                        await Promise.all([refreshGuests(), refreshData(true)]);
                     }}
                 />
             )}

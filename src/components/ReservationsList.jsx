@@ -1013,9 +1013,24 @@ const ReservationsList = () => {
     );
   };
 
+  const reservationForModal = (reservation) => ({
+    ...reservation,
+    guestName: reservation.guest_name ?? reservation.guestName,
+    email: reservation.guest_email ?? reservation.email,
+    phoneNumber: reservation.guest_phone ?? reservation.phoneNumber,
+    roomType: reservation.room_type ?? reservation.roomType,
+    roomNumber: reservation.room_number ?? reservation.roomNumber,
+    roomPrice: reservation.room_price ?? reservation.roomPrice,
+    checkInDate: reservation.check_in_date ?? reservation.checkInDate,
+    checkOutDate: reservation.check_out_date ?? reservation.checkOutDate,
+    paymentMethod: reservation.payment_method ?? reservation.paymentMethod,
+    paymentStatus: reservation.payment_status ?? reservation.paymentStatus,
+    specialRequests: reservation.special_requests ?? reservation.specialRequests
+  });
+
   // Handle view reservation
   const handleViewReservation = (reservation) => {
-    setSelectedReservation(reservation);
+    setSelectedReservation(reservationForModal(reservation));
     setShowViewModal(true);
 
     // Log activity
@@ -1024,7 +1039,7 @@ const ReservationsList = () => {
 
   // Handle edit reservation
   const handleEditReservation = (reservation) => {
-    setSelectedReservation(reservation);
+    setSelectedReservation(reservationForModal(reservation));
     setShowEditModal(true);
 
     // Log activity
