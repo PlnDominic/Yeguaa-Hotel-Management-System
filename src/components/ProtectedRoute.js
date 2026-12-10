@@ -155,7 +155,7 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/change-password" replace />;
   }
 
-  if (isCheckingAccess) {
+  if (isCheckingAccess || location.pathname === '/profile') {
     return <>{children}</>;
   }
 
