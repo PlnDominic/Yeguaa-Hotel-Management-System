@@ -10,11 +10,11 @@ const ADMIN_ROLES = ['admin', 'administrator'];
 const serviceKeyFromEnv = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const supabaseUrl = () => process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-// Service key when configured (bypasses RLS, server only); otherwise act as the user so RLS applies.
-const getClient = (token) => {
-  const serviceKey = serviceKeyFromEnv();
-  if (serviceKey) return createClient(supabaseUrl(), serviceKey);
-  return createClient(supabaseUrl(), process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+const getCallerClient = (token) => {
+  const key = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return createClient(supabaseUrl(), key, {
+    auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
 };
@@ -23,27 +23,33 @@ const deny = (status, error) => ({ error: { status, body: { success: false, erro
 
 /**
  * Resolve the caller from an Authorization header.
- * Returns { supabase, user, role, department } or { error: { status, body } }.
+ * Returns the caller-scoped client and, for server-owned operations, the service client if configured.
  */
 const authenticate = async (authHeader) => {
   const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return deny(401, 'Authentication required');
 
-  const supabase = getClient(token);
-  const { data, error } = await supabase.auth.getUser(token);
+  const callerSupabase = getCallerClient(token);
+  const { data, error } = await callerSupabase.auth.getUser(token);
   if (error || !data?.user) return deny(401, 'Invalid session');
 
-  const { data: profile } = await supabase
+  // The self-read policy also verifies that the session has not been revoked.
+  const { data: profile, error: profileError } = await callerSupabase
     .from('user_profiles')
-    .select('role, department')
+    .select('role, department, password_change_required')
     .eq('user_id', data.user.id)
     .maybeSingle();
 
-  // A sign-in without a staff profile (for example a half-deleted account) gets no access.
+  if (profileError) throw new Error('Could not load the staff profile', { cause: profileError });
   if (!profile) return deny(403, 'No staff profile for this account');
+  if (profile.password_change_required) return deny(403, 'Change your temporary password to continue');
 
+  const serviceKey = serviceKeyFromEnv();
   return {
-    supabase,
+    supabase: serviceKey ? createClient(supabaseUrl(), serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }) : callerSupabase,
+    callerSupabase,
     user: data.user,
     role: profile.role || 'staff',
     department: profile.department || null,

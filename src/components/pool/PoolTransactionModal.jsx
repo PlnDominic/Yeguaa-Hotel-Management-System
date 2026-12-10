@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaTimes, FaSwimmingPool, FaMoneyBillWave, FaUser, FaCreditCard } from 'react-icons/fa';
 import { useTheme } from '../../context/ThemeContext';
 
-const PoolTransactionModal = ({ isOpen, onClose, onSave }) => {
+const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
@@ -18,14 +18,14 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave }) => {
     useEffect(() => {
         if (isOpen) {
             setFormData({
-                guest_name: '',
+                guest_name: guestName || '',
                 pass_type: 'Adult Day Pass',
-                amount: '',
+                amount: '50',
                 payment_method: 'Cash',
                 notes: ''
             });
         }
-    }, [isOpen]);
+    }, [isOpen, guestName]);
 
     // Auto-set amount based on pass type
     useEffect(() => {
@@ -116,6 +116,8 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave }) => {
                                         name="guest_name"
                                         value={formData.guest_name}
                                         onChange={handleChange}
+                                        readOnly={Boolean(guestName)}
+                                        maxLength={120}
                                         required
                                         className={`pl-10 w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                                         placeholder="Enter guest name"
@@ -156,7 +158,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave }) => {
                                             value={formData.amount}
                                             onChange={handleChange}
                                             required
-                                            min="0"
+                                            min="0.01"
                                             step="0.01"
                                             className={`pl-10 w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                                             placeholder="0.00"
@@ -199,10 +201,11 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave }) => {
                             <div className="pt-4">
                                 <button
                                     type="submit"
+                                    disabled={saving}
                                     className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold rounded-xl transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-cyan-500/25 flex items-center justify-center space-x-2"
                                 >
                                     <FaSwimmingPool />
-                                    <span>Record Payment</span>
+                                    <span>{saving ? 'Recording…' : 'Record Payment'}</span>
                                 </button>
                             </div>
 

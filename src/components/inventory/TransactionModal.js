@@ -4,13 +4,13 @@ import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaPlus, FaMinus, FaExchangeAlt } from 'react-icons/fa';
 
 const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, readOnly = false }) => {
-  const { inventoryItems, addTransaction, updateTransaction } = useInventory();
+  const { inventoryItems, addTransaction } = useInventory();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
 
   const initialFormState = {
     item_id: itemId || '',
-    transaction_type: 'purchase',
+    transaction_type: 'consumption',
     quantity: 0,
     unit_price: 0,
     total_price: 0,
@@ -63,21 +63,10 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
 
     const { name, value } = e.target;
 
-    // Convert numeric fields to numbers
-    const numericFields = ['quantity', 'unit_price'];
-    const processedValue = numericFields.includes(name) ? parseFloat(value) || 0 : value;
-
-    let updatedFormData = {
+    setFormData({
       ...formData,
-      [name]: processedValue
-    };
-
-    // Auto-calculate total price when quantity or unit price changes
-    if (name === 'quantity' || name === 'unit_price') {
-      updatedFormData.total_price = (updatedFormData.quantity * updatedFormData.unit_price).toFixed(2);
-    }
-
-    setFormData(updatedFormData);
+      [name]: name === 'quantity' ? Number(value) : value
+    });
 
     // Clear error for this field if it exists
     if (errors[name]) {
@@ -97,22 +86,18 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
       newErrors.item_id = 'Please select an item';
     }
 
-    if (formData.quantity <= 0) {
-      newErrors.quantity = 'Quantity must be greater than zero';
+    if (!Number.isFinite(formData.quantity) || formData.quantity === 0) {
+      newErrors.quantity = 'Enter a nonzero quantity';
     }
-
-    if (formData.transaction_type === 'consumption' && selectedItem) {
-      // Check if there's enough stock for consumption
-      if (!transaction && formData.quantity > selectedItem.current_stock) {
-        newErrors.quantity = `Not enough stock. Current stock: ${selectedItem.current_stock} ${selectedItem.unit_of_measure}`;
-      } else if (transaction && formData.quantity > (selectedItem.current_stock + transaction.quantity)) {
-        // When editing, we need to account for the original transaction quantity
-        newErrors.quantity = `Not enough stock. Current stock: ${selectedItem.current_stock + transaction.quantity} ${selectedItem.unit_of_measure}`;
+    if (formData.transaction_type === 'consumption') {
+      if (formData.quantity < 0) {
+        newErrors.quantity = 'Enter a positive quantity';
+      } else if (selectedItem && formData.quantity > selectedItem.current_stock) {
+        newErrors.quantity = 'Available stock: ' + selectedItem.current_stock + ' ' + selectedItem.unit_of_measure;
       }
     }
-
-    if (formData.transaction_type === 'purchase' && formData.unit_price < 0) {
-      newErrors.unit_price = 'Unit price cannot be negative';
+    if (formData.transaction_type === 'adjustment' && formData.notes.trim().length < 5) {
+      newErrors.notes = 'Enter the reason for the approved adjustment';
     }
 
     setErrors(newErrors);
@@ -134,15 +119,8 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
     try {
       setLoading(true);
 
-      if (transaction) {
-        // Update existing transaction
-        await updateTransaction(transaction.id, formData);
-      } else {
-        // Add new transaction
-        await addTransaction(formData);
-      }
-
-      onClose();
+      const { error } = await addTransaction(formData);
+      if (!error) onClose();
     } catch (error) {
       console.error('Error processing transaction:', error);
     } finally {
@@ -150,36 +128,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
     }
   };
 
-  const getTransactionTypeIcon = () => {
-    switch (formData.transaction_type) {
-      case 'purchase':
-        return <FaPlus className="text-green-500" />;
-      case 'consumption':
-        return <FaMinus className="text-red-500" />;
-      case 'adjustment':
-        return <FaExchangeAlt className="text-blue-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getTransactionTitle = () => {
-    if (readOnly) return 'Transaction Details';
-    if (transaction) return 'Edit Transaction';
-
-    switch (formData.transaction_type) {
-      case 'purchase':
-        return <span className="flex items-center"><FaPlus className="mr-2 text-green-500" /> Add Inventory</span>;
-      case 'consumption':
-        return <span className="flex items-center"><FaMinus className="mr-2 text-red-500" /> Consume Inventory</span>;
-      case 'adjustment':
-        return <span className="flex items-center"><FaExchangeAlt className="mr-2 text-yellow-500" /> Adjust Inventory</span>;
-      case 'transfer':
-        return <span className="flex items-center"><FaExchangeAlt className="mr-2 text-blue-500" /> Transfer Inventory</span>;
-      default:
-        return 'New Transaction';
-    }
-  };
+  const title = readOnly ? 'Transaction Details' : 'Record Stock Movement';
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
@@ -187,7 +136,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold">
-            {getTransactionTitle()}
+            {title}
           </h2>
           <button
             type="button"
@@ -207,20 +156,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
                 <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
                   Transaction Type
                 </label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => !readOnly && setFormData({ ...formData, transaction_type: 'purchase' })}
-                    className={`flex items-center justify-center px-4 py-2 rounded-md ${formData.transaction_type === 'purchase'
-                        ? 'bg-green-600 text-white'
-                        : isDarkMode
-                          ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    disabled={readOnly}
-                  >
-                    <FaPlus className="mr-2" /> Purchase
-                  </button>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => !readOnly && setFormData({ ...formData, transaction_type: 'consumption' })}
@@ -246,19 +182,6 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
                     disabled={readOnly}
                   >
                     <FaExchangeAlt className="mr-2" /> Adjust
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => !readOnly && setFormData({ ...formData, transaction_type: 'transfer' })}
-                    className={`flex items-center justify-center px-4 py-2 rounded-md ${formData.transaction_type === 'transfer'
-                        ? 'bg-blue-600 text-white'
-                        : isDarkMode
-                          ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    disabled={readOnly}
-                  >
-                    <FaExchangeAlt className="mr-2" /> Transfer
                   </button>
                 </div>
               </div>
@@ -357,8 +280,8 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
                     name="quantity"
                     value={formData.quantity}
                     onChange={handleChange}
-                    min="0"
-                    step="1"
+                    min={formData.transaction_type === 'consumption' ? 0.01 : undefined}
+                    step="0.01"
                     className={`w-full px-3 py-2 border rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.quantity ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                       }`}
                     placeholder="Enter quantity"
@@ -376,55 +299,14 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
               )}
             </div>
 
-            {/* Unit Price (only for purchase and adjustment) */}
-            {(formData.transaction_type === 'purchase' || formData.transaction_type === 'adjustment') && (
-              <div>
-                <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                  Unit Price
-                </label>
-                {readOnly ? (
-                  <div className={`px-3 py-2 border rounded-md ${isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-700'
-                    }`}>
-                    ₵{parseFloat(formData.unit_price).toFixed(2)}
-                  </div>
-                ) : (
-                  <div className="flex">
-                    <div className={`px-3 py-2 border rounded-l-md ${isDarkMode ? 'border-gray-600 bg-gray-600 text-gray-300' : 'border-gray-300 bg-gray-100 text-gray-700'
-                      }`}>
-                      ₵
-                    </div>
-                    <input
-                      type="number"
-                      name="unit_price"
-                      value={formData.unit_price}
-                      onChange={handleChange}
-                      min="0"
-                      step="0.01"
-                      className={`w-full px-3 py-2 border rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.unit_price ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
-                        }`}
-                      placeholder="0.00"
-                      readOnly={readOnly}
-                      disabled={readOnly}
-                    />
-                  </div>
-                )}
-                {errors.unit_price && (
-                  <p className="mt-1 text-sm text-red-600">{errors.unit_price}</p>
-                )}
-              </div>
+            {readOnly && (
+              <>
+                <div>Unit price <strong>₵{Number(formData.unit_price).toFixed(2)}</strong></div>
+                <div>Total <strong>₵{Number(formData.total_price).toFixed(2)}</strong></div>
+              </>
             )}
-
-            {/* Total Price (calculated automatically) */}
-            {(formData.transaction_type === 'purchase' || formData.transaction_type === 'adjustment') && (
-              <div>
-                <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                  Total Price
-                </label>
-                <div className={`px-3 py-2 border rounded-md ${isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-200 bg-gray-50 text-gray-700'
-                  }`}>
-                  ₵{parseFloat(formData.total_price).toFixed(2)}
-                </div>
-              </div>
+            {!readOnly && formData.transaction_type === 'adjustment' && (
+              <p className="col-span-2 text-sm">An approved stock adjustment or wastage request is required.</p>
             )}
 
             {/* Department */}
@@ -526,55 +408,9 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
               <button
                 type="submit"
                 disabled={loading}
-                className={`px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center ${transaction
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                    : formData.transaction_type === 'purchase'
-                      ? 'bg-green-600 hover:bg-green-700 text-white'
-                      : formData.transaction_type === 'consumption'
-                        ? 'bg-red-600 hover:bg-red-700 text-white'
-                        : formData.transaction_type === 'adjustment'
-                          ? 'bg-yellow-600 hover:bg-yellow-700 text-white'
-                          : 'bg-blue-600 hover:bg-blue-700 text-white'
-                  }`}
+                className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
               >
-                {loading ? (
-                  <>
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    {transaction ? (
-                      <>Save Changes</>
-                    ) : (
-                      <>
-                        {formData.transaction_type === 'purchase' && (
-                          <>
-                            <FaPlus className="mr-2" /> Add Stock
-                          </>
-                        )}
-                        {formData.transaction_type === 'consumption' && (
-                          <>
-                            <FaMinus className="mr-2" /> Consume Stock
-                          </>
-                        )}
-                        {formData.transaction_type === 'adjustment' && (
-                          <>
-                            <FaExchangeAlt className="mr-2" /> Adjust Stock
-                          </>
-                        )}
-                        {formData.transaction_type === 'transfer' && (
-                          <>
-                            <FaExchangeAlt className="mr-2" /> Transfer Stock
-                          </>
-                        )}
-                      </>
-                    )}
-                  </>
-                )}
+                {loading ? 'Saving…' : 'Record movement'}
               </button>
             )}
           </div>

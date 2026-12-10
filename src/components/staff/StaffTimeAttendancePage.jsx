@@ -234,8 +234,7 @@ const StaffTimeAttendancePage = () => {
   };
 
   const handleLogout = () => {
-    logoutUser();
-    navigate('/login');
+    logoutUser('/login');
   };
 
   const calculateDuration = (clockIn, clockOut) => {

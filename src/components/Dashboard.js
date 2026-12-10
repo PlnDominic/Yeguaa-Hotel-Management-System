@@ -227,7 +227,7 @@ const RoomCheckInModal = ({ isOpen, onClose, onCheckIn, roomId }) => {
 const Dashboard = () => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
-  const { rooms: contextRooms, loading: roomsLoading, error: roomsError, getRooms, revenue, updateRoomStatus, refreshData, checkOutGuest } = useRoomReservation();
+  const { rooms: contextRooms, loading: roomsLoading, error: roomsError, getRooms, revenue, updateRoomStatus, refreshData } = useRoomReservation();
   const { guestList, addGuestToList } = useGuests();
   const navigate = useNavigate();
   const dashboardRef = useRef(null);
@@ -681,9 +681,11 @@ const Dashboard = () => {
         console.error('Failed to check in guest:', result.error);
         alert(`Failed to check in guest: ${result.error}`);
       }
+      return result;
     } catch (error) {
       console.error('Error during check-in:', error);
       alert(`Error during check-in: ${error.message}`);
+      return { success: false, error: error.message };
     }
   };
 
@@ -730,8 +732,8 @@ const Dashboard = () => {
       const guestName = room.guest || 'Guest';
       const roomName = room.name || room.room_number || `Room ${roomId}`;
 
-      // Update room status in database
-      await updateRoomStatus(roomId, 'Available');
+      // The checkout operation already updated the database.
+      await refreshData(true);
 
       // Dispatch events to ensure all UI components update
       // 1. General room status update
@@ -2290,7 +2292,6 @@ const Dashboard = () => {
             onSettled={async () => {
               const roomId = settlementRoomId;
               setSettlementRoomId(null);
-              await checkOutGuest(roomId);
               await handleCheckOut(roomId);
             }}
           />

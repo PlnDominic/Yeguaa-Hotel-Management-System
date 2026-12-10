@@ -156,27 +156,7 @@ export const getAccessRequestsByStatus = async (status) => {
  */
 export const createAccessRequest = async (requestData) => {
   try {
-    // First check if an access request with this email already exists
-    const { data: existingRequests, error: checkError } = await supabase
-      .from('access_requests')
-      .select('id, status')
-      .eq('email', requestData.email);
-      
-    if (checkError) throw checkError;
-    
-    // If there's a pending request, inform the user
-    if (existingRequests && existingRequests.length > 0) {
-      const pendingRequest = existingRequests.find(req => req.status === 'pending');
-      if (pendingRequest) {
-        return {
-          success: false,
-          data: null,
-          error: 'You already have a pending access request. Please wait for approval.'
-        };
-      }
-    }
-    
-    // If we get here, it's safe to create a new request
+    // Applicants have insert-only access to the request queue.
     const { data, error } = await supabase
       .from('access_requests')
       .insert([
@@ -190,9 +170,7 @@ export const createAccessRequest = async (requestData) => {
           status: 'pending',
           request_date: new Date().toISOString()
         }
-      ])
-      .select('*')
-      .single();
+      ]);
       
     if (error) {
       return {
@@ -316,4 +294,4 @@ export const checkPendingAccessRequest = async (email) => {
       error: err.message || 'An unknown error occurred'
     };
   }
-}; 
+};

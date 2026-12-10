@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import supabase from '../supabaseClient';
+import supabase, { clearSessionReadCache } from '../supabaseClient';
 import { useUser } from '../context/UserContext';
+import { loadStaffUser } from '../services/staffSession';
 import { MIN_LENGTH, validatePassword } from '../utils/passwordPolicy';
 
 /**
@@ -27,12 +28,14 @@ const ChangePasswordPage = () => {
 
     setSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { data, error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      await supabase.from('user_profiles').update({ password_change_required: false }).eq('user_id', user.id);
-      await setCurrentUser({ ...user, passwordChangeRequired: false });
+      clearSessionReadCache();
+      const staffUser = await loadStaffUser(data.user);
+      if (staffUser.passwordChangeRequired) throw new Error('The account still requires a password change.');
+      await setCurrentUser(staffUser);
       toast.success('Password updated');
-      navigate('/dashboard', { replace: true });
+      navigate(forced ? '/time-attendance' : '/dashboard', { replace: true });
     } catch (error) {
       setProblems([error.message || 'Could not update the password. Please try again.']);
     } finally {

@@ -1,8 +1,10 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import { clearOfflineData } from '../offline';
+import supabase, { clearSessionReadCache } from '../supabaseClient';
+import { loadStaffUser } from '../services/staffSession';
 
-// Create a simple user context without authentication
 const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
@@ -11,6 +13,8 @@ export const UserProvider = ({ children }) => {
     const [permissions, setPermissions] = useState([]); // New state for user permissions
     const [loading, setLoading] = useState(true); // Start with loading true
     const [error, setError] = useState(null);
+    const userRevision = useRef(0);
+    const signingOut = useRef(false);
 
     // Simulate fetching permissions based on user role
     const fetchPermissionsForRole = async (role) => {
@@ -35,9 +39,8 @@ export const UserProvider = ({ children }) => {
         });
     };
 
-    // Simple user management without authentication
     const setCurrentUser = async (userData) => {
-        console.log('UserContext: Setting current user data:', userData);
+        const revision = ++userRevision.current;
         setUser(userData);
 
         if (userData) {
@@ -46,14 +49,12 @@ export const UserProvider = ({ children }) => {
             if (!userData.permissions && userData.role) {
                 userPermissions = await fetchPermissionsForRole(userData.role);
             }
-            setPermissions(userPermissions);
-
-            // Persist user data and permissions to localStorage
-            localStorage.setItem('currentUser', JSON.stringify({ ...userData, permissions: userPermissions }));
+            if (userRevision.current === revision) setPermissions(userPermissions);
         } else {
             setPermissions([]);
             localStorage.removeItem('currentUser');
-            clearOfflineData(); // cached copies of hotel data must not outlive the session
+            clearSessionReadCache();
+            clearOfflineData();
         }
     };
 
@@ -63,15 +64,32 @@ export const UserProvider = ({ children }) => {
     };
 
     // Logout user
-    const logoutUser = () => {
-        setCurrentUser(null); // This will also clear permissions and localStorage
-        navigate('/landing');
+    const logoutUser = async (destination = '/landing') => {
+        if (signingOut.current) return;
+        signingOut.current = true;
+        try {
+            const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+            if (signOutError) throw signOutError;
+            await setCurrentUser(null);
+            navigate(destination, { replace: true });
+        } catch (signOutError) {
+            console.error('Sign-out failed:', signOutError);
+            const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+            if (!session && !sessionError) {
+                await setCurrentUser(null);
+                navigate(destination, { replace: true });
+                toast.error('Signed out on this device. The server could not confirm sign-out.');
+            } else {
+                toast.error('Could not sign out. Check your connection and try again.');
+            }
+        } finally {
+            signingOut.current = false;
+        }
     };
 
     // Helper function to determine redirect path based on role and department
-    const getRedirectPath = (role, department) => {
-        // New requirement: All users should be redirected to Time & Attendance page first
-        return '/time-attendance';
+    const getRedirectPath = (userData) => {
+        return userData.passwordChangeRequired ? '/change-password' : '/time-attendance';
     };
 
     // Login user
@@ -81,7 +99,7 @@ export const UserProvider = ({ children }) => {
         setError(null);
         try {
             await setCurrentUser(userData); // setCurrentUser now handles permission fetching
-            const redirectPath = getRedirectPath(userData.role, userData.department);
+            const redirectPath = getRedirectPath(userData);
             navigate(redirectPath);
         } catch (err) {
             console.error('Login error:', err);
@@ -104,15 +122,12 @@ export const UserProvider = ({ children }) => {
             setLoading(true);
             setError(null);
             try {
-                // In a real app, this would be an API call to get the latest user data
-                // For this demo, we'll just re-fetch permissions based on the current role
-                console.log('Refreshing current user data and permissions...');
-                const updatedPermissions = await fetchPermissionsForRole(user.role);
-                const updatedUser = { ...user, permissions: updatedPermissions };
-                setUser(updatedUser);
-                setPermissions(updatedPermissions);
-                localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-                console.log('User and permissions refreshed.');
+                const revision = userRevision.current;
+                const { data, error: authError } = await supabase.auth.getUser();
+                if (authError) throw authError;
+                clearSessionReadCache();
+                const updatedUser = await loadStaffUser(data.user);
+                if (userRevision.current === revision) await setCurrentUser(updatedUser);
             } catch (err) {
                 console.error('Error refreshing user:', err);
                 setError('Failed to refresh user data.');
@@ -124,29 +139,41 @@ export const UserProvider = ({ children }) => {
         }
     };
 
-    // Restore user state from localStorage on component mount
     useEffect(() => {
+        let disposed = false;
+        const revision = userRevision.current;
+        const isCurrent = () => !disposed && revision === userRevision.current;
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+            if (event === 'SIGNED_OUT') void setCurrentUser(null);
+        });
+
         const restoreUser = async () => {
             try {
-                const savedUser = localStorage.getItem('currentUser');
-                if (savedUser) {
-                    const userData = JSON.parse(savedUser);
-                    console.log('UserContext: Restoring user from localStorage:', userData);
-                    // setCurrentUser will handle setting user and fetching/setting permissions
-                    await setCurrentUser(userData);
-                }
-            } catch (err) {
-                console.error('Error restoring user from localStorage:', err);
                 localStorage.removeItem('currentUser');
-                setUser(null);
-                setPermissions([]);
-                setError('Failed to restore session.');
+                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                if (sessionError) throw sessionError;
+                if (!session || !isCurrent()) return;
+
+                const { data, error: authError } = await supabase.auth.getUser();
+                if (authError) throw authError;
+                const restoredUser = await loadStaffUser(data.user);
+                if (isCurrent()) await setCurrentUser(restoredUser);
+            } catch (err) {
+                if (isCurrent()) {
+                    console.error('Error validating the saved session:', err);
+                    await setCurrentUser(null);
+                    setError('Failed to restore session.');
+                }
             } finally {
-                setLoading(false);
+                if (!disposed) setLoading(false);
             }
         };
 
         restoreUser();
+        return () => {
+            disposed = true;
+            subscription.unsubscribe();
+        };
     }, []);
 
     return (

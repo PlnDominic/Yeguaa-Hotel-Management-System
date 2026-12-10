@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useInventory } from '../../context/InventoryContext';
+import { useUser } from '../../context/UserContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaPlus, FaPencilAlt } from 'react-icons/fa';
 
 const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
   const { categories, addInventoryItem, updateInventoryItem } = useInventory();
   const { theme } = useTheme();
+  const { user } = useUser();
+  const canSetOpeningBalance = !itemToEdit && ['admin', 'administrator', 'manager'].includes(user?.role);
   const isDarkMode = theme === 'dark';
 
   const initialFormState = {
@@ -114,7 +117,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
       newErrors.reorder_point = 'Reorder point cannot be negative';
     }
 
-    if (formData.current_stock < 0) {
+    if (canSetOpeningBalance && formData.current_stock < 0) {
       newErrors.current_stock = 'Current stock cannot be negative';
     }
 
@@ -140,12 +143,11 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
     try {
       setLoading(true);
 
-      if (itemToEdit) {
-        await updateInventoryItem(itemToEdit.id, formData);
-      } else {
-        await addInventoryItem(formData);
-      }
+      const { error } = itemToEdit
+        ? await updateInventoryItem(itemToEdit.id, formData)
+        : await addInventoryItem(formData);
 
+      if (error) return;
       onClose();
       setFormData(initialFormState);
     } catch (error) {
@@ -255,15 +257,16 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
             {/* Current Stock */}
             <div>
               <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                Current Stock
+                {itemToEdit ? 'Current stock' : 'Opening stock'}
               </label>
               <input
                 type="number"
                 name="current_stock"
+                readOnly={!canSetOpeningBalance}
                 value={formData.current_stock}
                 onChange={handleChange}
                 min="0"
-                step="1"
+                step="0.01"
                 className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.current_stock ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                   }`}
                 placeholder="0"
@@ -318,7 +321,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
             {/* Unit Cost */}
             <div>
               <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                Unit Cost (₵)
+                {itemToEdit ? 'Unit cost (₵)' : 'Opening unit cost (₵)'}
               </label>
               <div className="flex">
                 <div className={`px-3 py-2 border rounded-l-md ${isDarkMode ? 'border-gray-600 bg-gray-600 text-gray-300' : 'border-gray-300 bg-gray-100 text-gray-700'
@@ -328,6 +331,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                 <input
                   type="number"
                   name="unit_cost"
+                  readOnly={!canSetOpeningBalance}
                   value={formData.unit_cost}
                   onChange={handleChange}
                   min="0"

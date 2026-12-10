@@ -13,7 +13,7 @@ import CheckoutSettlementModal from './CheckoutSettlementModal';
 const RoomsPage = () => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
-  const { rooms, loading, error, updateRoomStatus, checkInGuest, checkOutGuest, createReservation, refreshData } = useRoomReservation();
+  const { rooms, loading, error, updateRoomStatus, checkInGuest, createReservation, refreshData } = useRoomReservation();
   const { modals, openModal, closeModal, registerModal } = useModals();
   
   const [hoveredRoom, setHoveredRoom] = useState(null);
@@ -420,9 +420,7 @@ const RoomsPage = () => {
           roomId={settlementRoomId}
           onCancel={() => setSettlementRoomId(null)}
           onSettled={async () => {
-            const roomId = settlementRoomId;
             setSettlementRoomId(null);
-            await checkOutGuest(roomId);
             await refreshData(true);
           }}
         />

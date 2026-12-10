@@ -10,7 +10,7 @@ export async function GET(request) {
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
 
     const q = new URL(request.url).searchParams;
-    let query = auth.supabase.from('rooms').select('*');
+    let query = auth.callerSupabase.from('rooms').select('*');
     if (q.get('status')) query = query.eq('status', q.get('status'));
     if (q.get('type')) query = query.eq('type', q.get('type'));
     if (q.get('min_price')) query = query.gte('price', parseFloat(q.get('min_price')));

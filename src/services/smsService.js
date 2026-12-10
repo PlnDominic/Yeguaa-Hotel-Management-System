@@ -7,14 +7,14 @@ import { API_BASE_URL } from '../offline/config';
  * Ask the server to send a templated SMS. Fire-and-forget: failures are logged
  * and never block the reservation workflow.
  * Events: reservation_created, reservation_updated, reservation_cancelled,
- * checked_in, checked_out, no_show, payment_received
+ * checked_in, checked_out, no_show
  */
-export const sendSmsNotification = async (event, phone, data = {}) => {
-  if (!phone) return { success: false, skipped: true };
+export const sendSmsNotification = async (event, recordId, { source = 'reservation' } = {}) => {
+  if (!recordId) return { success: false, skipped: true };
   // No connection: keep the message and send it when we are back online (dropped if older than 12h)
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    await enqueueSms(event, phone, data);
-    return { success: true, queued: true };
+    const { queued } = await enqueueSms(event, recordId, { source });
+    return { success: queued, queued };
   }
   try {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -27,30 +27,20 @@ export const sendSmsNotification = async (event, phone, data = {}) => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`
       },
-      body: JSON.stringify({ event, phone, data })
+      body: JSON.stringify({ event, recordId, source })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) console.warn('SMS not sent:', result.error);
     return result;
   } catch (error) {
     if (error.name === 'TypeError') { // network failure
-      await enqueueSms(event, phone, data);
-      return { success: true, queued: true };
+      const { queued } = await enqueueSms(event, recordId, { source });
+      return { success: queued, queued };
     }
     console.warn('SMS notification failed:', error.message);
     return { success: false, error: error.message };
   }
 };
-
-// Shape a reservation row (snake_case) into template data
-export const reservationSmsData = (r = {}, extra = {}) => ({
-  guestName: r.guest_name || r.guestName,
-  roomNumber: r.room_number || r.roomNumber,
-  checkInDate: r.check_in_date || r.checkInDate,
-  checkOutDate: r.check_out_date || r.checkOutDate,
-  roomRate: r.room_price || r.roomPrice,
-  ...extra
-});
 
 /**
  * Staff-initiated message. `event` is a server template (arrival_reminder,

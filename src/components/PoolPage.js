@@ -11,6 +11,9 @@ const PoolPage = () => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [requests, setRequests] = useState([]);
+    const [selectedRequest, setSelectedRequest] = useState(null);
+    const [saving, setSaving] = useState(false);
     const [isQRModalOpen, setIsQRModalOpen] = useState(false);
     const [transactions, setTransactions] = useState([]);
     const [filteredTransactions, setFilteredTransactions] = useState([]);
@@ -42,6 +45,19 @@ const PoolPage = () => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const fetchCheckIns = async () => {
+        const { data, error } = await supabase
+            .from('pool_checkin_requests')
+            .select('id, guest_name, created_at')
+            .is('completed_at', null)
+            .order('created_at');
+        if (error) {
+            toast.error('Failed to load pool check-ins');
+            return;
+        }
+        setRequests(data || []);
     };
 
     const calculateStats = (data) => {
@@ -106,6 +122,7 @@ const PoolPage = () => {
 
     useEffect(() => {
         fetchTransactions();
+        fetchCheckIns();
 
         // Real-time subscription
         const subscription = supabase
@@ -113,6 +130,7 @@ const PoolPage = () => {
             .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_visits' }, () => {
                 fetchTransactions();
             })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_checkin_requests' }, fetchCheckIns)
             .subscribe();
 
         return () => {
@@ -121,19 +139,27 @@ const PoolPage = () => {
     }, []);
 
     const handleSaveTransaction = async (transactionData) => {
+        setSaving(true);
         try {
-            const { error } = await supabase
-                .from('pool_visits')
-                .insert([transactionData]);
+            const { error } = await supabase.rpc('record_pool_payment', {
+                p_guest_name: transactionData.guest_name,
+                p_pass_type: transactionData.pass_type,
+                p_amount: transactionData.amount,
+                p_payment_method: transactionData.payment_method,
+                p_notes: transactionData.notes || null,
+                p_checkin_request: selectedRequest?.id || null
+            });
 
             if (error) throw error;
 
             toast.success('Payment recorded successfully');
             setIsModalOpen(false);
             fetchTransactions();
+            fetchCheckIns();
         } catch (error) {
-            console.error('Error saving transaction:', error);
-            toast.error('Failed to save transaction');
+            toast.error(error.message || 'Failed to record payment');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -160,7 +186,10 @@ const PoolPage = () => {
                             <span>Generate QR</span>
                         </button>
                         <button
-                            onClick={() => setIsModalOpen(true)}
+                            onClick={() => {
+                                setSelectedRequest(null);
+                                setIsModalOpen(true);
+                            }}
                             className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-cyan-500/25 transition-all duration-300 flex items-center gap-2 transform hover:scale-105"
                         >
                             <FaPlus />
@@ -168,6 +197,34 @@ const PoolPage = () => {
                         </button>
                     </div>
                 </div>
+
+                {requests.length > 0 && (
+                    <section className={'rounded-2xl border p-4 ' + (isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200')}>
+                        <h2 className="font-semibold">Waiting for payment</h2>
+                        <ul className="mt-2 divide-y divide-gray-300/30">
+                            {requests.map(request => (
+                                <li key={request.id} className="flex items-center justify-between gap-4 py-3">
+                                    <span>
+                                        {request.guest_name}
+                                        <small className="ml-2 opacity-70">
+                                            {new Date(request.created_at).toLocaleString()}
+                                        </small>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="rounded-lg bg-cyan-700 px-3 py-2 text-sm font-semibold text-white"
+                                        onClick={() => {
+                                            setSelectedRequest(request);
+                                            setIsModalOpen(true);
+                                        }}
+                                    >
+                                        Record payment
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 {/* Date Filter Buttons */}
                 <div className={`flex flex-wrap gap-3 p-4 rounded-2xl ${isDarkMode ? 'bg-gray-800/50 border border-gray-700' : 'bg-white border border-gray-100'}`}>
@@ -352,6 +409,8 @@ const PoolPage = () => {
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSave={handleSaveTransaction}
+                guestName={selectedRequest?.guest_name}
+                saving={saving}
             />
 
             {/* QR Code Modal */}
