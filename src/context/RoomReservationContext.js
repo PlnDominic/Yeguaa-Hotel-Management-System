@@ -445,6 +445,12 @@ export const RoomReservationProvider = ({ children }) => {
         };
       }
 
+      // Never saved to the database (temporary id): there is nothing to cancel there, just drop it from the screen
+      if (String(reservation.id).startsWith('local-')) {
+        dispatch({ type: 'DELETE_RESERVATION', payload: reservation.id });
+        return { success: true };
+      }
+
       const roomNumber = reservation.room_id;
 
       const { error } = await cancelReservationWithPolicy(reservation, reason, fee);

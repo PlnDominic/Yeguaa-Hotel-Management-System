@@ -325,3 +325,48 @@ div.fixed.inset-0 > .futuristic-modal { width: min(1240px, calc(100vw - var(--am
 .futuristic-modal input, .futuristic-modal select, .futuristic-modal textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
 /* pool modal selects use a custom dark class; make them match the other fields */
 div.fixed.inset-0 select { background-color: var(--am-input-bg) !important; }
+
+/* ---------- Sidebar links: premium hover + active (keep last so it wins) ---------- */
+.sidebar-container .nav-links .nav-link {
+  position: relative; overflow: hidden; border-radius: 10px !important; padding: 8px 10px !important;
+  transition: background .22s ease, color .22s ease, transform .22s ease, box-shadow .22s ease !important;
+}
+.sidebar-container .nav-links .nav-link .icon-container {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px !important; min-width: 28px; height: 28px; border-radius: 8px;
+  color: var(--am-sub) !important; transition: background .22s ease, color .22s ease, transform .22s ease, box-shadow .22s ease;
+}
+.sidebar-container .nav-links .nav-link .link-text { transition: transform .22s ease; }
+
+/* Hover: soft glass lift, the icon warms up to the accent colour */
+.sidebar-container .nav-links .nav-link:not(.active):hover {
+  background: linear-gradient(90deg, rgba(255,255,255,.10), rgba(255,255,255,.03)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06) !important;
+}
+html.light .sidebar-container .nav-links .nav-link:not(.active):hover {
+  background: linear-gradient(90deg, rgba(0,0,0,.07), rgba(0,0,0,.02)) !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.04) !important;
+}
+.sidebar-container .nav-links .nav-link:not(.active):hover .icon-container { color: var(--am-red) !important; background: rgba(250,36,60,.12); transform: scale(1.06); }
+.sidebar-container .nav-links .nav-link:not(.active):hover .link-text { transform: translateX(2px); }
+
+/* Active: accent gradient, glowing edge bar, filled icon tile */
+.sidebar-container .nav-links .nav-link.active {
+  background: linear-gradient(90deg, rgba(250,36,60,.26), rgba(250,36,60,.07) 70%, rgba(250,36,60,.02)) !important;
+  box-shadow: inset 0 0 0 1px rgba(250,36,60,.28), 0 6px 16px -8px rgba(250,36,60,.55) !important;
+  font-weight: 600 !important;
+}
+html.light .sidebar-container .nav-links .nav-link.active {
+  background: linear-gradient(90deg, rgba(250,36,60,.16), rgba(250,36,60,.05) 70%, rgba(250,36,60,.01)) !important;
+  box-shadow: inset 0 0 0 1px rgba(250,36,60,.22), 0 6px 16px -8px rgba(250,36,60,.4) !important;
+}
+.sidebar-container .nav-links .nav-link.active::before {
+  content: ''; display: block !important; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--am-red); box-shadow: 0 0 10px rgba(250,36,60,.8);
+}
+.sidebar-container .nav-links .nav-link.active .icon-container {
+  color: #fff !important; background: linear-gradient(135deg, #ff4d63, var(--am-red)); box-shadow: 0 4px 10px -2px rgba(250,36,60,.6);
+}
+.sidebar-container .nav-links .nav-link:focus-visible { outline: 2px solid var(--am-red); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-container .nav-links .nav-link, .sidebar-container .nav-links .nav-link * { transition: none !important; transform: none !important; }
+}
