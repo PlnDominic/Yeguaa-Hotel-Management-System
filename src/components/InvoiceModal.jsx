@@ -745,40 +745,6 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         console.warn("⚠️ NO ROOM DATA FOUND! Using fallback values.");
       }
       
-      // Apply Aquarian room fallback price if room price is 0 or invalid
-      // Check if this is an Aquarian room by examining block, room name, or room data
-      if (roomRate === 0 || !roomRate) {
-        const guestBlock = (guest.block || guest.room_block || roomData?.block || '').toLowerCase();
-        const displayRoom = String(guest.room_name || guest.room_id || guest.room || roomName || '').toLowerCase();
-        const roomBlock = (roomData?.block || '').toLowerCase();
-        
-        // Extract numeric room number for range check
-        const roomNumberStr = String(guest.room || actualRoomNumber || roomName || '').replace(/[^0-9]/g, '');
-        const roomNumberInt = parseInt(roomNumberStr, 10);
-        
-        // Aquarian rooms are typically 101-114 or 1-14
-        const isAquarianByNumber = (roomNumberInt >= 101 && roomNumberInt <= 114) || 
-                                   (roomNumberInt >= 1 && roomNumberInt <= 14);
-        
-        // Check multiple indicators for Aquarian rooms
-        const isAquarianByKeyword = guestBlock.includes('aquarian') || 
-                                    guestBlock.includes('aquarium') ||
-                                    displayRoom.includes('aquarian') ||
-                                    displayRoom.includes('aquarium') ||
-                                    roomBlock.includes('aquarian') ||
-                                    roomBlock.includes('aquarium') ||
-                                    displayRoom.includes('aq');
-        
-        const isAquarian = isAquarianByNumber || isAquarianByKeyword;
-        
-        if (isAquarian) {
-          console.log(`Aquarian room detected (room ${roomNumberStr}) with 0 price - applying fallback price of GH₵500`);
-          roomRate = 500;
-        } else if (!roomData) {
-          console.log('No room data found; defaulting room rate to GH₵0');
-        }
-      }
-      
       // Set the roomName state for use in forms and templates
       setRoomName(roomName);
       
@@ -1550,37 +1516,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                   });
                   
                   // Get the base room price
-                  let roomPrice = matchingRoom?.price || guest.room_price || guest.roomRate || 0;
-                  
-                  // Apply Aquarian room fallback if price is 0 or invalid
-                  if (!roomPrice || roomPrice === 0) {
-                    const guestBlock = (guest.block || guest.room_block || matchingRoom?.block || '').toLowerCase();
-                    const displayRoomLower = String(displayRoom).toLowerCase();
-                    const roomBlock = (matchingRoom?.block || '').toLowerCase();
-                    
-                    // Extract numeric room number for range check
-                    const roomNumberStr = String(displayRoom).replace(/[^0-9]/g, '');
-                    const roomNumberInt = parseInt(roomNumberStr, 10);
-                    
-                    // Aquarian rooms are typically 101-114 or 1-14
-                    const isAquarianByNumber = (roomNumberInt >= 101 && roomNumberInt <= 114) || 
-                                               (roomNumberInt >= 1 && roomNumberInt <= 14);
-                    
-                    // Check multiple indicators for Aquarian rooms
-                    const isAquarianByKeyword = guestBlock.includes('aquarian') || 
-                                                guestBlock.includes('aquarium') ||
-                                                displayRoomLower.includes('aquarian') ||
-                                                displayRoomLower.includes('aquarium') ||
-                                                roomBlock.includes('aquarian') ||
-                                                roomBlock.includes('aquarium') ||
-                                                displayRoomLower.includes('aq');
-                    
-                    const isAquarian = isAquarianByNumber || isAquarianByKeyword;
-                    
-                    if (isAquarian) {
-                      roomPrice = 500;
-                    }
-                  }
+                  const roomPrice = matchingRoom?.price || guest.room_price || guest.roomRate || 0;
                   
                   const formattedPrice = roomPrice ? `₵${Number(roomPrice).toFixed(2)}` : '₵0.00';
                   const guestLabel = guest.guest_name || guest.name || 'Guest';

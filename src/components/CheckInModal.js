@@ -132,15 +132,10 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
 
     const money = (n) => `₵${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
     const priceOf = (room) => {
-        const normalizedBlock = (room.block || '').toLowerCase();
-        const isAquariumBlock = normalizedBlock.includes('aquarium') || normalizedBlock.includes('aquarian');
-        const parsedPrice = Number(room.price);
-        return Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : (isAquariumBlock ? 500 : 0);
+        const price = Number(room.price);
+        return Number.isFinite(price) && price > 0 ? price : 0;
     };
-    const blockOf = (room) => {
-        const normalizedBlock = (room.block || '').toLowerCase();
-        return normalizedBlock.includes('aquarium') || normalizedBlock.includes('aquarian') ? 'Aquarium block' : (room.type || room.block || 'Room');
-    };
+    const blockOf = (room) => room.type || room.block || 'Room';
 
     const selectedRoom = availableRooms.find(r => String(r.id) === String(guestInfo.room));
     const nights = Math.max(1, Math.ceil((guestInfo.checkOut - guestInfo.checkIn) / 86400000) || 1);

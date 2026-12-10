@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import MenuItemModal from './MenuItemModal';
 import CategoryModal from './CategoryModal';
 import OrderManagement from './OrderManagement';
+import BarPOS from './BarPOS';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
@@ -175,6 +176,16 @@ const RestaurantPage = () => {
             >
               <FaUtensils className="mr-2" />
               Menu Management
+            </button>
+            <button
+              onClick={() => setActiveTab('pos')}
+              className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'pos'
+                ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
+                : `${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'}`
+                }`}
+            >
+              <FaShoppingCart className="mr-2" />
+              Point of Sale
             </button>
             <button
               onClick={() => setActiveTab('orders')}
@@ -436,6 +447,8 @@ const RestaurantPage = () => {
             )}
           </div>
         )}
+
+        {activeTab === 'pos' && <BarPOS activeBar={activeBarTab} />}
 
         {activeTab === 'orders' && (
           <div>
