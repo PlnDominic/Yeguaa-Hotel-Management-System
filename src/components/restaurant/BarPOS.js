@@ -51,8 +51,7 @@ const BarPOS = ({ activeBar }) => {
   };
 
   const items = useMemo(() => menuItems.filter((m) => {
-    const bar = m.bar_location || 'VIP pub';
-    return bar === activeBar && m.is_available !== false
+    return m.is_available !== false
       && (!categoryId || m.category_id === categoryId)
       && (!search || m.name.toLowerCase().includes(search.toLowerCase()));
   }), [menuItems, activeBar, categoryId, search]);
@@ -120,7 +119,7 @@ const BarPOS = ({ activeBar }) => {
         created_at: new Date().toISOString(),
         total_amount: total,
         payment_method: method === 'room' ? `Room ${roomNumber}` : method.replace('_', ' '),
-        department_label: activeBar,
+        department_label: 'Bar',
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);
@@ -158,7 +157,7 @@ const BarPOS = ({ activeBar }) => {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No items for {activeBar}. Add them under Menu Management.</p>}
+          {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No bar items yet. Add them under Menu Management.</p>}
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {items.map((m) => {
               const left = maxFor(m);

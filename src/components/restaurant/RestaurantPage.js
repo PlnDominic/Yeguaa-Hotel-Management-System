@@ -17,13 +17,14 @@ const RestaurantPage = () => {
   const { theme } = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [activeTab, setActiveTab] = useState('menu');
+  const [activeTab, setActiveTab] = useState('pos');
   const [isMenuItemModalOpen, setIsMenuItemModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedMenuItem, setSelectedMenuItem] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
 
-  const [activeBarTab, setActiveBarTab] = useState('VIP pub');
+  // The hotel has one bar; its stock is kept under this department name.
+  const activeBarTab = 'VIP pub';
   const [isCategoriesSectionExpanded, setIsCategoriesSectionExpanded] = useState(false);
 
 
@@ -42,11 +43,9 @@ const RestaurantPage = () => {
       // Filter by active bar tab. Assuming item.bar_location exists. 
       // If it doesn't exist on old items, we might want to default them to 'VIP pub' or show them in all?
       // For now, strict filtering:
-      const matchesBar = item.bar_location === activeBarTab || (!item.bar_location && activeBarTab === 'VIP pub'); // Fallback for old items to VIP pub
-
-      return matchesSearch && matchesCategory && matchesBar;
+      return matchesSearch && matchesCategory;
     });
-  }, [menuItems, searchTerm, categoryFilter, activeBarTab]);
+  }, [menuItems, searchTerm, categoryFilter]);
 
 
   // Refresh menu items when the component mounts, with proper dependency handling
@@ -138,28 +137,6 @@ const RestaurantPage = () => {
             <FaPlus className="mr-2" />
             <span className="font-medium">Add Menu Item</span>
           </motion.button>
-        </div>
-      </div>
-
-      {/* Bar Tabs */}
-      <div className="mb-6">
-        <div className="flex space-x-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg inline-flex">
-          {['VIP pub', 'Entrance Pub / Reception', 'Poolside Pub', 'Pizza Palace'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveBarTab(tab)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${activeBarTab === tab
-                ? theme === 'dark'
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-white text-blue-600 shadow-md'
-                : theme === 'dark'
-                  ? 'text-gray-400 hover:text-white hover:bg-gray-700'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200'
-                }`}
-            >
-              {tab}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -651,7 +628,7 @@ const BarInventoryView = ({ activeBar }) => {
   return (
     <div className={`rounded-xl shadow-sm overflow-hidden ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
       <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-        <h3 className="text-lg font-bold">Inventory for {activeBar}</h3>
+        <h3 className="text-lg font-bold">Bar inventory</h3>
       </div>
       {stockItems.length > 0 ? (
         <div className="overflow-x-auto">

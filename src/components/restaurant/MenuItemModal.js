@@ -214,27 +214,6 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
                     )}
                   </div>
 
-                  {/* Bar Location */}
-                  <div>
-                    <label className="block mb-1 font-medium">
-                      Bar Location <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      name="bar_location"
-                      value={formData.bar_location}
-                      onChange={handleChange}
-                      className={`w-full px-3 py-2 rounded-lg ${theme === 'dark'
-                        ? 'bg-gray-700 border-gray-600'
-                        : 'bg-white border-gray-300'
-                        } border`}
-                    >
-                      <option value="VIP pub">VIP pub</option>
-                      <option value="Entrance Pub / Reception">Entrance Pub / Reception</option>
-                      <option value="Poolside Pub">Poolside Pub</option>
-                      <option value="Pizza Palace">Pizza Palace</option>
-                    </select>
-                  </div>
-
                   {/* Preparation Time */}
                   <div>
                     <label className="block mb-1 font-medium">Preparation Time (minutes)</label>

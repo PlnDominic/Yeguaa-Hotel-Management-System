@@ -312,17 +312,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
 
   const filteredMenuItems = menuItems.filter(item => {
     // Strict filtering by active bar
-    let matchesBar = true;
-    if (activeBar) {
-      // If the item has a specific location, it must match the active bar
-      if (item.bar_location) {
-        matchesBar = item.bar_location === activeBar;
-      } else {
-        // If the item has NO location, it defaults to 'VIP pub'
-        // So it should only be shown if the active bar is 'VIP pub'
-        matchesBar = activeBar === 'VIP pub';
-      }
-    }
+    const matchesBar = true; // one bar: every menu item is sellable
 
     // Filter by search query
     const matchesSearch = searchQuery.trim() === '' || 

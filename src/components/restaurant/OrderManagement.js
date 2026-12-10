@@ -46,10 +46,6 @@ const OrderManagement = ({ activeBar }) => {
         `)
         .order('created_at', { ascending: false });
 
-      if (activeBar) {
-        query = query.eq('bar_location', activeBar);
-      }
-
       const { data, error } = await query;
 
       if (error) throw error;
