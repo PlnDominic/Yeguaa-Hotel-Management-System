@@ -77,8 +77,8 @@ const ProtectedRoute = ({ children }) => {
       return null;
     }
 
-    // Changing your own password is always allowed
-    if (path === 'change-password') {
+    // Signed-in users can manage their own profile regardless of department.
+    if (path === 'profile' || path === 'change-password') {
       return null;
     }
 
