@@ -1,0 +1,18 @@
+import supabase from '../supabaseClient';
+
+/** Ask the server to email the guest their booking confirmation. Never throws. */
+export async function sendReservationConfirmationEmail(details) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const base = process.env.NEXT_PUBLIC_API_URL || '/api';
+    const res = await fetch(`${base}/send-reservation-confirmation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data?.session?.access_token || ''}` },
+      body: JSON.stringify(details),
+    });
+    const body = await res.json().catch(() => ({}));
+    return { success: !!body.success, skipped: !!body.skipped, error: body.error };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
