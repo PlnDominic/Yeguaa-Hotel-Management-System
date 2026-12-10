@@ -3,6 +3,8 @@ import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import { StepModal, Step, Field, Counter, RoomCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
+import { toast } from 'react-hot-toast';
+import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
 const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const { theme } = useTheme();
@@ -13,6 +15,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const [formData, setFormData] = useState({
     guestName: '',
     phoneNumber: '',
+    email: '',
     roomNumber: '',
     checkInDate: new Date(),
     checkOutDate: new Date(new Date().setDate(new Date().getDate() + 1)),
@@ -59,6 +62,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       // Guest information validation
       if (!formData.guestName.trim()) newErrors.guestName = 'Enter the guest\'s name';
       if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
+      if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) newErrors.email = 'Enter a valid email address';
     } else if (step === 2) {
       if (!formData.roomNumber) newErrors.roomNumber = 'Please select a room';
       if (!formData.checkInDate) newErrors.checkInDate = 'Check-in date is required';
@@ -116,7 +120,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       children: formData.children,
       specialRequests: formData.specialRequests,
       paymentMethod: formData.paymentMethod,
-      email: ''
+      email: formData.email.trim()
     };
 
     try {
@@ -125,6 +129,18 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
 
       if (result.success) {
         onAddReservation(result.data);
+        if (reservationData.email) {
+          const nightsCount = Math.max(1, Math.ceil((new Date(checkOutDateStr) - new Date(checkInDateStr)) / 86400000) || 1);
+          sendReservationConfirmationEmail({
+            email: reservationData.email, guestName: formData.guestName, roomNumber: selectedRoom?.room_number || formData.roomNumber,
+            roomType: selectedRoom?.type, checkInDate: checkInDateStr, checkOutDate: checkOutDateStr, adults: formData.adults,
+            children: formData.children, roomPrice: reservationData.roomPrice, nights: nightsCount, reference: String(result.data?.id || '').slice(0, 8).toUpperCase(),
+          }).then((r) => {
+            if (r.skipped) toast('Reservation saved. Email is not configured, so no confirmation was sent.');
+            else if (r.success) toast.success('Confirmation email sent to ' + reservationData.email);
+            else toast.error('Reservation saved, but the confirmation email failed.');
+          });
+        }
         refreshData();
         handleModalClose();
       } else {
@@ -143,6 +159,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
     setFormData({
       guestName: '',
       phoneNumber: '',
+      email: '',
       roomNumber: '',
       checkInDate: new Date(),
       checkOutDate: new Date(new Date().setDate(new Date().getDate() + 1)),
@@ -179,6 +196,9 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
             </Field>
             <Field label="Phone number" error={errors.phoneNumber}>
               <input className="sm-input" type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="Enter phone number" autoComplete="off" />
+            </Field>
+            <Field label="Email (optional, for confirmation)" error={errors.email}>
+              <input className="sm-input" type="email" name="email" value={formData.email} onChange={handleChange} placeholder="guest@example.com" autoComplete="off" />
             </Field>
             <Field label="Adults"><Counter name="adults" value={formData.adults} min={1} max={6} onChange={setCount('adults')} /></Field>
             <Field label="Children"><Counter name="children" value={formData.children} min={0} max={4} onChange={setCount('children')} /></Field>
@@ -233,6 +253,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
         <ReviewList rows={[
           ['Guest', formData.guestName],
           ['Phone', formData.phoneNumber],
+          ['Email', formData.email || 'Not provided'],
           ['Room', selectedRoom ? `Room ${selectedRoom.room_number} · ${money(selectedRoom.price || 0)}/night` : 'N/A'],
           ['Dates', `${fmt(formData.checkInDate)} – ${fmt(formData.checkOutDate)} (${nights} night${nights !== 1 ? 's' : ''})`],
           ['Guests', `${formData.adults} adult${formData.adults !== 1 ? 's' : ''}, ${formData.children} child${formData.children !== 1 ? 'ren' : ''}`],

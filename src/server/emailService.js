@@ -286,8 +286,58 @@ const sendAlertEmail = async ({ to, subject, text }) => {
   }
 };
 
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDay = (d) => {
+  const t = new Date(d);
+  return Number.isNaN(t.getTime()) ? String(d || '') : t.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/** Booking confirmation sent to the guest. Returns { success, skipped?, error? } and never throws. */
+const sendReservationConfirmation = async ({ email, guestName, roomNumber, roomType, checkInDate, checkOutDate, adults, children, roomPrice, nights, reference }) => {
+  try {
+    const transporter = createTransporter();
+    if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
+
+    const hotel = process.env.HOTEL_NAME || 'Yeguaa Hotel';
+    const checkout = process.env.CHECKOUT_TIME || '10:30 AM';
+    const total = Number(roomPrice) > 0 && Number(nights) > 0 ? Number(roomPrice) * Number(nights) : null;
+    const money = (n) => `GH₵${Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const rows = [
+      ['Reference', reference],
+      ['Room', [roomNumber && `Room ${roomNumber}`, roomType].filter(Boolean).join(' · ')],
+      ['Check-in', fmtDay(checkInDate)],
+      ['Check-out', `${fmtDay(checkOutDate)} (by ${checkout})`],
+      ['Nights', nights],
+      ['Guests', `${adults || 1} adult${Number(adults || 1) !== 1 ? 's' : ''}${Number(children) ? `, ${children} child${Number(children) !== 1 ? 'ren' : ''}` : ''}`],
+      ['Rate', Number(roomPrice) > 0 ? `${money(roomPrice)} per night` : ''],
+      ['Estimated total', total ? money(total) : ''],
+    ].filter(([, v]) => v !== '' && v != null && v !== undefined);
+
+    const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1c1c1e">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">
+<div style="background:#FA243C;color:#fff;padding:28px 30px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">${esc(hotel)}</div><h1 style="margin:6px 0 0;font-size:24px">Your reservation is confirmed</h1></div>
+<div style="padding:28px 30px"><p style="margin:0 0 18px">Dear ${esc(guestName)},</p>
+<p style="margin:0 0 20px">Thank you for choosing ${esc(hotel)}. Here are your booking details.</p>
+<table style="width:100%;border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;color:#6b6b70;width:38%">${esc(k)}</td><td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>
+<p style="margin:22px 0 0;color:#6b6b70;font-size:14px">Need to change or cancel? Reply to your hotel contact or call the front desk with your reference.</p></div>
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)}</div></div></body></html>`;
+    const text = `Dear ${guestName},\n\nYour reservation at ${hotel} is confirmed.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nNeed to change or cancel? Contact the front desk with your reference.\n\n${hotel}`;
+
+    const info = await transporter.sendMail({
+      from: `"${hotel}" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: `Reservation confirmed - ${hotel}`,
+      text, html,
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
 module.exports = {
   sendApprovalEmail,
   sendAlertEmail,
+  sendReservationConfirmation,
   testEmailConfig
 };
