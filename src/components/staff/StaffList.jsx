@@ -1,7 +1,7 @@
 import React from 'react';
-import { FaEdit, FaTrash, FaEye, FaCalendarCheck, FaChartLine } from 'react-icons/fa';
+import { FaEdit, FaTrash } from 'react-icons/fa';
 
-const StaffList = ({ staff, onEdit, onDelete, onViewDetails }) => {
+const StaffList = ({ staff, onEdit, onDelete }) => {
   const getStatusBadgeClass = (status) => {
     switch (status) {
       case 'active':
@@ -24,112 +24,49 @@ const StaffList = ({ staff, onEdit, onDelete, onViewDetails }) => {
       .join(' ');
   };
 
+  const th = 'px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400';
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto -mx-2">
       {staff.length === 0 ? (
-        <div className="text-center py-10">
-          <p className="text-gray-500 dark:text-gray-400">No staff members found</p>
-        </div>
+        <p className="text-center py-10 text-gray-500 dark:text-gray-400">No staff members found</p>
       ) : (
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-          <thead className="bg-gray-50 dark:bg-gray-800">
-            <tr>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Name
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Position
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Department
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Contact
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
-                Actions
-              </th>
+        <table className="min-w-full">
+          <thead>
+            <tr className="border-b border-gray-200 dark:border-slate-700">
+              {['Name', 'Position', 'Department', 'Contact', 'Status', ''].map((h) => <th key={h} scope="col" className={th}>{h}</th>)}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200 dark:bg-gray-900 dark:divide-gray-700">
+          <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
             {staff.map((member) => (
-              <tr key={member.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                <td className="px-6 py-4 whitespace-nowrap">
+              <tr key={member.id} className="hover:bg-gray-500/5">
+                <td className="px-4 py-3 whitespace-nowrap">
                   <div className="flex items-center">
-                    <div className="flex-shrink-0 h-10 w-10">
-                      {member.avatar_url ? (
-                        <img className="h-10 w-10 rounded-full" src={member.avatar_url} alt="" />
-                      ) : (
-                        <div className="h-10 w-10 rounded-full bg-gray-300 dark:bg-gray-700 flex items-center justify-center">
-                          <span className="text-gray-600 dark:text-gray-300 font-medium">
-                            {member.first_name.charAt(0)}{member.last_name.charAt(0)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="ml-4">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {member.first_name} {member.last_name}
+                    {member.avatar_url ? (
+                      <img className="h-10 w-10 rounded-full object-cover" src={member.avatar_url} alt="" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center font-medium">
+                        {(member.first_name || '').charAt(0)}{(member.last_name || '').charAt(0)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        {member.email}
-                      </div>
+                    )}
+                    <div className="ml-3">
+                      <div className="text-sm font-medium">{member.first_name} {member.last_name}</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">{member.email}</div>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 dark:text-white">{member.position}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 dark:text-white">{member.department}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900 dark:text-white">{member.phone}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-3 whitespace-nowrap text-sm">{member.position}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-sm">{member.department}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-sm">{member.phone}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
                   <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeClass(member.status)}`}>
-                    {formatStatus(member.status)}
+                    {formatStatus(member.status || '')}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => onEdit(member)}
-                      className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
-                      title="Edit"
-                    >
-                      <FaEdit size={18} />
-                    </button>
-                    <button
-                      onClick={() => onDelete(member.id)}
-                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                      title="Delete"
-                    >
-                      <FaTrash size={18} />
-                    </button>
-                    <button
-                      onClick={() => onViewDetails(member)}
-                      className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-                      title="View Details"
-                    >
-                      <FaEye size={18} />
-                    </button>
-                    <button
-                      className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
-                      title="Schedule"
-                    >
-                      <FaCalendarCheck size={18} />
-                    </button>
-                    <button
-                      className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
-                      title="Performance"
-                    >
-                      <FaChartLine size={18} />
-                    </button>
-                  </div>
+                <td className="px-4 py-3 whitespace-nowrap text-right">
+                  <button type="button" onClick={() => onEdit(member)} title="Edit" aria-label="Edit"
+                    className="p-2 rounded-full text-blue-500 hover:bg-gray-500/10"><FaEdit size={16} /></button>
+                  <button type="button" onClick={() => onDelete(member.id)} title="Delete" aria-label="Delete"
+                    className="p-2 rounded-full text-red-500 hover:bg-gray-500/10"><FaTrash size={16} /></button>
                 </td>
               </tr>
             ))}

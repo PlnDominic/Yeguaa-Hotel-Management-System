@@ -11,8 +11,7 @@ const CategoryModal = ({ isOpen, onClose, category = null }) => {
 
   const [formData, setFormData] = useState({
     name: '',
-    description: '',
-    color: '#FA243C' // Default color - blue
+    description: ''
   });
 
   const [errors, setErrors] = useState({});
@@ -23,15 +22,13 @@ const CategoryModal = ({ isOpen, onClose, category = null }) => {
     if (category) {
       setFormData({
         name: category.name || '',
-        description: category.description || '',
-        color: category.color || '#FA243C'
+        description: category.description || ''
       });
     } else {
       // Reset form when adding new category
       setFormData({
         name: '',
-        description: '',
-        color: '#FA243C'
+        description: ''
       });
     }
     setErrors({});
@@ -168,31 +165,6 @@ const CategoryModal = ({ isOpen, onClose, category = null }) => {
                           : 'bg-white border-gray-300'
                       } border`}
                     />
-                  </div>
-                  
-                  {/* Color */}
-                  <div>
-                    <label className="block mb-1 font-medium">Category Color</label>
-                    <div className="flex items-center">
-                      <input
-                        type="color"
-                        name="color"
-                        value={formData.color}
-                        onChange={handleChange}
-                        className="h-10 w-10 rounded border mr-2"
-                      />
-                      <input
-                        type="text"
-                        name="color"
-                        value={formData.color}
-                        onChange={handleChange}
-                        className={`flex-1 px-3 py-2 rounded-lg ${
-                          theme === 'dark'
-                            ? 'bg-gray-700 border-gray-600'
-                            : 'bg-white border-gray-300'
-                        } border`}
-                      />
-                    </div>
                   </div>
                 </div>
                 

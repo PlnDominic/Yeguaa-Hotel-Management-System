@@ -4,7 +4,8 @@ import { useUser } from '../context/UserContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import DashboardLayout from './DashboardLayout';
-import { FaUserPlus, FaCalendarAlt, FaChartLine, FaClock } from 'react-icons/fa';
+import { FaUserPlus, FaUsers, FaSearch, FaCalendarAlt } from 'react-icons/fa';
+import { Section, StatCard, useFinanceStyles } from './finance/shared';
 import StaffList from './staff/StaffList';
 import StaffScheduler from './staff/StaffScheduler';
 
@@ -110,105 +111,58 @@ const StaffPage = () => {
     }
   };
 
+  const s = useFinanceStyles();
+  const active = staff.filter((m) => m.status === 'active').length;
+  const onLeave = staff.filter((m) => m.status === 'on_leave').length;
+  const departments = new Set(staff.map((m) => m.department).filter(Boolean)).size;
+  const tabButton = (id, label, Icon) => (
+    <button key={id} type="button" onClick={() => setActiveTab(id)}
+      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${activeTab === id ? 'bg-orange-500 text-white' : s.ghost}`}>
+      <Icon /> {label}
+    </button>
+  );
+
   return (
-    <DashboardLayout>
-      <div className="p-6">
-        {/* Futuristic Header Section */}
-        <div className="relative mb-8">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-2xl blur-3xl"></div>
-          <div className="relative bg-white/10 dark:bg-gray-800/50 backdrop-blur-xl rounded-2xl p-6 border border-white/20 dark:border-gray-700/50 shadow-xl">
-            <div className="flex justify-between items-center">
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-                Staff Management
-              </h1>
-              {activeTab === 'staff' && (
-                <button
-                  onClick={handleAddStaff}
-                  className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-medium py-2.5 px-6 rounded-xl flex items-center space-x-2 transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-blue-500/25"
-                >
-                  <FaUserPlus className="text-lg" />
-                  <span>Add Staff</span>
+    <DashboardLayout activeLink="Staff" title="Staff">
+      <div className="relative z-10">
+        <div className="max-w-[1440px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 am-overview">
+            <StatCard color="blue" icon="fa-users" label="Total staff" value={staff.length} sub="On the payroll list" />
+            <StatCard color="green" icon="fa-user-check" label="Active" value={active} sub="Currently working" />
+            <StatCard color="amber" icon="fa-umbrella-beach" label="On leave" value={onLeave} sub="Away right now" />
+            <StatCard color="purple" icon="fa-sitemap" label="Departments" value={departments} sub="With staff assigned" />
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+            <div className="flex flex-wrap gap-2">
+              {tabButton('staff', 'Staff Directory', FaUsers)}
+              {tabButton('scheduling', 'Scheduling', FaCalendarAlt)}
+            </div>
+            {activeTab === 'staff' && (
+              <div className="flex flex-1 gap-3 sm:justify-end">
+                <div className="relative flex-1 sm:max-w-sm">
+                  <FaSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${s.muted}`} />
+                  <input type="text" placeholder="Search by name, position or department..." value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)} className={`${s.input} pl-10`} />
+                </div>
+                <button type="button" onClick={handleAddStaff}
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 whitespace-nowrap">
+                  <FaUserPlus /> Add Staff
                 </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Futuristic Tab Navigation */}
-        <div className="relative mb-8">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-pink-500/10 rounded-xl blur-2xl"></div>
-          <div className="relative bg-white/5 dark:bg-gray-800/30 backdrop-blur-lg rounded-xl p-1 border border-white/10 dark:border-gray-700/30">
-            <div className="flex flex-wrap space-x-1">
-              <button
-                className={`py-3 px-4 font-medium rounded-lg transition-all duration-300 flex items-center space-x-2 ${activeTab === 'staff'
-                  ? 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-400 dark:text-blue-300'
-                  : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:bg-white/5 dark:hover:bg-gray-700/10'
-                  }`}
-                onClick={() => setActiveTab('staff')}
-              >
-                <FaUserPlus className="text-lg" />
-                <span>Staff Directory</span>
-              </button>
-              <button
-                className={`py-3 px-4 font-medium rounded-lg transition-all duration-300 flex items-center space-x-2 ${activeTab === 'scheduling'
-                  ? 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-400 dark:text-blue-300'
-                  : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:bg-white/5 dark:hover:bg-gray-700/10'
-                  }`}
-                onClick={() => setActiveTab('scheduling')}
-              >
-                <FaCalendarAlt className="text-lg" />
-                <span>Scheduling</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Futuristic Search Bar */}
-      {activeTab === 'staff' && (
-        <div className="relative mb-8">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl blur-xl"></div>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search staff by name, position, or department..."
-              className="w-full p-4 bg-white/5 dark:bg-gray-800/30 backdrop-blur-lg rounded-xl border border-white/10 dark:border-gray-700/30 text-gray-800 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-300"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Content Area */}
-      <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-2xl"></div>
-        <div className="relative bg-white/5 dark:bg-gray-800/30 backdrop-blur-lg rounded-2xl p-6 border border-white/10 dark:border-gray-700/30 shadow-lg">
-          {loading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="relative w-16 h-16">
-                <div className="absolute inset-0 rounded-full border-t-2 border-b-2 border-blue-500 animate-spin"></div>
-                <div className="absolute inset-2 rounded-full border-r-2 border-l-2 border-purple-500 animate-spin animation-delay-150"></div>
-                <div className="absolute inset-4 rounded-full border-t-2 border-b-2 border-pink-500 animate-spin animation-delay-300"></div>
               </div>
-            </div>
-          ) : (
-            renderTabContent()
-          )}
+            )}
+          </div>
+
+          <Section s={s} icon={activeTab === 'staff' ? 'fa-users' : 'fa-calendar-alt'} title={activeTab === 'staff' ? 'Staff directory' : 'Scheduling'}>
+            {loading ? <p className={s.muted}>Loading…</p> : renderTabContent()}
+          </Section>
         </div>
       </div>
 
-      {
-        isModalOpen && (
-          <StaffModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onSave={handleSaveStaff}
-            staff={currentStaff}
-          />
-        )
-      }
-    </DashboardLayout >
+      {isModalOpen && (
+        <StaffModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSaveStaff} staff={currentStaff} />
+      )}
+    </DashboardLayout>
   );
 };
 

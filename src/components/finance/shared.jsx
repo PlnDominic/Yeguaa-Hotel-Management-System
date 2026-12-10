@@ -105,3 +105,40 @@ export const names = async () => {
   const { data } = await supabase.from('user_profiles').select('user_id, full_name');
   return Object.fromEntries((data || []).map((p) => [p.user_id, p.full_name]));
 };
+
+// Full class names (not built from strings) so Tailwind keeps them. Same look as the main dashboard's stat cards.
+const COLORS = {
+  blue: { card: 'from-blue-500/80 to-blue-700/80 border-blue-500/30 hover:shadow-blue-500/40', glow: 'from-blue-600 to-blue-600', icon: 'bg-blue-500/30 text-blue-400', label: 'text-blue-100', sub: 'text-blue-200' },
+  purple: { card: 'from-purple-500/80 to-purple-700/80 border-purple-500/30 hover:shadow-purple-500/40', glow: 'from-purple-600 to-purple-600', icon: 'bg-purple-500/30 text-purple-400', label: 'text-purple-100', sub: 'text-purple-200' },
+  amber: { card: 'from-amber-500/80 to-amber-700/80 border-amber-500/30 hover:shadow-amber-500/40', glow: 'from-amber-600 to-amber-600', icon: 'bg-amber-500/30 text-amber-400', label: 'text-amber-100', sub: 'text-amber-200' },
+  cyan: { card: 'from-cyan-500/80 to-cyan-700/80 border-cyan-500/30 hover:shadow-cyan-500/40', glow: 'from-cyan-600 to-cyan-600', icon: 'bg-cyan-500/30 text-cyan-400', label: 'text-cyan-100', sub: 'text-cyan-200' },
+  green: { card: 'from-green-500/80 to-green-700/80 border-green-500/30 hover:shadow-green-500/40', glow: 'from-green-600 to-green-600', icon: 'bg-green-500/30 text-green-400', label: 'text-green-100', sub: 'text-green-200' },
+  red: { card: 'from-red-500/80 to-red-700/80 border-red-500/30 hover:shadow-red-500/40', glow: 'from-red-600 to-red-600', icon: 'bg-red-500/30 text-red-400', label: 'text-red-100', sub: 'text-red-200' },
+};
+
+export const StatCard = ({ color, icon, label, value, sub }) => {
+  const c = COLORS[color];
+  return (
+    <div className={`am-statcolor bg-gradient-to-br ${c.card} backdrop-blur-lg rounded-xl p-6 shadow-custom border relative overflow-hidden group hover:shadow-lg transition-all duration-300`}>
+      <div className={`absolute -inset-0.5 bg-gradient-to-r ${c.glow} rounded-xl opacity-0 group-hover:opacity-50 blur-xl transition-all duration-500`}></div>
+      <div className="relative z-10 flex flex-col items-center justify-center text-center">
+        <div className={`${c.icon} p-3 rounded-full h-12 w-12 flex items-center justify-center mb-2`}>
+          <i className={`fas ${icon} text-xl`}></i>
+        </div>
+        <h3 className={`text-sm font-medium ${c.label}`}>{label}</h3>
+        <p className="text-3xl font-bold text-white mt-1">{value}</p>
+        {sub && <span className={`text-xs ${c.sub} mt-1`}>{sub}</span>}
+      </div>
+    </div>
+  );
+};
+
+export const Section = ({ s, icon, title, children }) => (
+  <div className={`${s.dark ? 'bg-slate-800/80 border-slate-700' : 'bg-white/80 border-gray-200'} backdrop-blur-md rounded-xl p-6 shadow-lg border`}>
+    <h3 className={`text-xl font-semibold ${s.dark ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
+      <i className={`fas ${icon} mr-2 ${s.dark ? 'text-blue-400' : 'text-blue-500'}`}></i>
+      {title}
+    </h3>
+    {children}
+  </div>
+);
