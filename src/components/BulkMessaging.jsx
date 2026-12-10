@@ -51,7 +51,6 @@ const BulkMessaging = ({ profiles, reservations, flash }) => {
   const preview = message.replace(/\{name\}/gi, firstName(sample?.name));
 
   const loadCampaigns = useCallback(async () => {
-    setLoading(true);
     const result = await getSmsCampaigns();
     setCampaigns(result.data);
     setCampaignError(result.success === false ? result.error : null);

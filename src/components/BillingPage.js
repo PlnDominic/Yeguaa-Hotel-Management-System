@@ -23,7 +23,6 @@ const BillingPage = () => {
   // Function to fetch invoices from the database
   const fetchInvoices = async () => {
     try {
-      setLoading(true);
       setError(null);
 
       // First fetch invoices

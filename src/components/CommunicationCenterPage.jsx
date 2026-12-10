@@ -58,7 +58,6 @@ const CommunicationCenterPage = () => {
   }, []);
 
   const loadLog = useCallback(async () => {
-    setLoadingLog(true);
     const result = await getSmsLog(50);
     setLog(result.data || []);
     setLogError(result.success ? null : result.error);

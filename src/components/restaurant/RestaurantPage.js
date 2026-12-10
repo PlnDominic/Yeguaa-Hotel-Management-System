@@ -639,7 +639,6 @@ const BarInventoryView = ({ activeBar }) => {
 
   useEffect(() => {
     const loadStock = async () => {
-      setLoading(true);
       const data = await fetchDepartmentStock(activeBar);
       setStockItems(data);
       setLoading(false);

@@ -20,7 +20,6 @@ const SalesHistory = () => {
     }, [dateFilter]);
 
     const fetchSales = async () => {
-        setLoading(true);
         try {
             let query = supabase
                 .from('supermarket_sales')

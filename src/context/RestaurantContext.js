@@ -106,7 +106,6 @@ export const RestaurantProvider = ({ children }) => {
 
   // Fetch menu items
   const fetchMenuItems = async () => {
-    setLoading(true);
     try {
       const { data, error } = await supabase
         .from('restaurant_menu_items')

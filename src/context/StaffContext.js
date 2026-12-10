@@ -55,7 +55,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);
@@ -167,7 +166,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);
@@ -368,7 +366,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);
@@ -456,7 +453,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);
@@ -535,7 +531,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);
@@ -639,7 +634,6 @@ export const StaffProvider = ({ children }) => {
     }
     
     const newTimeout = setTimeout(() => {
-      setLoading(true);
     }, 300);
     
     setLoadingTimeout(newTimeout);

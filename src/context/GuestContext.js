@@ -23,7 +23,6 @@ export const GuestProvider = ({ children }) => {
         if (userLoading) return;
 
         const loadGuests = async () => {
-            setLoading(true);
             try {
                 const { data, error } = await getGuests();
                 if (error) throw error;
@@ -303,7 +302,6 @@ export const GuestProvider = ({ children }) => {
 
     // Function to refresh guest data from the database
     const refreshGuests = async () => {
-        setLoading(true);
         try {
             const { data, error } = await getGuests();
             if (error) throw error;

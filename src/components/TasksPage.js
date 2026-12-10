@@ -26,7 +26,6 @@ const TasksPage = () => {
 
     // Function to fetch tasks from Supabase
     const fetchTasks = async () => {
-        setIsLoading(true);
         setError(null);
 
         try {

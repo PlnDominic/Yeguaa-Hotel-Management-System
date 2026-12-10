@@ -556,7 +556,6 @@ const Reports = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      setIsLoading(true);
 
       try {
         let days = 7;

@@ -16,6 +16,8 @@ import { InventoryProvider } from '../context/InventoryContext';
 import { RestaurantProvider } from '../context/RestaurantContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { isSupabaseConfigured } from '../supabaseClient';
+import { preloadAllPages } from '../lib/preloadPages';
+import NavigationMarker from './NavigationMarker';
 
 // Same provider nesting as the original App.js.
 function ConfigError() {
@@ -38,6 +40,7 @@ function ConfiguredProviders({ children }) {
 
   useEffect(() => {
     if (!sessionStorage.getItem('hasSeenSplash')) setShowSplash(true);
+    preloadAllPages();
   }, []);
 
   const handleSplashComplete = () => {
@@ -59,6 +62,7 @@ function ConfiguredProviders({ children }) {
                       <StaffProvider>
                         <InventoryProvider>
                           <RestaurantProvider>
+                            <NavigationMarker />
                             {children}
                             <SyncStatus />
                             <Toaster position="top-right" toastOptions={{

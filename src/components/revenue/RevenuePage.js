@@ -53,7 +53,6 @@ const RevenuePage = () => {
     }, [loading, transactions, theme]);
 
     const fetchRevenueData = async () => {
-        setLoading(true);
         try {
             let startDate = new Date();
             let endDate = new Date();

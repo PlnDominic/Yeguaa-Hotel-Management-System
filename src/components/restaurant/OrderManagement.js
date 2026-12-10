@@ -34,7 +34,6 @@ const OrderManagement = ({ activeBar }) => {
 
   // Fetch orders from the database
   const fetchOrders = async () => {
-    setLoading(true);
     try {
       let query = supabase
         .from('restaurant_orders')
