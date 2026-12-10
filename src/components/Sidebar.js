@@ -20,6 +20,7 @@ import {
   faFileInvoiceDollar,
   faBox,
   faChartBar,
+  faChartLine,
   faUserShield,
   faWrench,
   faSun,
@@ -94,13 +95,14 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     { name: 'Bar', path: '/restaurant', icon: faUtensils },
     { name: 'Supermarket', path: '/supermarket', icon: faShoppingCart },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
-    { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
-    { name: 'Owner', path: '/owner', icon: faGaugeHigh, show: isAdmin || isManager || currentUser?.role === 'administrator' },
     { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
     { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },
     { name: 'Reconciliation', path: '/reconciliation', icon: faBuildingColumns, show: isFinance },
     { name: 'Procurement', path: '/procurement', icon: faTruck, show: isFinance || currentUser?.department === 'Food & Beverage' },
     { name: 'Recipes', path: '/recipes', icon: faBookOpen, show: isFinance || currentUser?.department === 'Food & Beverage' },
+    { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
+    { name: 'Owner', path: '/owner', icon: faGaugeHigh, show: isAdmin || isManager || currentUser?.role === 'administrator' },
+    { name: 'Revenue', path: '/revenue', icon: faChartLine, show: isFinance },
     { name: 'Reports', path: '/reports', icon: faChartBar, show: isAdmin || isManager },
     { name: 'Settings', path: '/settings', icon: faCog },
     { name: 'Access Control', path: '/admin/access-control', icon: faUserShield, show: isAdmin },
@@ -115,12 +117,12 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
 
   // Apple Music style: small section headings above groups of links
   const SECTION_OF = {
-    Dashboard: 'Hotel', Owner: 'Hotel',
+    Dashboard: 'Hotel',
     Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
     Staff: 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
-    Billing: 'Money', Revenue: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
+    Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
     Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Supermarket: 'Operations', Pool: 'Operations',
-    'Control Centre': 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
+    'Control Centre': 'Admin', Owner: 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
   };
 
 
