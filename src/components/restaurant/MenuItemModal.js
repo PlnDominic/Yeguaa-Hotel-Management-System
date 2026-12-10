@@ -14,8 +14,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
     description: '',
     price: '',
     preparation_time: '',
-    is_available: true,
-    bar_location: 'VIP pub'
+    is_available: true
   });
 
   const [errors, setErrors] = useState({});
@@ -29,8 +28,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
         description: menuItem.description || '',
         price: menuItem.price ? menuItem.price.toString() : '',
         preparation_time: menuItem.preparation_time ? menuItem.preparation_time.toString() : '',
-        is_available: menuItem.is_available !== false,
-        bar_location: menuItem.bar_location || 'VIP pub'
+        is_available: menuItem.is_available !== false
       });
     } else {
       // Reset form when adding new item
@@ -39,8 +37,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
         description: '',
         price: '',
         preparation_time: '',
-        is_available: true,
-        bar_location: 'VIP pub'
+        is_available: true
       });
     }
     setErrors({});
