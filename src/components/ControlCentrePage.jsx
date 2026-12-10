@@ -109,6 +109,20 @@ const ControlCentrePage = () => {
     setBusy(false);
   };
 
+  const [testTo, setTestTo] = useState('');
+  const sendTestEmail = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMessage(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const res = await fetch('/api/test-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionData?.session?.access_token || ''}` }, body: JSON.stringify({ to: testTo }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.success) throw new Error(body.error || `Request failed (${res.status})`);
+      setMessage({ ok: true, text: body.message });
+    } catch (err) { fail(err); }
+    setBusy(false);
+  };
+
   const addRecipient = async (e) => {
     e.preventDefault();
     const { error } = await supabase.from('alert_recipients').insert({ ...recipientForm, destination: recipientForm.destination.trim() });
@@ -296,6 +310,16 @@ const ControlCentrePage = () => {
               <p className={`text-sm ${muted}`}>New flags at or above each person's chosen level are sent once by SMS or email. The system also checks and sends every morning. SMS needs the Arkesel key and email needs the mail login set on the server.</p>
               <button className={primary} disabled={busy} onClick={sendAlertsNow}>{busy ? 'Sending…' : 'Check and send alerts now'}</button>
             </div>
+            {isAdmin && (
+              <form onSubmit={sendTestEmail} className={`rounded-xl border p-4 space-y-2 ${card}`}>
+                <h3 className="font-semibold">Test the email login</h3>
+                <p className={`text-sm ${muted}`}>Sends one test message from the server's mail account, to prove email works.</p>
+                <div className="flex flex-wrap gap-2">
+                  <input className={`${input} max-w-sm`} type="email" placeholder="Send the test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} required />
+                  <button className={primary} disabled={busy}>{busy ? 'Sending…' : 'Send test email'}</button>
+                </div>
+              </form>
+            )}
             <div className={`rounded-xl border overflow-x-auto ${card}`}>
               <table className="w-full text-sm">
                 <thead className={muted}><tr className="text-left"><th className="p-2">Name</th><th className="p-2">Channel</th><th className="p-2">Sent to</th><th className="p-2">Level</th><th className="p-2">Status</th><th className="p-2" /></tr></thead>
