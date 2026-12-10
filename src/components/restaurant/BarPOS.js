@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FaSearch, FaTrash, FaPlus, FaMinus, FaMoneyBillWave, FaMobileAlt, FaCreditCard, FaHotel } from 'react-icons/fa';
+import { FaSearch, FaTrash, FaPlus, FaMinus, FaMoneyBillWave, FaCreditCard, FaHotel, FaShoppingCart, FaReceipt, FaGlassMartiniAlt } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
@@ -9,7 +9,6 @@ import ReceiptModal from '../supermarket/ReceiptModal';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
-  ['mobile_money', 'Mobile money', FaMobileAlt],
   ['card', 'Card', FaCreditCard],
   ['room', 'Room charge', FaHotel],
 ];
@@ -137,80 +136,108 @@ const BarPOS = ({ activeBar }) => {
     }
   };
 
-  const panel = `rounded-xl shadow-sm p-4 ${dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'}`;
-  const field = `rounded-lg border px-3 py-2 text-sm ${dark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`;
+  const card = `rounded-xl shadow-sm ${dark ? 'bg-gray-800' : 'bg-white'}`;
+  const field = `rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${dark ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-50 border-gray-300 text-gray-900 placeholder-gray-500'}`;
+  const line = dark ? 'border-gray-700' : 'border-gray-200';
+  const text = dark ? 'text-white' : 'text-gray-900';
+  const muted = dark ? 'text-gray-400' : 'text-gray-500';
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-      <div className="lg:col-span-2 flex flex-col gap-4">
-        <div className={`${panel} flex flex-col sm:flex-row gap-3`}>
+    <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 mt-4 lg:h-[calc(100vh-260px)] lg:min-h-[480px]">
+      {/* Left: drinks */}
+      <div className="flex-1 flex flex-col gap-3 sm:gap-4 min-h-0">
+        <div className={`${card} p-3 sm:p-4 flex flex-col sm:flex-row gap-3`}>
           <div className="flex-1 relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <FaSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search drinks…" className={`${field} w-full pl-10`} />
           </div>
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={field}>
-            <option value="">All categories</option>
+            <option value="">All Categories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
 
-        {items.length === 0 && <p className={`${panel} text-sm`}>No items for {activeBar}. Add them under Menu Management.</p>}
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-          {items.map((m) => {
-            const left = maxFor(m);
-            const out = left < 1;
-            return (
-              <button key={m.id} type="button" disabled={out} onClick={() => add(m)}
-                className={`${panel} text-left transition hover:ring-2 hover:ring-blue-500 disabled:opacity-40 disabled:hover:ring-0`}>
-                <div className="font-medium leading-tight">{m.name}</div>
-                <div className="mt-2 text-lg font-bold text-blue-500">₵{Number(m.price).toFixed(2)}</div>
-                <div className={`text-xs mt-1 ${out ? 'text-red-500' : 'text-gray-400'}`}>
-                  {out ? 'Out of stock' : left === Infinity ? ' ' : `${left} left`}
-                </div>
-              </button>
-            );
-          })}
+        <div className="flex-1 overflow-y-auto">
+          {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No items for {activeBar}. Add them under Menu Management.</p>}
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+            {items.map((m) => {
+              const left = maxFor(m);
+              const out = left < 1;
+              return (
+                <button key={m.id} type="button" disabled={out} onClick={() => add(m)}
+                  className={`text-left p-3 sm:p-4 rounded-xl shadow-sm border transition-colors disabled:opacity-40 ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-500'}`}>
+                  <div className="flex justify-between items-start mb-2">
+                    <div className={`p-2 rounded-lg ${dark ? 'bg-blue-900/30 text-blue-400' : 'bg-blue-100 text-blue-600'}`}><FaGlassMartiniAlt className="text-sm sm:text-base" /></div>
+                    {left !== Infinity && (
+                      <span className={`text-xs font-medium px-2 py-1 rounded-full ${out ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{out ? 'Out' : left}</span>
+                    )}
+                  </div>
+                  <h3 className={`font-medium text-sm sm:text-base line-clamp-2 ${text}`}>{m.name}</h3>
+                  <p className="mt-1 font-bold text-blue-600 dark:text-blue-400">₵{Number(m.price).toFixed(2)}</p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <div className={`${panel} flex flex-col gap-3 lg:sticky lg:top-4 self-start`}>
-        <h3 className="text-lg font-semibold">Current sale · {activeBar}</h3>
-        {cart.length === 0 && <p className="text-sm text-gray-400">Tap an item to add it.</p>}
-        <div className="space-y-2 max-h-[40vh] overflow-y-auto">
-          {cart.map((l) => (
-            <div key={l.item.id} className="flex items-center gap-2 text-sm">
-              <span className="flex-1">{l.item.name}</span>
-              <button type="button" aria-label="Fewer" onClick={() => change(l.item.id, -1)} className="p-1.5 rounded bg-gray-500/20"><FaMinus /></button>
-              <span className="w-6 text-center tabular-nums">{l.quantity}</span>
-              <button type="button" aria-label="More" onClick={() => change(l.item.id, 1)} className="p-1.5 rounded bg-gray-500/20"><FaPlus /></button>
-              <span className="w-20 text-right tabular-nums">₵{(Number(l.item.price) * l.quantity).toFixed(2)}</span>
-              <button type="button" aria-label="Remove" onClick={() => change(l.item.id, -l.quantity)} className="p-1.5 text-red-500"><FaTrash /></button>
+      {/* Right: current order */}
+      <div className={`${card} w-full lg:w-96 flex flex-col min-h-[420px] lg:min-h-0 lg:h-full`}>
+        <div className={`p-4 border-b ${line}`}>
+          <h2 className={`text-xl font-bold flex items-center ${text}`}><FaShoppingCart className="mr-2" /> Current Order</h2>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+          {cart.length === 0 ? (
+            <div className={`flex flex-col items-center justify-center h-full py-12 ${dark ? 'text-gray-500' : 'text-gray-400'}`}>
+              <FaShoppingCart size={48} className="mb-4 opacity-50" />
+              <p>Cart is empty</p>
+            </div>
+          ) : cart.map((l) => (
+            <div key={l.item.id} className={`flex justify-between items-center p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+              <div className="flex-1 min-w-0">
+                <h4 className={`font-medium text-sm sm:text-base truncate ${text}`}>{l.item.name}</h4>
+                <span className={`text-xs sm:text-sm ${muted}`}>₵{Number(l.item.price).toFixed(2)} × {l.quantity} = ₵{(Number(l.item.price) * l.quantity).toFixed(2)}</span>
+              </div>
+              <div className="flex items-center gap-1 sm:gap-2 ml-2">
+                <button type="button" aria-label="Fewer" onClick={() => change(l.item.id, -1)} className={`p-1.5 sm:p-2 rounded ${dark ? 'hover:bg-gray-600' : 'hover:bg-gray-200'}`}><FaMinus size={10} /></button>
+                <span className={`w-6 text-center font-medium text-sm ${text}`}>{l.quantity}</span>
+                <button type="button" aria-label="More" onClick={() => change(l.item.id, 1)} className={`p-1.5 sm:p-2 rounded ${dark ? 'hover:bg-gray-600' : 'hover:bg-gray-200'}`}><FaPlus size={10} /></button>
+                <button type="button" aria-label="Remove" onClick={() => change(l.item.id, -l.quantity)} className="text-red-500 hover:text-red-600 p-1.5 sm:p-2"><FaTrash size={12} /></button>
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          {METHODS.map(([id, label, Icon]) => (
-            <button key={id} type="button" onClick={() => setMethod(id)}
-              className={`flex items-center justify-center gap-2 rounded-lg border px-2 py-2 text-sm ${method === id ? 'bg-blue-600 border-blue-600 text-white' : dark ? 'border-gray-600' : 'border-gray-300'}`}>
-              <Icon /> {label}
-            </button>
-          ))}
-        </div>
-        {method === 'room' && (
-          <select value={guestId} onChange={(e) => setGuestId(e.target.value)} className={field}>
-            <option value="">Choose a checked-in guest…</option>
-            {guests.map((g) => <option key={g.id} value={g.id}>{g.name} · Room {g.room}</option>)}
-          </select>
-        )}
+        <div className={`p-3 sm:p-4 border-t ${line}`}>
+          <div className="flex justify-between items-center mb-3 sm:mb-4">
+            <span className={`text-base sm:text-lg ${dark ? 'text-gray-300' : 'text-gray-600'}`}>Total</span>
+            <span className={`text-xl sm:text-2xl font-bold ${text}`}>₵{total.toFixed(2)}</span>
+          </div>
 
-        <div className="flex justify-between text-xl font-bold border-t pt-3 border-gray-500/30">
-          <span>Total</span><span className="tabular-nums">₵{total.toFixed(2)}</span>
+          <div className="grid grid-cols-3 gap-2 mb-3 sm:mb-4">
+            {METHODS.map(([id, label, Icon]) => (
+              <button key={id} type="button" onClick={() => setMethod(id)}
+                className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-lg border transition-colors ${method === id
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : dark ? 'border-gray-600 text-gray-400 hover:bg-gray-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                <Icon className="mb-1 text-sm sm:text-base" />
+                <span className="text-xs">{label}</span>
+              </button>
+            ))}
+          </div>
+          {method === 'room' && (
+            <select value={guestId} onChange={(e) => setGuestId(e.target.value)} className={`${field} w-full mb-3`}>
+              <option value="">Choose a checked-in guest…</option>
+              {guests.map((g) => <option key={g.id} value={g.id}>{g.name} · Room {g.room}</option>)}
+            </select>
+          )}
+
+          <button type="button" onClick={charge} disabled={!cart.length || busy}
+            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
+            <FaReceipt className="mr-2" /> {busy ? 'Processing...' : 'Complete Sale'}
+          </button>
         </div>
-        <button type="button" onClick={charge} disabled={!cart.length || busy}
-          className="rounded-lg bg-green-600 py-3 font-semibold text-white hover:bg-green-700 disabled:opacity-50">
-          {busy ? 'Processing…' : method === 'room' ? 'Charge to room' : 'Take payment'}
-        </button>
       </div>
 
       <ReceiptModal isOpen={!!receipt} onClose={() => setReceipt(null)} saleData={receipt} />
