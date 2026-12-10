@@ -51,12 +51,12 @@ const handleSetPassword = async (authHeader, payload = {}, authenticateFn = auth
     if (problems.length) return fail(400, `Password too weak. ${problems.join(' ')}`);
   }
 
-  const { error } = await auth.supabase.auth.admin.updateUserById(userId, { password });
+  // Auth writes this administrator-only marker in the password reset transaction.
+  const { error } = await auth.supabase.auth.admin.updateUserById(userId, {
+    password,
+    app_metadata: { hms_temporary_password_reset: crypto.randomUUID() },
+  });
   if (error) return fail(500, error.message || 'Could not update the password');
-
-  // The staff member must replace an admin-set password at next sign-in
-  const { error: flagError } = await auth.supabase.from('user_profiles').update({ password_change_required: true }).eq('user_id', userId);
-  if (flagError) console.error('Could not flag password_change_required:', flagError.message);
 
   return { status: 200, body: { success: true, ...(generated ? { temporaryPassword: password } : {}) } };
 };

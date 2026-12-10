@@ -140,15 +140,8 @@ const ProtectedRoute = ({ children }) => {
   }, [currentUser, isCheckingAccess, hasAccess, cacheKey]);
 
   // While checking authentication status: render nothing (no loading screen); a known decision renders at once
-  // Signed-in users see the page straight away; the access check finishes behind it and redirects if needed
-  if (isLoading && !currentUser) {
+  if ((isLoading || isCheckingAccess) && !currentUser) {
     return null;
-  }
-  if (isCheckingAccess && !currentUser) {
-    return null;
-  }
-  if (isCheckingAccess && currentUser) {
-    return <>{children}</>;
   }
 
   // If not authenticated, redirect to landing page
@@ -160,6 +153,10 @@ const ProtectedRoute = ({ children }) => {
   // Temporary password: nothing else is reachable until it has been replaced
   if (currentUser.passwordChangeRequired && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
+  }
+
+  if (isCheckingAccess) {
+    return <>{children}</>;
   }
 
   // Check department-based access
@@ -227,4 +224,4 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-export default ProtectedRoute; 
+export default ProtectedRoute;

@@ -1,16 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
-import {
-  calculateFolio,
-  getLatestCheckInRecord,
-  loadRoomCharges,
-  markRoomChargesSettled,
-  saveCheckoutSettlement,
-  setHousekeepingStatus
-} from '../services/operationsService';
+import { calculateFolio } from '../services/operationsService';
+import { sendSmsNotification } from '../services/smsService';
 
-const PAYMENT_METHODS = ['Cash', 'Mobile Money', 'Card', 'Bank Transfer'];
+const PAYMENT_METHODS = { Cash: 'cash', 'Mobile Money': 'mobile_money', Card: 'card', 'Bank Transfer': 'bank' };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -48,58 +42,39 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
   const { theme } = useTheme();
   const dark = theme === 'dark';
   const [loading, setLoading] = useState(true);
-  const [room, setRoom] = useState(null);
-  const [guest, setGuest] = useState(null);
-  const [depositPaid, setDepositPaid] = useState(0);
+  const [quote, setQuote] = useState(null);
   const [lateFee, setLateFee] = useState('');
   const [extras, setExtras] = useState([]);
   const [extraForm, setExtraForm] = useState({ description: '', amount: '' });
-  const [payment, setPayment] = useState({ amount: '', method: PAYMENT_METHODS[0] });
+  const [payment, setPayment] = useState({ amount: '', method: 'Cash', reference: '' });
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [roomCharges, setRoomCharges] = useState([]);
-  const [excluded, setExcluded] = useState(() => new Set());
-  const [checkOut] = useState(() => new Date().toISOString());
+  const [needsApproval, setNeedsApproval] = useState(null);
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      const [{ data: roomRow }, { data: guestRows }, { data: record }] = await Promise.all([
-        supabase.from('rooms').select('*').eq('id', roomId).maybeSingle(),
-        supabase.from('guests').select('*').eq('room', String(roomId)).eq('status', 'Checked In').order('created_at', { ascending: false }).limit(1),
-        getLatestCheckInRecord(roomId)
-      ]);
+    setLoading(true);
+    setQuote(null);
+    setError(null);
+    supabase.rpc('checkout_folio', { p_room: roomId }).then(({ data, error: quoteError }) => {
       if (!active) return;
-      const inHouse = guestRows?.[0] || null;
-      setRoom(roomRow);
-      setGuest(inHouse);
-      setDepositPaid(Number(record?.deposit_amount) || 0);
-      // Unpaid room service and completed services posted to this room during the stay
-      const charges = await loadRoomCharges(roomRow, inHouse?.check_in || inHouse?.created_at).catch(() => []);
-      if (!active) return;
-      setRoomCharges(charges);
+      setQuote(data);
+      setError(quoteError?.message || null);
       setLoading(false);
-    })();
+    });
     return () => { active = false; };
   }, [roomId]);
 
-  const checkIn = guest?.check_in || guest?.created_at || checkOut;
-  const includedCharges = useMemo(() => roomCharges.filter((c) => !excluded.has(c.key)), [roomCharges, excluded]);
-  const allLines = useMemo(() => [...includedCharges, ...extras], [includedCharges, extras]);
-  const folio = useMemo(() => calculateFolio({
-    checkIn,
-    checkOut,
-    roomRate: room?.price,
-    lateCheckoutFee: lateFee,
-    extras: allLines,
-    depositPaid,
-    paymentReceived: payment.amount
-  }), [checkIn, checkOut, room, lateFee, allLines, depositPaid, payment.amount]);
-
-  const toggleCharge = (key) => setExcluded((current) => {
-    const next = new Set(current);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
+  const room = { price: quote?.room_rate, room_number: quote?.room_number };
+  const guest = { name: quote?.guest_name };
+  const checkIn = quote?.check_in_date;
+  const checkOut = quote?.check_out_date;
+  const depositPaid = Number(quote?.deposit_paid) || 0;
+  const roomCharges = quote?.extras || [];
+  const allLines = [...roomCharges, ...extras];
+  const folio = calculateFolio({
+    checkIn, checkOut, roomRate: quote?.room_rate, lateCheckoutFee: lateFee,
+    extras: allLines, depositPaid, paymentReceived: payment.amount
   });
 
   const receiptLines = () => [
@@ -116,70 +91,58 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
     setExtraForm({ description: '', amount: '' });
   };
 
-  const [needsApproval, setNeedsApproval] = useState(null);
   const requestApproval = async () => {
-    const reason = window.prompt('Why is the guest leaving with a balance? (e.g. company will pay by invoice)');
-    if (!reason || reason.trim().length < 5) return;
+    const paymentApproval = needsApproval === 'checkout_payment';
+    const amount = paymentApproval ? Number(payment.amount) : folio.balance;
+    const note = window.prompt(paymentApproval
+      ? 'Provide the payment confirmation details for the manager.'
+      : 'Why is the guest leaving with an outstanding balance?');
+    if (!note || note.trim().length < 5) return;
+    const subject = paymentApproval
+      ? 'checkout_payment:' + PAYMENT_METHODS[payment.method] + ':' + payment.reference.trim()
+      : 'checkout_stays';
+    const label = paymentApproval ? payment.method + ' checkout payment' : 'Outstanding checkout balance';
     const { error: requestError } = await supabase.from('approval_requests').insert({
-      kind: 'checkout_with_balance', subject_table: 'rooms', subject_id: String(roomId), amount: folio.balance, reason: reason.trim()
+      kind: needsApproval, subject_table: subject, subject_id: quote.stay_id,
+      amount, reason: label + ' for room ' + room.room_number + ' (' + guest.name + '). ' + note.trim()
     });
     if (requestError) { setError(requestError.message); return; }
-    setNeedsApproval('waiting');
-    setError('Request sent. Another manager must approve it in the Control Centre, then settle again.');
+    setNeedsApproval(null);
+    setError('Request sent. Once a manager approves it in the Control Centre, select Settle & check out again.');
   };
 
   const confirm = async () => {
     setError(null);
-    if (folio.balance > 0.009) {
-      // An unpaid balance can only be carried with a manager's approval for this room.
-      const { data: approvals } = await supabase.from('approval_requests').select('id, status')
-        .eq('kind', 'checkout_with_balance').eq('subject_id', String(roomId)).in('status', ['pending', 'approved']);
-      if (!(approvals || []).some((a) => a.status === 'approved')) {
-        setNeedsApproval(!(approvals || []).some((a) => a.status === 'pending') ? 'ask' : 'waiting');
-        setError(`Outstanding balance of ${money(folio.balance)} must be paid before check-out, or a manager must approve check-out with a balance.`);
-        return;
-      }
-    }
+    setNeedsApproval(null);
     setSaving(true);
-    const { error: saveError } = await saveCheckoutSettlement({
-      room_id: roomId,
-      guest_name: guest?.name || room?.guest || 'Guest',
-      check_in_date: checkIn,
-      check_out_date: checkOut,
-      nights: folio.nights,
-      room_rate: Number(room?.price) || 0,
-      room_total: folio.roomTotal,
-      late_checkout_fee: Number(lateFee) || 0,
-      extras: allLines.map(({ description, amount, source, sourceId }) => ({ description, amount, source: source || 'manual', source_id: sourceId || null })),
-      extras_total: folio.extrasTotal,
-      deposit_paid: depositPaid,
-      payment_received: Number(payment.amount) || 0,
-      payment_method: Number(payment.amount) > 0 ? payment.method : null,
-      total_due: folio.totalDue,
-      balance: folio.balance
+    const { data, error: saveError } = await supabase.rpc('settle_checkout', {
+      p_room: roomId, p_stay: quote.stay_id, p_late_fee: Number(lateFee) || 0, p_extras: extras,
+      p_payment: Number(payment.amount) || 0, p_method: payment.method, p_reference: payment.reference.trim()
     });
+    setSaving(false);
     if (saveError) {
-      setSaving(false);
-      setError(`Could not record the settlement: ${saveError.message}`);
+      if (['checkout_payment', 'checkout_with_balance'].includes(saveError.details)) setNeedsApproval(saveError.details);
+      setError(saveError.message);
       return;
     }
-    await markRoomChargesSettled(includedCharges);
-    if (room) await setHousekeepingStatus(room, 'Dirty', 'Guest checked out');
-    setSaving(false);
-    onSettled({ ...folio, guestName: guest?.name });
+    if (data.reservation_id) sendSmsNotification('checked_out', data.reservation_id);
+    else if (data.guest_id) sendSmsNotification('checked_out', data.guest_id, { source: 'guest' });
+    onSettled(data);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="settle-title">
       <div className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-xl ${dark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}>
         <h2 id="settle-title" className="text-lg font-bold">Check-out settlement</h2>
-        {loading ? <p className="py-6 text-sm opacity-70">Loading folio…</p> : (
+        {loading ? <p className="py-6 text-sm opacity-70">Loading folio…</p> : !quote ? (
+          <><p className="my-4 text-sm" role="alert">{error || 'No active stay was found.'}</p><button type="button" onClick={onCancel}>Close</button></>
+        ) : (
           <>
             <p className="mb-4 text-sm opacity-70">{guest?.name || 'Guest'} · Room {room?.room_number ?? roomId}</p>
             {error && (
               <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
                 {error}
-                {needsApproval === 'ask' && <button type="button" onClick={requestApproval} className="ml-2 rounded border border-red-300 px-2 py-0.5 font-semibold">Ask a manager</button>}
+                {needsApproval && <button type="button" onClick={requestApproval} className="ml-2 rounded border border-red-300 px-2 py-0.5 font-semibold">Ask a manager</button>}
               </div>
             )}
 
@@ -187,9 +150,8 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
               <div className="flex justify-between"><dt>Room ({folio.nights} night{folio.nights === 1 ? '' : 's'} × {money(room?.price)})</dt><dd>{money(folio.roomTotal)}</dd></div>
               <div className="flex justify-between"><dt>Late check-out fee</dt><dd>{money(lateFee)}</dd></div>
               {roomCharges.map((c) => (
-                <div key={c.key} className={`flex justify-between ${excluded.has(c.key) ? 'opacity-50 line-through' : ''}`}>
-                  <dt><label className="flex items-center gap-2"><input type="checkbox" checked={!excluded.has(c.key)} onChange={() => toggleCharge(c.key)} aria-label={`Include ${c.description}`} />{c.description} <span className="text-xs opacity-60">({c.source === 'restaurant' ? 'room service' : 'service'})</span></label></dt>
-                  <dd>{money(c.amount)}</dd>
+                <div key={c.source + ':' + c.source_id} className="flex justify-between">
+                  <dt>{c.description}</dt><dd>{money(c.amount)}</dd>
                 </div>
               ))}
               {extras.map((item, index) => <div key={`${item.description}-${index}`} className="flex justify-between"><dt>{item.description}</dt><dd>{money(item.amount)}</dd></div>)}
@@ -208,8 +170,12 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input aria-label="Payment received" type="number" min="0" step="0.01" placeholder="Payment received now (GH₵)" value={payment.amount} onChange={(event) => setPayment({ ...payment, amount: event.target.value })} className={input} />
-                <select aria-label="Payment method" value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })} className={input}>{PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}</select>
+                <select aria-label="Payment method" value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })} className={input}>{Object.keys(PAYMENT_METHODS).map((method) => <option key={method}>{method}</option>)}</select>
               </div>
+              {payment.method !== 'Cash' && Number(payment.amount) > 0 && (
+                <input aria-label="Payment reference" maxLength={100} placeholder="Payment reference" value={payment.reference} onChange={(event) => setPayment({ ...payment, reference: event.target.value })} className={input + ' w-full'} />
+              )}
+              {!quote.can_confirm_payment && Number(payment.amount) > 0 && <p className="text-sm opacity-70">A manager must confirm this payment before checkout.</p>}
             </div>
 
             <div className="mt-5 flex justify-end gap-2">

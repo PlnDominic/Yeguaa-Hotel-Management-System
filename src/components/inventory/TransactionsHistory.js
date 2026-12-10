@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { escapePrintText } from '../../utils/printText';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaSort, FaSortUp, FaSortDown, FaSearch, FaFileExport } from 'react-icons/fa';
@@ -7,7 +8,7 @@ import TransactionModal from './TransactionModal';
 import toast from 'react-hot-toast';
 
 const TransactionsHistory = ({ itemId = null }) => {
-  const { transactions, fetchTransactions, deleteTransaction, loading } = useInventory();
+  const { transactions, fetchTransactions, loading } = useInventory();
   const { theme } = useTheme();
   const [filteredTransactions, setFilteredTransactions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -18,9 +19,6 @@ const TransactionsHistory = ({ itemId = null }) => {
   // Add state for handling edit/view modals
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
-  const [isViewMode, setIsViewMode] = useState(false);
-  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
-  const [transactionToDelete, setTransactionToDelete] = useState(null);
 
   useEffect(() => {
     fetchTransactions();
@@ -178,28 +176,7 @@ const TransactionsHistory = ({ itemId = null }) => {
   // Handle viewing transaction details
   const handleViewTransaction = (transaction) => {
     setSelectedTransaction(transaction);
-    setIsViewMode(true);
     setIsTransactionModalOpen(true);
-  };
-
-  // Handle editing a transaction
-  const handleEditTransaction = (transaction) => {
-    setSelectedTransaction(transaction);
-    setIsViewMode(false);
-    setIsTransactionModalOpen(true);
-  };
-
-  // Handle deleting a transaction
-  const handleDeleteTransaction = async (id) => {
-    try {
-      await deleteTransaction(id);
-      toast.success('Transaction deleted successfully');
-      fetchTransactions(); // Refresh the list
-      setIsConfirmDeleteOpen(false);
-      setTransactionToDelete(null);
-    } catch (error) {
-      toast.error(`Failed to delete transaction: ${error.message}`);
-    }
   };
 
   // Handle printing receipt/invoice
@@ -208,6 +185,7 @@ const TransactionsHistory = ({ itemId = null }) => {
     const printContent = `
       <html>
         <head>
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
           <title>Transaction Receipt</title>
           <style>
             body { font-family: Arial, sans-serif; margin: 20px; }
@@ -221,22 +199,22 @@ const TransactionsHistory = ({ itemId = null }) => {
           <div class="receipt">
             <div class="header">
               <h2>Transaction Receipt</h2>
-              <p>Date: ${formatDate(transaction.transaction_date)}</p>
-              <p>Reference: ${transaction.reference_number || 'N/A'}</p>
+              <p>Date: ${escapePrintText(formatDate(transaction.transaction_date))}</p>
+              <p>Reference: ${escapePrintText(transaction.reference_number || 'N/A')}</p>
             </div>
             
             <h3>Transaction Details</h3>
             <div class="receipt-item">
               <span>Item:</span>
-              <span>${transaction.inventory_items?.name || transaction.item?.name || 'Unknown Item'}</span>
+              <span>${escapePrintText(transaction.inventory_items?.name || transaction.item?.name || 'Unknown Item')}</span>
             </div>
             <div class="receipt-item">
               <span>Transaction Type:</span>
-              <span>${transaction.transaction_type.toUpperCase()}</span>
+              <span>${escapePrintText(transaction.transaction_type.toUpperCase())}</span>
             </div>
             <div class="receipt-item">
               <span>Quantity:</span>
-              <span>${transaction.quantity} ${transaction.inventory_items?.unit_of_measure || transaction.item?.unit_of_measure || ''}</span>
+              <span>${escapePrintText(transaction.quantity)} ${escapePrintText(transaction.inventory_items?.unit_of_measure || transaction.item?.unit_of_measure || '')}</span>
             </div>
             <div class="receipt-item">
               <span>Unit Price:</span>
@@ -248,12 +226,12 @@ const TransactionsHistory = ({ itemId = null }) => {
             </div>
             <div class="receipt-item">
               <span>Department:</span>
-              <span>${transaction.department || transaction.department_name || 'N/A'}</span>
+              <span>${escapePrintText(transaction.department || transaction.department_name || 'N/A')}</span>
             </div>
             
             ${transaction.notes ? `
             <h3>Notes</h3>
-            <p>${transaction.notes}</p>
+            <p>${escapePrintText(transaction.notes)}</p>
             ` : ''}
             
             <div class="footer">
@@ -266,6 +244,11 @@ const TransactionsHistory = ({ itemId = null }) => {
 
     // Open a new window and print
     const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Please allow pop-ups to print transactions');
+      return;
+    }
+    printWindow.opener = null;
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.focus();
@@ -282,8 +265,6 @@ const TransactionsHistory = ({ itemId = null }) => {
     setIsTransactionModalOpen(false);
     setSelectedTransaction(null);
     setIsViewMode(false);
-    setIsConfirmDeleteOpen(false);
-    setTransactionToDelete(null);
   };
 
   return (
@@ -514,27 +495,6 @@ const TransactionsHistory = ({ itemId = null }) => {
                         </svg>
                       </button>
                       <button
-                        onClick={() => handleEditTransaction(transaction)}
-                        className={`p-1 rounded-full ${theme === 'dark' ? 'text-yellow-400 hover:bg-gray-600' : 'text-yellow-600 hover:bg-gray-200'}`}
-                        title="Edit Transaction"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setTransactionToDelete(transaction);
-                          setIsConfirmDeleteOpen(true);
-                        }}
-                        className={`p-1 rounded-full ${theme === 'dark' ? 'text-red-400 hover:bg-gray-600' : 'text-red-600 hover:bg-gray-200'}`}
-                        title="Delete Transaction"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                      <button
                         onClick={() => handlePrintTransaction(transaction)}
                         className={`p-1 rounded-full ${theme === 'dark' ? 'text-green-400 hover:bg-gray-600' : 'text-green-600 hover:bg-gray-200'}`}
                         title="Print Receipt"
@@ -558,43 +518,16 @@ const TransactionsHistory = ({ itemId = null }) => {
       )}
 
       {/* Modals */}
-      {/* Transaction Edit/View Modal */}
+      {/* Transaction details */}
       {isTransactionModalOpen && (
         <TransactionModal
           isOpen={isTransactionModalOpen}
           onClose={closeAllModals}
           transaction={selectedTransaction}
-          readOnly={isViewMode}
+          readOnly
         />
       )}
 
-      {/* Delete Confirmation Modal */}
-      {isConfirmDeleteOpen && transactionToDelete && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
-          <div className={`relative w-full max-w-md ${theme === 'dark' ? 'bg-gray-800 text-white' : 'bg-white text-gray-800'} rounded-lg shadow-lg p-6`}>
-            <h2 className="text-xl font-bold mb-4">Confirm Delete</h2>
-            <p className="mb-6">Are you sure you want to delete this transaction? This action cannot be undone.</p>
-
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={closeAllModals}
-                className={`px-4 py-2 rounded-md ${theme === 'dark'
-                    ? 'bg-gray-700 hover:bg-gray-600 text-white'
-                    : 'bg-gray-200 hover:bg-gray-300 text-gray-800'
-                  }`}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleDeleteTransaction(transactionToDelete.id)}
-                className="px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-white"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

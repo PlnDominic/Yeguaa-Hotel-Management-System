@@ -34,8 +34,7 @@ const Navbar = ({ title, toggleSidebar }) => {
     };
 
     const handleLogout = () => {
-        logoutUser();
-        navigate('/');
+        logoutUser('/');
     };
 
     // Close the menu when clicking outside

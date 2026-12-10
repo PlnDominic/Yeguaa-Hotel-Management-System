@@ -668,9 +668,8 @@ const GuestsPage = () => {
                     roomId={guestList.find(g => g.id === settlementGuestId)?.room}
                     onCancel={() => setSettlementGuestId(null)}
                     onSettled={() => {
-                        const guestId = settlementGuestId;
                         setSettlementGuestId(null);
-                        performCheckOut(guestId);
+                        refreshGuests();
                     }}
                 />
             )}

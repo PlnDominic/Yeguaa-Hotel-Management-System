@@ -6,10 +6,10 @@ const { sendSms, sendSmsBatch, getSmsStatus, buildMessage, normalizePhone, perso
 
 const FINAL_STATUSES = ['DELIVERED', 'NOT_DELIVERED', 'REJECTD', 'PROHIBITED', 'EXPIRED', 'FAILED'];
 
-// Automatic messages sent as a side effect of front-desk actions: any signed-in staff.
+// Automatic messages require a matching persisted event from an authorized staff action.
 const LIFECYCLE_EVENTS = [
   'reservation_created', 'reservation_updated', 'reservation_cancelled',
-  'checked_in', 'checked_out', 'no_show', 'payment_received',
+  'checked_in', 'checked_out', 'no_show',
 ];
 // Staff-composed messages (free text or reminders) and retries: managers only.
 const MANAGER_EVENTS = ['arrival_reminder', 'checkout_reminder', 'payment_reminder', 'service_update', 'custom'];
@@ -38,15 +38,42 @@ const handleSend = async (authHeader, payload = {}) => {
   const auth = await authenticate(authHeader);
   if (auth.error) return auth.error;
 
-  const { event, phone, data, retryOf } = payload;
-  if (!LIFECYCLE_EVENTS.includes(event) && !MANAGER_EVENTS.includes(event)) {
+  const { event, recordId, source, retryOf } = payload ?? {};
+  const lifecycle = LIFECYCLE_EVENTS.includes(event);
+  if (!lifecycle && !MANAGER_EVENTS.includes(event)) {
     return { status: 400, body: { success: false, error: 'Unknown message type' } };
   }
-  if ((MANAGER_EVENTS.includes(event) || retryOf) && !isManager(auth)) {
+  if ((!lifecycle || retryOf) && !isManager(auth)) {
     return { status: 403, body: { success: false, error: 'Only managers can send custom messages or reminders' } };
   }
   if (await overRateLimit(auth.supabase, auth.user.id)) {
     return { status: 429, body: { success: false, error: 'Too many messages sent recently. Please wait a few minutes.' } };
+  }
+  let { phone, data } = payload;
+  if (lifecycle) {
+    const validId = typeof recordId === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(recordId);
+    const validSource = source === 'reservation' || (source === 'guest' && ['checked_in', 'checked_out'].includes(event));
+    if (retryOf || !validId || !validSource) {
+      return { status: 400, body: { success: false, error: 'A saved reservation or guest event is required' } };
+    }
+    if (!process.env.ARKESEL_API_KEY) {
+      return { status: 200, body: { success: true, skipped: true, message: 'SMS service not configured' } };
+    }
+    const { data: claimed, error } = await auth.supabase.rpc('claim_lifecycle_sms', {
+      requested_source: source,
+      requested_id: recordId,
+      requested_event: event,
+      requesting_user: auth.user.id,
+    }).maybeSingle();
+    if (error) {
+      console.error('Could not claim lifecycle SMS:', error.message);
+      return { status: 503, body: { success: false, error: 'Could not verify the saved event' } };
+    }
+    if (!claimed) {
+      return { status: 200, body: { success: true, skipped: true } };
+    }
+    phone = claimed.phone;
+    data = claimed.template_data;
   }
   const message = buildMessage(event, data);
   if (!phone || !message) {

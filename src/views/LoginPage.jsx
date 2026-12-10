@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
+import { loadStaffUser } from '../services/staffSession';
 import { toast } from 'react-hot-toast';
 // Import debug utilities
 
@@ -21,15 +22,9 @@ const LoginPage = () => {
   // Redirect if user is already logged in
   useEffect(() => {
     if (user) {
-      redirectBasedOnRole(user.role, user.department);
+      navigate(user.passwordChangeRequired ? '/change-password' : '/time-attendance');
     }
-  }, [user]);
-
-  const redirectBasedOnRole = (role, department = null) => {
-    // According to new requirement: All staff should see Time & Attendance page first
-    // regardless of their role or department
-    navigate('/time-attendance');
-  };
+  }, [user, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -65,35 +60,12 @@ const LoginPage = () => {
 
       // If login is successful, get user profile data
       console.log("Fetching user profile...");
-      const { data: profileData, error: profileError } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('user_id', data.user.id)
-        .single();
-
-      if (profileError) {
-        console.error("Profile error:", profileError);
+      const staffUser = await loadStaffUser(data.user).catch(async (profileError) => {
+        await supabase.auth.signOut({ scope: 'local' });
         throw profileError;
-      }
-
-      console.log("Profile data retrieved:", profileData);
-
-      // Combine auth and profile data
-      setCurrentUser({
-        id: data.user.id,
-        email: data.user.email,
-        role: profileData.role || 'staff',
-        fullName: profileData.full_name,
-        position: profileData.position,
-        department: profileData.department,
-        contactNumber: profileData.contact_number,
-        permissions: profileData.permissions || [],
-        avatar_url: profileData.avatar_url,
-        passwordChangeRequired: Boolean(profileData.password_change_required)
       });
-
+      await setCurrentUser(staffUser);
       toast.success('Login successful!');
-      redirectBasedOnRole(profileData.role || 'staff', profileData.department);
 
     } catch (err) {
       console.error('Login error:', err);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { escapePrintText } from '../utils/printText';
 import DashboardLayout from './DashboardLayout';
 import SectionTabs from './SectionTabs';
 import { useTheme } from '../context/ThemeContext';
@@ -325,6 +326,11 @@ const BillingPage = () => {
   // View invoice details
   const viewInvoice = (invoice) => {
     const receiptWindow = window.open('', '_blank');
+    if (!receiptWindow) {
+      toast.error('Please allow pop-ups to open receipts');
+      return;
+    }
+    receiptWindow.opener = null;
 
     // Use our utility function for date formatting
     const formatDateDisplay = formatDate;
@@ -334,6 +340,7 @@ const BillingPage = () => {
       <!DOCTYPE html>
       <html>
       <head>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <title>Hotel Invoice Receipt</title>
         <style>
           body {
@@ -417,37 +424,37 @@ const BillingPage = () => {
           <div class="header">
             <div class="hotel-name">Yeguaa Hotel</div>
             <div class="invoice-title">INVOICE / RECEIPT</div>
-            <div class="invoice-number">Invoice #: INV-${String(invoice.id).padStart(5, '0')}</div>
+            <div class="invoice-number">Invoice #: INV-${escapePrintText(String(invoice.id).padStart(5, '0'))}</div>
           </div>
           
           <div class="details">
             <div class="row">
               <div class="label">Guest Name:</div>
-              <div class="value">${invoice.guest}</div>
+              <div class="value">${escapePrintText(invoice.guest)}</div>
             </div>
             <div class="row">
               <div class="label">Room:</div>
-              <div class="value">${invoice.room}</div>
+              <div class="value">${escapePrintText(invoice.room)}</div>
             </div>
             <div class="row">
               <div class="label">Room Type:</div>
-              <div class="value">${invoice.roomType || 'Standard'}</div>
+              <div class="value">${escapePrintText(invoice.roomType || 'Standard')}</div>
             </div>
             <div class="row">
               <div class="label">Check-in Date:</div>
-              <div class="value">${formatDateDisplay(invoice.checkIn)}</div>
+              <div class="value">${escapePrintText(formatDateDisplay(invoice.checkIn))}</div>
             </div>
             <div class="row">
               <div class="label">Check-out Date:</div>
-              <div class="value">${formatDateDisplay(invoice.checkOut)}</div>
+              <div class="value">${escapePrintText(formatDateDisplay(invoice.checkOut))}</div>
             </div>
             <div class="row">
               <div class="label">Number of Nights:</div>
-              <div class="value">${invoice.nights}</div>
+              <div class="value">${escapePrintText(invoice.nights)}</div>
             </div>
             <div class="row">
               <div class="label">Date Issued:</div>
-              <div class="value">${formatDateDisplay(invoice.date)}</div>
+              <div class="value">${escapePrintText(formatDateDisplay(invoice.date))}</div>
             </div>
           </div>
           
@@ -461,15 +468,15 @@ const BillingPage = () => {
             </thead>
             <tbody>
               <tr>
-                <td>${invoice.roomType || 'Standard'} Room \$\{invoice\.room\}</td>
-                <td>${formatDateDisplay(invoice.checkIn)} to ${formatDateDisplay(invoice.checkOut)}</td>
+                <td>${escapePrintText(invoice.roomType || 'Standard')} Room ${escapePrintText(invoice.room)}</td>
+                <td>${escapePrintText(formatDateDisplay(invoice.checkIn))} to ${escapePrintText(formatDateDisplay(invoice.checkOut))}</td>
                 <td>GH₵${invoice.roomTotal ? invoice.roomTotal.toFixed(2) : (invoice.roomRate * invoice.nights).toFixed(2)}</td>
               </tr>
               
               ${invoice.serviceItems && invoice.serviceItems.map(item => `
                 <tr>
-                  <td>${item.name}</td>
-                  <td>${formatDateDisplay(item.date)}</td>
+                  <td>${escapePrintText(item.name)}</td>
+                  <td>${escapePrintText(formatDateDisplay(item.date))}</td>
                   <td>GH₵${item.price.toFixed(2)}</td>
                 </tr>
               `).join('')}
@@ -487,7 +494,7 @@ const BillingPage = () => {
               </tr>
               <tr>
                 <td colspan="2" style="text-align: right;">Payment Status:</td>
-                <td>${invoice.status}</td>
+                <td>${escapePrintText(invoice.status)}</td>
               </tr>
             </tbody>
           </table>
@@ -497,7 +504,7 @@ const BillingPage = () => {
           </div>
           
           <div class="print-button">
-            <button onclick="window.print()">Print Receipt</button>
+            <button id="print-receipt" type="button">Print Receipt</button>
           </div>
         </div>
       </body>
@@ -507,6 +514,7 @@ const BillingPage = () => {
     receiptWindow.document.open();
     receiptWindow.document.write(receiptHtml);
     receiptWindow.document.close();
+    receiptWindow.document.getElementById('print-receipt').addEventListener('click', () => receiptWindow.print());
   };
 
   // Edit invoice

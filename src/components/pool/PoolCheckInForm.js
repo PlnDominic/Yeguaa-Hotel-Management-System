@@ -1,49 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FaSwimmingPool, FaUser, FaCheckCircle, FaMoneyBillWave } from 'react-icons/fa';
 import supabase from '../../supabaseClient';
 import { toast, Toaster } from 'react-hot-toast';
 
 const PoolCheckInForm = () => {
-    const [formData, setFormData] = useState({
-        guest_name: '',
-        pass_type: 'Pool Entry', // Default pass type
-        amount: '50', // Default pool entry fee
-        payment_method: 'Cash', // Default to Cash (pay at counter)
-        notes: 'Self Check-in'
-    });
+    const [guestName, setGuestName] = useState('');
     const [loading, setLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
 
         try {
-            const { error } = await supabase
-                .from('pool_visits')
-                .insert([
-                    {
-                        guest_name: formData.guest_name,
-                        pass_type: formData.pass_type,
-                        amount: parseFloat(formData.amount),
-                        payment_method: formData.payment_method,
-                        notes: formData.notes,
-                        created_at: new Date().toISOString()
-                    }
-                ]);
+            const { error } = await supabase.rpc('request_pool_checkin', {
+                p_guest_name: guestName
+            });
 
             if (error) throw error;
 
             setSubmitted(true);
-            toast.success('Check-in successful!');
+            toast.success('Check-in request sent');
         } catch (error) {
             console.error('Error submitting check-in:', error);
             toast.error('Failed to check in. Please try again.');
@@ -59,20 +36,14 @@ const PoolCheckInForm = () => {
                     <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                         <FaCheckCircle className="text-green-500 text-4xl" />
                     </div>
-                    <h2 className="text-3xl font-bold text-gray-800 mb-2">You're All Set!</h2>
+                    <h2 className="text-3xl font-bold text-gray-800 mb-2">Check-in request sent</h2>
                     <p className="text-gray-600 mb-8">
-                        Thank you, <strong>{formData.guest_name}</strong>. Please proceed to the counter to complete your payment of <strong>GH₵{formData.amount}</strong>.
+                        Thank you, <strong>{guestName}</strong>. Please proceed to the counter to complete your payment of <strong>GH₵50</strong>.
                     </p>
                     <button
                         onClick={() => {
                             setSubmitted(false);
-                            setFormData({
-                                guest_name: '',
-                                pass_type: 'Pool Entry',
-                                amount: '50',
-                                payment_method: 'Cash',
-                                notes: 'Self Check-in'
-                            });
+                            setGuestName('');
                         }}
                         className="bg-blue-600 text-white px-8 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors w-full"
                     >
@@ -109,8 +80,9 @@ const PoolCheckInForm = () => {
                             <input
                                 type="text"
                                 name="guest_name"
-                                value={formData.guest_name}
-                                onChange={handleChange}
+                                value={guestName}
+                                onChange={(event) => setGuestName(event.target.value)}
+                                maxLength={120}
                                 required
                                 className="pl-10 w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                 placeholder="Enter your name"
@@ -128,7 +100,7 @@ const PoolCheckInForm = () => {
                                 <p className="text-xs text-blue-400">Pay at counter</p>
                             </div>
                         </div>
-                        <span className="text-2xl font-bold text-blue-700">GH₵{formData.amount}</span>
+                        <span className="text-2xl font-bold text-blue-700">GH₵50</span>
                     </div>
 
                     <button

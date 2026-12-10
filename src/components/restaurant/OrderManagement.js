@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { escapePrintText } from '../../utils/printText';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
@@ -241,14 +242,16 @@ const OrderManagement = ({ activeBar }) => {
       return;
     }
 
+    printWindow.opener = null;
+
     // Format order items
     const itemsHtml = order.restaurant_order_items.map(item => {
       const itemName = item.restaurant_menu_items ? item.restaurant_menu_items.name : item.name;
       const itemPrice = item.restaurant_menu_items ? item.restaurant_menu_items.price : item.price;
       return `
         <tr>
-          <td>${itemName}</td>
-          <td>${item.quantity}</td>
+          <td>${escapePrintText(itemName)}</td>
+          <td>${escapePrintText(item.quantity)}</td>
           <td>GH₵${(itemPrice * item.quantity).toFixed(2)}</td>
         </tr>
       `;
@@ -259,7 +262,8 @@ const OrderManagement = ({ activeBar }) => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Order #${order.id.slice(0, 8)}</title>
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+          <title>Order #${escapePrintText(order.id.slice(0, 8))}</title>
           <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }
             h1 { text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 10px; }
@@ -278,12 +282,12 @@ const OrderManagement = ({ activeBar }) => {
           <div class="hotel-name">Yeguaa Hotel</div>
           <h1>Order Receipt</h1>
           <div class="order-details">
-            <div><strong>Order ID:</strong> ${order.id}</div>
-            <div><strong>Date:</strong> ${formatDate(order.created_at)}</div>
-            <div><strong>Type:</strong> ${order.order_type.replace('-', ' ')}</div>
-            <div><strong>Location:</strong> ${order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A'}</div>
-            <div><strong>Bar:</strong> ${order.bar_location || 'N/A'}</div>
-            <div><strong>Status:</strong> ${order.status.charAt(0).toUpperCase() + order.status.slice(1)}</div>
+            <div><strong>Order ID:</strong> ${escapePrintText(order.id)}</div>
+            <div><strong>Date:</strong> ${escapePrintText(formatDate(order.created_at))}</div>
+            <div><strong>Type:</strong> ${escapePrintText(order.order_type.replace('-', ' '))}</div>
+            <div><strong>Location:</strong> ${escapePrintText(order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A')}</div>
+            <div><strong>Bar:</strong> ${escapePrintText(order.bar_location || 'N/A')}</div>
+            <div><strong>Status:</strong> ${escapePrintText(order.status.charAt(0).toUpperCase() + order.status.slice(1))}</div>
           </div>
           
           <table>
@@ -311,11 +315,8 @@ const OrderManagement = ({ activeBar }) => {
     `);
 
     // Wait for content to load then print
+    printWindow.addEventListener('load', () => printWindow.print(), { once: true });
     printWindow.document.close();
-    printWindow.onload = function () {
-      printWindow.print();
-      // printWindow.close(); // Uncomment to auto-close after print
-    };
 
     toast.success('Print preview generated');
   };

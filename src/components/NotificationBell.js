@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNotifications } from '../context/NotificationContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
+import { notificationDestination } from '../utils/notificationDestination';
 
 const NotificationBell = () => {
   const { theme } = useTheme();
@@ -36,8 +37,9 @@ const NotificationBell = () => {
     if (!notification.read) {
       markAsRead(notification.id);
     }
-    if (notification.url) {
-      navigate(notification.url);
+    const destination = notificationDestination(notification.url);
+    if (destination) {
+      navigate(destination);
     }
     setIsOpen(false);
   };

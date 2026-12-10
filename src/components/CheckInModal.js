@@ -116,19 +116,15 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
                 console.log('Submitting guest data:', newGuest);
                 const result = await onAddGuest(newGuest);
                 if (result?.success === false) return; // not saved: no confirmation, keep the modal open
-                const room = rooms.find(r => String(r.id) === String(guestInfo.room));
-                sendSmsNotification('checked_in', guestInfo.phone, {
-                    guestName: trimmedName,
-                    roomNumber: room?.room_number || guestInfo.room,
-                    checkInDate: guestInfo.checkIn,
-                    checkOutDate: guestInfo.checkOut
-                });
+                if (result?.data?.id) {
+                    sendSmsNotification('checked_in', result.data.id, { source: 'guest' });
+                }
                 onClose(); // Close the modal after adding the guest
             } catch (error) {
                 console.error('Error adding guest:', error);
             }
         }
-    }, [guestInfo, email, validate, onAddGuest, onClose, rooms]);
+    }, [guestInfo, email, validate, onAddGuest, onClose]);
 
     const money = (n) => `₵${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
     const priceOf = (room) => {

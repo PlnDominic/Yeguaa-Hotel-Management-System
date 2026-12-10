@@ -10,7 +10,7 @@ const { handleSetPassword, handleDeleteUser, handleCreateUser } = require('../ad
 process.env.SUPABASE_SERVICE_KEY = 'service';
 
 const makeAuth = (role, { admins = 2, target = { user_id: 't1', email: 'kofi@hotel.com', role: 'staff' } } = {}) => {
-  const log = { passwords: [], flagged: [], deletedAuth: [], deletedRows: [], order: [] };
+  const log = { passwords: [], deletedAuth: [], deletedRows: [], order: [] };
   const supabase = {
     auth: { admin: {
       updateUserById: async (id, attrs) => { log.passwords.push({ id, ...attrs }); return { error: null }; },
@@ -22,11 +22,9 @@ const makeAuth = (role, { admins = 2, target = { user_id: 't1', email: 'kofi@hot
         in: () => Promise.resolve({ count: admins, error: null }),
         eq: (_c, v) => {
           if (q._delete) { log.deletedRows.push({ table, v }); log.order.push(table); return Promise.resolve({ error: null }); }
-          if (q._update) { log.flagged.push({ table, v, ...q._update }); return Promise.resolve({ error: null }); }
           q._id = v; return q;
         },
         maybeSingle: async () => ({ data: q._id === target.user_id ? target : null }),
-        update: (row) => { q._update = row; return q; },
         delete: () => { q._delete = true; return q; },
       };
       return q;
@@ -47,7 +45,7 @@ test('reset generates a strong temporary password and forces a change', async ()
   assert.strictEqual(r.status, 200);
   assert.ok(r.body.temporaryPassword.length >= 14);
   assert.strictEqual(log.passwords[0].password, r.body.temporaryPassword);
-  assert.strictEqual(log.flagged[0].password_change_required, true);
+  assert.match(log.passwords[0].app_metadata.hms_temporary_password_reset, /^[a-f0-9-]{36}$/);
 });
 
 test('an admin-chosen password must meet the policy', async () => {

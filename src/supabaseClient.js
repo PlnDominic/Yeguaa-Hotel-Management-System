@@ -110,7 +110,7 @@ const baseFetch = (...args) => {
       
       return fetch(...args).then(async response => {
         // Log auth errors
-        if (response.status === 401) {
+        if (response.status === 401 && String(url).includes('/rest/v1/')) {
           console.warn('Supabase authentication error: Unauthorized (401). Session may have expired or credentials may be invalid.');
           
           // Try to get current session and refresh token if needed
@@ -165,6 +165,12 @@ const baseFetch = (...args) => {
 const readCache = new Map();
 const CACHE_MAX_AGE = 10 * 60 * 1000;
 let staleOkUntil = 0;
+let sessionCacheGeneration = 0;
+export const clearSessionReadCache = () => {
+  sessionCacheGeneration += 1;
+  readCache.clear();
+  staleOkUntil = 0;
+};
 export const markNavigation = () => { staleOkUntil = Date.now() + 1500; };
 
 const cacheKey = (url, opts) => {
@@ -196,10 +202,13 @@ const cachingFetch = async (...args) => {
 
   const key = cacheKey(url, opts);
   const hit = readCache.get(key);
+  const cacheGeneration = sessionCacheGeneration;
   const refresh = () => baseFetch(...args).then(async (res) => {
     if (res.ok) {
       const body = await res.clone().arrayBuffer();
-      readCache.set(key, { body, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], t: Date.now() });
+      if (sessionCacheGeneration === cacheGeneration) {
+        readCache.set(key, { body, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], t: Date.now() });
+      }
     }
     return res;
   });

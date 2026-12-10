@@ -8,6 +8,7 @@ const USERS = {
   'staff-token': { id: 'u-staff', role: 'staff' },
   'manager-token': { id: 'u-mgr', role: 'manager' },
   'admin-token': { id: 'u-admin', role: 'admin' },
+  'temporary-token': { id: 'u-temporary', role: 'manager', passwordChangeRequired: true },
 };
 let smsCountInWindow = 0;
 let bulkCountInWindow = 0;
@@ -15,7 +16,18 @@ let recentCampaign = false;
 const inserted = [];
 const updated = [];
 const fetchCalls = [];
+const eventClaims = [];
+let pendingLifecycleSms = null;
 const fakeClient = (token) => ({
+  rpc: (name, args) => ({
+    maybeSingle: async () => {
+      assert.equal(name, 'claim_lifecycle_sms');
+      eventClaims.push(args);
+      const record = pendingLifecycleSms;
+      pendingLifecycleSms = null;
+      return { data: record, error: null };
+    },
+  }),
   auth: {
     getUser: async (t) => (t === 'orphan-token' ? { data: { user: { id: 'u-orphan' } } } : USERS[t] ? { data: { user: { id: USERS[t].id } } } : { data: null, error: { message: 'bad' } }),
   },
@@ -33,7 +45,7 @@ const fakeClient = (token) => ({
       update: (row) => ({ eq: async () => { updated.push({ table, row }); return { error: null }; } }),
       maybeSingle: async () => {
         const user = Object.values(USERS).find((u) => u.id === q._eq);
-        return { data: user ? { role: user.role, department: 'Front Desk' } : null };
+        return { data: user ? { role: user.role, department: 'Front Desk', password_change_required: Boolean(user.passwordChangeRequired) } : null };
       },
       insert: async (row) => { inserted.push(Array.isArray(row) ? { table, rows: row } : { table, ...row }); return { error: null }; },
     };
@@ -57,7 +69,7 @@ const { handleSend, handleStatus, handleBulkSend, handleCampaigns } = require('.
 const { requireAuth, ADMIN_ROLES } = require('../auth');
 
 const bearer = (t) => `Bearer ${t}`;
-const lifecycle = { event: 'checked_in', phone: '0241234567', data: { guestName: 'Ama', roomNumber: 4 } };
+const lifecycle = { event: 'checked_in', source: 'reservation', recordId: 'b97ceb35-b2ec-4f9e-896e-ec8326d2e446' };
 const custom = { event: 'custom', phone: '0241234567', data: { message: 'Hello' } };
 
 test('rejects requests without a valid session', async () => {
@@ -65,10 +77,24 @@ test('rejects requests without a valid session', async () => {
   assert.equal((await handleSend(bearer('forged'), lifecycle)).status, 401);
 });
 
-test('any signed-in staff can trigger lifecycle messages', async () => {
+test('a saved lifecycle event supplies the recipient and can be sent once', async () => {
+  pendingLifecycleSms = { phone: '0241234567', template_data: { guestName: 'Ama', roomNumber: 4 } };
   const res = await handleSend(bearer('staff-token'), lifecycle);
   assert.equal(res.status, 200);
+  assert.deepEqual(eventClaims.at(-1), {
+    requested_source: 'reservation',
+    requested_id: lifecycle.recordId,
+    requested_event: 'checked_in',
+    requesting_user: 'u-staff',
+  });
+  assert.deepEqual(fetchCalls.at(-1).recipients, ['233241234567']);
+  assert.match(fetchCalls.at(-1).message, /Ama/);
   assert.equal(inserted.filter((r) => r.table === 'sms_logs').at(-1).sent_by, 'u-staff');
+
+  const sends = fetchCalls.length;
+  const duplicate = await handleSend(bearer('staff-token'), lifecycle);
+  assert.equal(duplicate.body.skipped, true);
+  assert.equal(fetchCalls.length, sends);
 });
 
 test('custom messages, reminders and retries are manager-only', async () => {
@@ -204,6 +230,12 @@ test('managers can load the campaign list', async () => {
 
 test('a valid sign-in without a staff profile is refused', async () => {
   assert.equal((await handleSend(bearer('orphan-token'), lifecycle)).status, 403);
+});
+
+test('staff with a temporary password must change it before using staff APIs', async () => {
+  const response = await handleStatus(bearer('temporary-token'));
+  assert.equal(response.status, 403);
+  assert.match(response.body.error, /temporary password/i);
 });
 
 test('guest names are cut to one short line in lifecycle messages', () => {

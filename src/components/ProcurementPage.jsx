@@ -26,13 +26,14 @@ const ProcurementPage = () => {
     e.preventDefault();
     const lines = po.lines.filter((l) => l.item_id && Number(l.quantity) > 0);
     if (!lines.length) return setMessage({ ok: false, text: 'Add at least one item.' });
-    run(async () => {
-      const { data: order, error } = await supabase.from('inventory_purchase_orders').insert({ supplier_id: po.supplier_id, status: 'pending', created_by: s.user?.id }).select().single();
-      if (error) throw error;
-      const { error: lineError } = await supabase.from('inventory_purchase_order_items').insert(lines.map((l) => ({ purchase_order_id: order.id, item_id: l.item_id, quantity: Number(l.quantity), unit_price: Number(l.unit_price) || 0, total_price: Number(l.quantity) * (Number(l.unit_price) || 0) })));
-      if (lineError) throw lineError;
-      return { data: order };
-    }, 'Order created. A manager other than you must approve it before goods can be received.').then((r) => { if (r) { setPo({ supplier_id: po.supplier_id, lines: [{ item_id: '', quantity: '', unit_price: '' }] }); reloadOrders(); } });
+    run(() => supabase.rpc('create_purchase_order', {
+      p_supplier: po.supplier_id,
+      p_items: lines.map((line) => ({
+        item_id: line.item_id,
+        quantity: Number(line.quantity),
+        unit_price: Number(line.unit_price) || 0
+      }))
+    }), 'Order created. A manager other than you must approve it before goods can be received.').then((r) => { if (r) { setPo({ supplier_id: po.supplier_id, lines: [{ item_id: '', quantity: '', unit_price: '' }] }); reloadOrders(); } });
   };
 
   // --- receive goods ---
@@ -75,7 +76,7 @@ const ProcurementPage = () => {
     e.preventDefault();
     run(() => supabase.rpc('record_stock_count', { p_item: sc.item_id, p_counted: Number(sc.counted), p_note: sc.note || null }),
       (r) => (Number(r.data?.difference) === 0 ? 'Count matches the books.' : `Difference of ${r.data?.difference} against ${r.data?.expected} expected. Management has been told.`))
-      .then(() => { setSc({ ...sc, counted: '', note: '' }); reloadCounts(); });
+      .then((result) => { if (result) { setSc({ ...sc, counted: '', note: '' }); reloadCounts(); } });
   };
 
   return (
@@ -86,29 +87,29 @@ const ProcurementPage = () => {
 
         {tab === 'orders' && (
           <>
-            <form onSubmit={createOrder} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
-              <strong>New purchase order</strong>
-              <div className="flex flex-wrap items-end gap-3">
-                <Field s={s} label="Supplier"><select className={s.input} value={po.supplier_id} onChange={(e) => setPo({ ...po, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-                {s.isManager && (
-                  <span className="flex items-end gap-2">
-                    <Field s={s} label="New supplier"><input className={s.input} value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} /></Field>
-                    <button type="button" className={s.ghost} disabled={!newSupplier.trim()} onClick={() => run(() => supabase.from('inventory_suppliers').insert({ name: newSupplier.trim() }), 'Supplier added.').then(() => { setNewSupplier(''); reloadSuppliers(); })}>Add</button>
-                  </span>
-                )}
-              </div>
-              {po.lines.map((l, i) => (
-                <div key={i} className="grid grid-cols-6 gap-2">
-                  <select className={`${s.input} col-span-3`} value={l.item_id} onChange={(e) => setLine(i, { item_id: e.target.value, unit_price: l.unit_price || String((items || []).find((x) => x.id === e.target.value)?.unit_cost || '') })}><option value="">Item…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure})</option>)}</select>
-                  <input className={s.input} type="number" min="0" step="0.01" placeholder="Qty" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-                  <input className={`${s.input} col-span-2`} type="number" min="0" step="0.01" placeholder="Unit price (GH₵)" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} />
+            {s.isManager && (
+              <form onSubmit={createOrder} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
+                <strong>New purchase order</strong>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Field s={s} label="Supplier"><select className={s.input} value={po.supplier_id} onChange={(e) => setPo({ ...po, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+                    <span className="flex items-end gap-2">
+                      <Field s={s} label="New supplier"><input className={s.input} value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} /></Field>
+                      <button type="button" className={s.ghost} disabled={!newSupplier.trim()} onClick={() => run(() => supabase.from('inventory_suppliers').insert({ name: newSupplier.trim() }), 'Supplier added.').then(() => { setNewSupplier(''); reloadSuppliers(); })}>Add</button>
+                    </span>
                 </div>
-              ))}
-              <div className="flex gap-2">
-                <button type="button" className={s.ghost} onClick={() => setPo({ ...po, lines: [...po.lines, { item_id: '', quantity: '', unit_price: '' }] })}>Add line</button>
-                <button type="submit" className={s.primary} disabled={busy}>Create order</button>
-              </div>
-            </form>
+                {po.lines.map((l, i) => (
+                  <div key={i} className="grid grid-cols-6 gap-2">
+                    <select className={`${s.input} col-span-3`} value={l.item_id} onChange={(e) => setLine(i, { item_id: e.target.value, unit_price: l.unit_price || String((items || []).find((x) => x.id === e.target.value)?.unit_cost || '') })}><option value="">Item…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure})</option>)}</select>
+                    <input className={s.input} type="number" min="0" step="0.01" placeholder="Qty" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
+                    <input className={`${s.input} col-span-2`} type="number" min="0" step="0.01" placeholder="Unit price (GH₵)" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} />
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <button type="button" className={s.ghost} onClick={() => setPo({ ...po, lines: [...po.lines, { item_id: '', quantity: '', unit_price: '' }] })}>Add line</button>
+                  <button type="submit" className={s.primary} disabled={busy}>Create order</button>
+                </div>
+              </form>
+            )}
 
             <Grid s={s} head={['Created', 'Supplier', 'Lines', 'Total', 'Status', 'By', '']}
               rows={(orders || []).map((o) => {
@@ -116,7 +117,7 @@ const ProcurementPage = () => {
                 const total = lines.reduce((t, l) => t + Number(l.quantity) * Number(l.unit_price), 0);
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
                   <span key={o.id} className="flex gap-2">
-                    {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
+                    {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && o.created_by !== s.user?.id && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
                     {['approved', 'ordered'].includes(o.status) && <button type="button" className={s.ghost} onClick={() => setReceiving({ order: o, qty: {} })}>Receive</button>}
                   </span>];
               })} />

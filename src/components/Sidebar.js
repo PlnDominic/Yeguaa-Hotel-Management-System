@@ -140,8 +140,7 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     if (waiting > 0 && !window.confirm(`${waiting} change${waiting === 1 ? ' has' : 's have'} not been uploaded yet. They stay saved on this device and upload the next time you sign in with this account while online. Log out anyway?`)) {
       return;
     }
-    logoutUser();
-    navigate('/');
+    logoutUser('/');
   };
 
   return (

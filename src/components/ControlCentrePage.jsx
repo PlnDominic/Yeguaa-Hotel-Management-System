@@ -9,14 +9,13 @@ const KINDS = [
   ['complimentary', 'Complimentary item / room'], ['cancellation', 'Cancellation'],
   ['stock_adjustment', 'Stock adjustment'], ['wastage', 'Wastage / staff meal'], ['expense', 'Expense'],
   ['room_block', 'Block a room'], ['free_entry', 'Free pool entry'], ['price_override', 'Price override'],
-  ['late_checkout', 'Late check-out'], ['checkout_with_balance', 'Check-out with unpaid balance'],
+  ['late_checkout', 'Late check-out'],
   ['manual_journal', 'Manual accounting journal'], ['period_reopen', 'Reopen a closed month'],
   ['supplier_invoice', 'Supplier invoice'], ['petty_cash', 'Petty cash'], ['other', 'Other']
 ];
 // Kinds that must point at a specific record so the database can tie the approval to one action.
 const NEEDS_ITEM = ['stock_adjustment', 'wastage'];
-const NEEDS_ROOM = ['checkout_with_balance'];
-const kindLabel = Object.fromEntries(KINDS);
+const kindLabel = { ...Object.fromEntries(KINDS), checkout_payment: 'Confirm checkout payment', checkout_with_balance: 'Check-out with unpaid balance' };
 const SEVERITY = { high: 'bg-red-600 text-white', medium: 'bg-amber-500 text-white', low: 'bg-gray-500 text-white' };
 const fmtTime = (v) => (v ? new Date(v).toLocaleString() : '');
 const money = (v) => (v == null ? '' : `GH₵${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2 })}`);
@@ -37,7 +36,6 @@ const ControlCentrePage = () => {
   const [message, setMessage] = useState(null);
   const [form, setForm] = useState({ kind: 'void', amount: '', reason: '', subject: '' });
   const [items, setItems] = useState([]);
-  const [rooms, setRooms] = useState([]);
   const [recipients, setRecipients] = useState([]);
   const [deliveries, setDeliveries] = useState([]);
   const [recipientForm, setRecipientForm] = useState({ name: '', channel: 'sms', destination: '', min_severity: 'high' });
@@ -85,7 +83,6 @@ const ControlCentrePage = () => {
   useEffect(() => {
     if (tab !== 'approvals') return;
     supabase.from('inventory_items').select('id, name').order('name').then(({ data }) => setItems(data || []));
-    supabase.from('rooms').select('id, room_number, status').eq('status', 'Occupied').order('room_number').then(({ data }) => setRooms(data || []));
   }, [tab]);
 
   const loadAlerts = useCallback(async () => {
@@ -166,14 +163,13 @@ const ControlCentrePage = () => {
   const submitRequest = async (e) => {
     e.preventDefault();
     setBusy(true); setMessage(null);
-    const needsItem = NEEDS_ITEM.includes(form.kind); const needsRoom = NEEDS_ROOM.includes(form.kind);
-    if ((needsItem || needsRoom) && !form.subject) { setBusy(false); return fail(new Error(needsItem ? 'Choose the stock item.' : 'Choose the room.')); }
+    const needsItem = NEEDS_ITEM.includes(form.kind);
+    if (needsItem && !form.subject) { setBusy(false); return fail(new Error('Choose the stock item.')); }
     const { error } = await supabase.from('approval_requests').insert({
       kind: form.kind,
       amount: form.amount === '' ? null : Number(form.amount),
       reason: form.reason.trim(),
-      ...(needsItem ? { subject_table: 'inventory_items', subject_id: form.subject } : {}),
-      ...(needsRoom ? { subject_table: 'rooms', subject_id: String(form.subject) } : {})
+      ...(needsItem ? { subject_table: 'inventory_items', subject_id: form.subject } : {})
     });
     setBusy(false);
     if (error) return fail(error);
@@ -253,11 +249,6 @@ const ControlCentrePage = () => {
                   <option value="">Which stock item?</option>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                 </select>
               )}
-              {NEEDS_ROOM.includes(form.kind) && (
-                <select className={input} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required>
-                  <option value="">Which room?</option>{rooms.map((r) => <option key={r.id} value={r.id}>Room {r.room_number}</option>)}
-                </select>
-              )}
               <input className={input} type="number" min="0" step="0.01" placeholder="Amount (GH₵), if any"
                 value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
               <textarea className={input} rows={3} required minLength={5} placeholder="Reason (required): what, where and why"
@@ -275,6 +266,9 @@ const ControlCentrePage = () => {
                   </div>
                   <div className="text-sm mt-1">{a.reason}</div>
                   <div className={`text-xs mt-1 ${muted}`}>
+                    {a.kind === 'checkout_payment' && a.subject_table?.startsWith('checkout_payment:') && (
+                      <span>{a.subject_table.slice('checkout_payment:'.length)} · </span>
+                    )}
                     Requested by {who(a.requested_by)} · {fmtTime(a.requested_at)}
                     {a.decided_by ? ` · ${a.status} by ${who(a.decided_by)} ${fmtTime(a.decided_at)}` : ''}
                     {a.decision_note ? ` · "${a.decision_note}"` : ''}

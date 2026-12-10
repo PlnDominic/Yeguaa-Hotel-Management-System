@@ -31,11 +31,18 @@ npm run dev                     # http://localhost:3000
 
 `SUPABASE_SERVICE_KEY` is server-only: never prefix it with `NEXT_PUBLIC_`.
 
+### Security upgrade for existing installations
+
+- Apply migrations 20261109 through 20261114 in order. For databases that already have the November 8 alert-dispatch migration, the SQL Editor bundle is [yeguaa_security_upgrade.sql](supabase/yeguaa_security_upgrade.sql). For a fresh database use the full setup above.
+- In hosted Supabase Auth, disable public user sign-ups. Review existing staff profiles against the approved staff roster, since historical rows do not identify how they were created. Confirm the deployed GoTrue version supports password changes that update the recovery token and password together.
+- Deploy the app after the database changes. Redeploy the legacy approval-email Edge function so it returns HTTP 410, or remove it from the hosted project. The administrator-only Next.js approval email route handles setup links.
+- At checkout, front-desk staff enter the payment and request manager confirmation when required. For an unpaid balance, request an approval from the checkout folio. Noncash payments require the provider reference. Pool QR check-ins appear as requests until a staff member records the visit and payment.
+
 ### Scripts
 
 - `npm run dev` / `build` / `start`
 - `npm run test:server` – authorization, admin-user, SMS and alert-dispatch tests (Node test runner)
-- Database tests (need a throw-away Postgres with a mock `auth` schema; they load `supabase/yeguaa_full_setup.sql` first): `supabase/tests/controls.test.sql`, `finance.test.sql`, `authorization.test.sql`. Each prints `ok …` lines and stops at the first `FAIL`.
+- Database workflow tests for the current schema: `supabase/tests/staff_identity.test.sql`, `security_workflows.test.sql`, and `stock_pool.test.sql`. Run them on a disposable Supabase database or an equivalent PostgreSQL fixture with mock Auth roles, sessions, JWT functions and Storage metadata. The older module-specific SQL fixtures exercise the migration versions named in their headers.
 
 ## Routes
 

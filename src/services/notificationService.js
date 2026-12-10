@@ -1,4 +1,5 @@
 import supabase from '../supabaseClient';
+import { notificationDestination } from '../utils/notificationDestination';
 
 class NotificationService {
   constructor() {
@@ -94,13 +95,17 @@ class NotificationService {
       badge: '/logo192.png',
       vibrate: [200, 100, 200],
       tag: 'default',
-      requireInteraction: false,
-      data: {
-        url: window.location.origin
-      }
+      requireInteraction: false
     };
 
-    const notificationOptions = { ...defaultOptions, ...options };
+    const notificationOptions = {
+      ...defaultOptions,
+      ...options,
+      data: {
+        ...options.data,
+        url: notificationDestination(options.data?.url) || '/'
+      }
+    };
 
     if (this.registration) {
       return this.registration.showNotification(title, notificationOptions);
@@ -237,20 +242,14 @@ class NotificationService {
   // Send notification to specific user(s)
   async sendNotification(userIds, title, body, options = {}) {
     try {
-      const { error } = await supabase
-        .from('notifications')
-        .insert(
-          userIds.map(userId => ({
-            user_id: userId,
-            title,
-            body,
-            type: options.type || 'info',
-            data: options.data || {},
-            url: options.url || '/',
-            read: false,
-            created_at: new Date().toISOString()
-          }))
-        );
+      const { error } = await supabase.rpc('send_notification_to_users', {
+        user_ids: userIds,
+        notification_title: title,
+        notification_body: body,
+        notification_type: options.type || 'info',
+        notification_data: options.data || {},
+        notification_url: options.url || '/'
+      });
 
       if (error) throw error;
       console.log('Notification sent to database');
@@ -348,8 +347,8 @@ class NotificationService {
             body: payload.new.body,
             tag: payload.new.id,
             data: {
-              url: payload.new.url,
-              ...payload.new.data
+              ...payload.new.data,
+              url: payload.new.url
             }
           });
 

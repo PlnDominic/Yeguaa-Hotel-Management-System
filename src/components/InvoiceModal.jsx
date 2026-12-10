@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback, useMemo } from 'react';
+import { escapePrintText } from '../utils/printText';
 import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import { useGuests } from '../context/GuestContext';
@@ -1129,12 +1130,18 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   // Generate a printable receipt
   const handlePrintReceipt = () => {
     const receiptWindow = window.open('', '_blank');
+    if (!receiptWindow) {
+      toast.error('Please allow pop-ups to open receipts');
+      return;
+    }
+    receiptWindow.opener = null;
     
     // Create receipt HTML
     const receiptHtml = `
       <!DOCTYPE html>
       <html>
       <head>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
         <title>Hotel Invoice Receipt</title>
         <style>
           body { font-family: Arial, sans-serif; margin: 0; padding: 20px; color: #333; }
@@ -1161,38 +1168,38 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         </style>
       </head>
       <body>
-        <div className="receipt-container">
-          <div className="header">
-            <div className="hotel-name">Royal Palm Hotel</div>
-            <div className="hotel-info">123 Beachside Avenue, Accra, Ghana</div>
-            <div className="hotel-info">Phone: +233 123 456 789 | Email: info@royalpalm.com</div>
+        <div class="receipt-container">
+          <div class="header">
+            <div class="hotel-name">Royal Palm Hotel</div>
+            <div class="hotel-info">123 Beachside Avenue, Accra, Ghana</div>
+            <div class="hotel-info">Phone: +233 123 456 789 | Email: info@royalpalm.com</div>
           </div>
           
-          <div className="invoice-title">INVOICE RECEIPT</div>
+          <div class="invoice-title">INVOICE RECEIPT</div>
           
-          <div className="details">
-            <div className="row">
-              <div className="label">Guest Name:</div>
-              <div className="value">${invoiceDetails.guestName}</div>
+          <div class="details">
+            <div class="row">
+              <div class="label">Guest Name:</div>
+              <div class="value">${escapePrintText(invoiceDetails.guestName)}</div>
             </div>
-            <div className="row">
-              <div className="label">Room:</div>
-              <div className="value">${roomName || invoiceDetails.roomNumber}</div>
+            <div class="row">
+              <div class="label">Room:</div>
+              <div class="value">${escapePrintText(roomName || invoiceDetails.roomNumber)}</div>
             </div>
-            <div className="row">
-              <div className="label">Room Type:</div>
+            <div class="row">
+              <div class="label">Room Type:</div>
             </div>
-            <div className="row">
-              <div className="label">Check-in Date:</div>
-              <div className="value">${invoiceDetails.checkIn}</div>
+            <div class="row">
+              <div class="label">Check-in Date:</div>
+              <div class="value">${escapePrintText(invoiceDetails.checkIn)}</div>
             </div>
-            <div className="row">
-              <div className="label">Check-out Date:</div>
-              <div className="value">${invoiceDetails.checkOut}</div>
+            <div class="row">
+              <div class="label">Check-out Date:</div>
+              <div class="value">${escapePrintText(invoiceDetails.checkOut)}</div>
             </div>
-            <div className="row">
-              <div className="label">Number of Nights:</div>
-              <div className="value">${invoiceDetails.nights}</div>
+            <div class="row">
+              <div class="label">Number of Nights:</div>
+              <div class="value">${escapePrintText(invoiceDetails.nights)}</div>
             </div>
           </div>
           
@@ -1207,33 +1214,33 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
             <tbody>
               <tr>
                 <td>Room Charges</td>
-                <td>${invoiceDetails.checkIn} to ${invoiceDetails.checkOut}</td>
-                <td>GH₵${invoiceDetails.roomRate.toFixed(2)} x ${invoiceDetails.nights} nights = GH₵${invoiceDetails.roomTotal.toFixed(2)}</td>
+                <td>${escapePrintText(invoiceDetails.checkIn)} to ${escapePrintText(invoiceDetails.checkOut)}</td>
+                <td>GH₵${invoiceDetails.roomRate.toFixed(2)} x ${escapePrintText(invoiceDetails.nights)} nights = GH₵${invoiceDetails.roomTotal.toFixed(2)}</td>
               </tr>
               ${invoiceDetails.serviceItems.map(item => `
                 <tr>
-                  <td>${item.name}</td>
-                  <td>${item.date}</td>
+                  <td>${escapePrintText(item.name)}</td>
+                  <td>${escapePrintText(item.date)}</td>
                   <td>GH₵${item.price.toFixed(2)}</td>
                 </tr>
               `).join('')}
-              <tr className="total-row">
+              <tr class="total-row">
                 <td colspan="2">Total Amount</td>
                 <td>GH₵${invoiceDetails.totalAmount.toFixed(2)}</td>
               </tr>
               <tr>
                 <td colspan="2">Payment Status</td>
-                <td>${invoiceDetails.paymentStatus}</td>
+                <td>${escapePrintText(invoiceDetails.paymentStatus)}</td>
               </tr>
             </tbody>
           </table>
           
-          <div className="footer">
+          <div class="footer">
             Thank you for staying with us. We hope to see you again soon!
           </div>
           
-          <div className="print-button">
-            <button onclick="window.print()">Print Receipt</button>
+          <div class="print-button">
+            <button id="print-receipt" type="button">Print Receipt</button>
           </div>
         </div>
       </body>
@@ -1243,6 +1250,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     receiptWindow.document.open();
     receiptWindow.document.write(receiptHtml);
     receiptWindow.document.close();
+    receiptWindow.document.getElementById('print-receipt').addEventListener('click', () => receiptWindow.print());
   };
   
   // Handle room rate edit

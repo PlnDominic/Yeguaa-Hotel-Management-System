@@ -1,5 +1,10 @@
 import supabase from '../supabaseClient';
 
+async function sendNotification(rpc, args) {
+  const { error } = await supabase.rpc(rpc, args);
+  if (error) throw error;
+}
+
 /**
  * Notification Helpers for Yeguaa Hotel Management System
  * Common notification scenarios for hotel operations
@@ -15,7 +20,7 @@ import supabase from '../supabaseClient';
 export const notifyNewReservation = async (reservationData) => {
   try {
     // Notify reception staff
-    await supabase.rpc('send_notification_to_department', {
+    await sendNotification('send_notification_to_department', {
       department_name: 'Reception',
       notification_title: 'New Reservation',
       notification_body: `New reservation for Room ${reservationData.roomNumber} - ${reservationData.guestName}`,
@@ -25,7 +30,7 @@ export const notifyNewReservation = async (reservationData) => {
     });
 
     // Notify managers
-    await supabase.rpc('send_notification_to_role', {
+    await sendNotification('send_notification_to_role', {
       user_role: 'manager',
       notification_title: 'New Reservation',
       notification_body: `${reservationData.guestName} - Room ${reservationData.roomNumber}`,
@@ -45,7 +50,7 @@ export const notifyNewReservation = async (reservationData) => {
  */
 export const notifyCheckIn = async (guestName, roomNumber) => {
   try {
-    await supabase.rpc('send_notification_to_department', {
+    await sendNotification('send_notification_to_department', {
       department_name: 'Housekeeping',
       notification_title: 'Guest Checked In',
       notification_body: `${guestName} checked into Room ${roomNumber}`,
@@ -65,7 +70,7 @@ export const notifyCheckIn = async (guestName, roomNumber) => {
  */
 export const notifyCheckOut = async (guestName, roomNumber) => {
   try {
-    await supabase.rpc('send_notification_to_department', {
+    await sendNotification('send_notification_to_department', {
       department_name: 'Housekeeping',
       notification_title: 'Guest Checked Out',
       notification_body: `Room ${roomNumber} needs cleaning - ${guestName} checked out`,
@@ -89,18 +94,14 @@ export const notifyCheckOut = async (guestName, roomNumber) => {
  */
 export const notifyNewTask = async (taskData, assigneeId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: assigneeId,
-        title: 'New Task Assigned',
-        body: `${taskData.description} - Room ${taskData.room}`,
-        type: taskData.priority === 'High' ? 'warning' : 'info',
-        url: '/tasks',
-        data: { taskId: taskData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [assigneeId],
+      notification_title: 'New Task Assigned',
+      notification_body: `${taskData.description} - Room ${taskData.room}`,
+      notification_type: taskData.priority === 'High' ? 'warning' : 'info',
+      notification_url: '/tasks',
+      notification_data: { taskId: taskData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending task notification:', error);
@@ -113,18 +114,14 @@ export const notifyNewTask = async (taskData, assigneeId) => {
  */
 export const notifyTaskCompleted = async (taskData, managerId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: managerId,
-        title: 'Task Completed',
-        body: `${taskData.description} - Room ${taskData.room} completed`,
-        type: 'success',
-        url: '/tasks',
-        data: { taskId: taskData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [managerId],
+      notification_title: 'Task Completed',
+      notification_body: `${taskData.description} - Room ${taskData.room} completed`,
+      notification_type: 'success',
+      notification_url: '/tasks',
+      notification_data: { taskId: taskData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending task completion notification:', error);
@@ -141,7 +138,7 @@ export const notifyTaskCompleted = async (taskData, managerId) => {
  */
 export const notifyLowStock = async (itemName, currentStock, reorderPoint) => {
   try {
-    await supabase.rpc('send_notification_to_role', {
+    await sendNotification('send_notification_to_role', {
       user_role: 'manager',
       notification_title: 'Low Stock Alert',
       notification_body: `${itemName} is low (${currentStock}/${reorderPoint})`,
@@ -161,7 +158,7 @@ export const notifyLowStock = async (itemName, currentStock, reorderPoint) => {
  */
 export const notifyInventoryRequest = async (requestData) => {
   try {
-    await supabase.rpc('send_notification_to_role', {
+    await sendNotification('send_notification_to_role', {
       user_role: 'manager',
       notification_title: 'New Inventory Request',
       notification_body: `${requestData.requesterName} requested ${requestData.itemCount} items`,
@@ -182,18 +179,14 @@ export const notifyInventoryRequest = async (requestData) => {
  */
 export const notifyInventoryRequestApproved = async (requestData, requesterId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: requesterId,
-        title: 'Request Approved',
-        body: `Your inventory request has been approved`,
-        type: 'success',
-        url: '/tasks',
-        data: { requestId: requestData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [requesterId],
+      notification_title: 'Request Approved',
+      notification_body: `Your inventory request has been approved`,
+      notification_type: 'success',
+      notification_url: '/tasks',
+      notification_data: { requestId: requestData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending approval notification:', error);
@@ -210,33 +203,14 @@ export const notifyInventoryRequestApproved = async (requestData, requesterId) =
  */
 export const notifyNewOrder = async (orderData, barLocation) => {
   try {
-    // Get staff assigned to this bar location
-    const { data: staff, error: staffError } = await supabase
-      .from('auth.users')
-      .select('id')
-      .eq('raw_user_meta_data->>department', 'Food & Beverage')
-      .eq('raw_user_meta_data->>assigned_location', barLocation);
-
-    if (staffError) throw staffError;
-
-    if (staff && staff.length > 0) {
-      const userIds = staff.map(s => s.id);
-      
-      const { error } = await supabase
-        .from('notifications')
-        .insert(
-          userIds.map(userId => ({
-            user_id: userId,
-            title: 'New Order',
-            body: `New order at ${barLocation} - ${orderData.itemCount} items`,
-            type: 'info',
-            url: '/restaurant',
-            data: { orderId: orderData.id }
-          }))
-        );
-
-      if (error) throw error;
-    }
+    await sendNotification('send_notification_to_department', {
+      department_name: 'Food & Beverage',
+      notification_title: 'New Order',
+      notification_body: `New order at ${barLocation} - ${orderData.itemCount} items`,
+      notification_type: 'info',
+      notification_url: '/restaurant',
+      notification_data: { orderId: orderData.id }
+    });
 
     return true;
   } catch (error) {
@@ -250,18 +224,14 @@ export const notifyNewOrder = async (orderData, barLocation) => {
  */
 export const notifyOrderReady = async (orderData, guestId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: guestId,
-        title: 'Order Ready',
-        body: `Your order is ready for pickup/delivery`,
-        type: 'success',
-        url: '/orders',
-        data: { orderId: orderData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [guestId],
+      notification_title: 'Order Ready',
+      notification_body: `Your order is ready for pickup/delivery`,
+      notification_type: 'success',
+      notification_url: '/restaurant',
+      notification_data: { orderId: orderData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending order ready notification:', error);
@@ -278,7 +248,7 @@ export const notifyOrderReady = async (orderData, guestId) => {
  */
 export const notifyMaintenanceRequest = async (requestData) => {
   try {
-    await supabase.rpc('send_notification_to_department', {
+    await sendNotification('send_notification_to_department', {
       department_name: 'Maintenance',
       notification_title: 'Maintenance Request',
       notification_body: `${requestData.description} - Room ${requestData.roomNumber}`,
@@ -303,18 +273,14 @@ export const notifyMaintenanceRequest = async (requestData) => {
  */
 export const notifyPaymentReceived = async (paymentData, managerId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: managerId,
-        title: 'Payment Received',
-        body: `GH₵${paymentData.amount} received from ${paymentData.guestName}`,
-        type: 'success',
-        url: '/billing',
-        data: { paymentId: paymentData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [managerId],
+      notification_title: 'Payment Received',
+      notification_body: `GH₵${paymentData.amount} received from ${paymentData.guestName}`,
+      notification_type: 'success',
+      notification_url: '/billing',
+      notification_data: { paymentId: paymentData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending payment notification:', error);
@@ -327,7 +293,7 @@ export const notifyPaymentReceived = async (paymentData, managerId) => {
  */
 export const notifyOverduePayment = async (invoiceData) => {
   try {
-    await supabase.rpc('send_notification_to_role', {
+    await sendNotification('send_notification_to_role', {
       user_role: 'manager',
       notification_title: 'Overdue Payment',
       notification_body: `Invoice #${invoiceData.invoiceNumber} is overdue - GH₵${invoiceData.amount}`,
@@ -352,18 +318,14 @@ export const notifyOverduePayment = async (invoiceData) => {
  */
 export const notifyShiftStart = async (staffId, shiftData) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: staffId,
-        title: 'Shift Starting Soon',
-        body: `Your shift starts in 30 minutes - ${shiftData.startTime}`,
-        type: 'info',
-        url: '/time-attendance',
-        data: { shiftId: shiftData.id }
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [staffId],
+      notification_title: 'Shift Starting Soon',
+      notification_body: `Your shift starts in 30 minutes - ${shiftData.startTime}`,
+      notification_type: 'info',
+      notification_url: '/time-attendance',
+      notification_data: { shiftId: shiftData.id }
+    });
     return true;
   } catch (error) {
     console.error('Error sending shift notification:', error);
@@ -376,17 +338,13 @@ export const notifyShiftStart = async (staffId, shiftData) => {
  */
 export const notifyShiftEnd = async (staffId) => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert({
-        user_id: staffId,
-        title: 'Shift Ending Soon',
-        body: `Your shift ends in 15 minutes. Please complete handover.`,
-        type: 'warning',
-        url: '/time-attendance'
-      });
-
-    if (error) throw error;
+    await sendNotification('send_notification_to_users', {
+      user_ids: [staffId],
+      notification_title: 'Shift Ending Soon',
+      notification_body: `Your shift ends in 15 minutes. Please complete handover.`,
+      notification_type: 'warning',
+      notification_url: '/time-attendance'
+    });
     return true;
   } catch (error) {
     console.error('Error sending shift end notification:', error);
@@ -403,28 +361,13 @@ export const notifyShiftEnd = async (staffId) => {
  */
 export const notifySystemUpdate = async () => {
   try {
-    // Notify all users
-    const { data: users, error: usersError } = await supabase
-      .from('auth.users')
-      .select('id');
-
-    if (usersError) throw usersError;
-
-    if (users && users.length > 0) {
-      const { error } = await supabase
-        .from('notifications')
-        .insert(
-          users.map(user => ({
-            user_id: user.id,
-            title: 'System Update Available',
-            body: 'A new version is available. Please refresh to update.',
-            type: 'info',
-            url: '/'
-          }))
-        );
-
-      if (error) throw error;
-    }
+    await sendNotification('send_notification_to_role', {
+      user_role: 'all_staff',
+      notification_title: 'System Update Available',
+      notification_body: 'A new version is available. Please refresh to update.',
+      notification_type: 'info',
+      notification_url: '/'
+    });
 
     return true;
   } catch (error) {
@@ -438,27 +381,13 @@ export const notifySystemUpdate = async () => {
  */
 export const notifyScheduledMaintenance = async (maintenanceData) => {
   try {
-    const { data: users, error: usersError } = await supabase
-      .from('auth.users')
-      .select('id');
-
-    if (usersError) throw usersError;
-
-    if (users && users.length > 0) {
-      const { error } = await supabase
-        .from('notifications')
-        .insert(
-          users.map(user => ({
-            user_id: user.id,
-            title: 'Scheduled Maintenance',
-            body: `System maintenance scheduled for ${maintenanceData.date} at ${maintenanceData.time}`,
-            type: 'warning',
-            url: '/'
-          }))
-        );
-
-      if (error) throw error;
-    }
+    await sendNotification('send_notification_to_role', {
+      user_role: 'all_staff',
+      notification_title: 'Scheduled Maintenance',
+      notification_body: `System maintenance scheduled for ${maintenanceData.date} at ${maintenanceData.time}`,
+      notification_type: 'warning',
+      notification_url: '/'
+    });
 
     return true;
   } catch (error) {

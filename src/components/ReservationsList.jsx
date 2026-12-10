@@ -9,8 +9,7 @@ import Navbar from './Navbar';
 import supabase from '../supabaseClient';
 import ReservationViewModal from './ReservationViewModal';
 import ReservationEditModal from './ReservationEditModal';
-import { deleteReservation } from '../services/reservationService';
-import { sendSmsNotification, reservationSmsData } from '../services/smsService';
+import { sendSmsNotification } from '../services/smsService';
 import { saveCheckInRecord } from '../services/operationsService';
 import CheckInValidationModal from './CheckInValidationModal';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
@@ -24,7 +23,6 @@ const ReservationsList = () => {
     error,
     cancelReservation,
     checkInGuest,
-    checkOutGuest,
     rooms,
     refreshData,
     updateReservation
@@ -191,7 +189,7 @@ const ReservationsList = () => {
         const guestData = {
           name: reservation.guest_name,
           email: reservation.guest_email || '',
-          phone: reservation.guest_phone || '',
+          phone: reservation.guest_phone || form.phone || '',
           room: reservation.room_id.toString(),
           checkInDate: new Date(),
           checkOutDate: reservation.check_out_date ? new Date(reservation.check_out_date) : new Date(Date.now() + 86400000 * 3),
@@ -216,14 +214,20 @@ const ReservationsList = () => {
           console.log('Successfully added guest to directory with ID:', guestResult.data?.id);
         }
 
-        // Step 2: DELETE the reservation from the database FIRST
-        console.log('Deleting reservation:', reservation.id);
-        const deleteResult = await deleteReservation(reservation.id);
-        if (!deleteResult.success) {
-          console.error('Error deleting reservation:', deleteResult.error);
-        } else {
-          console.log('Reservation successfully deleted after check-in');
-        }
+        // Keep the booking linked to the active stay and record the confirmed contact.
+        const { data: checkedIn, error: checkInError } = await supabase
+          .from('reservations')
+          .update({
+            status: 'Checked In',
+            guest_phone: reservation.guest_phone || form.phone || null,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', reservation.id)
+          .in('status', ['Reserved', 'Confirmed'])
+          .select('id')
+          .maybeSingle();
+        if (checkInError) throw checkInError;
+        if (!checkedIn) throw new Error('This reservation can no longer be checked in.');
 
         // Step 3: DIRECTLY update the room status in Supabase to ensure consistency
         console.log('Directly updating room status to Occupied for room:', reservation.room_id);
@@ -293,7 +297,7 @@ const ReservationsList = () => {
         });
         document.dispatchEvent(updateOccupancyEvent);
 
-        sendSmsNotification('checked_in', reservation.guest_phone || form.phone, reservationSmsData(reservation));
+        sendSmsNotification('checked_in', checkedIn.id);
 
         alert('Guest checked in successfully and moved to Guest Directory!');
       } catch (error) {
@@ -303,25 +307,8 @@ const ReservationsList = () => {
     }
   };
 
-  // Check-out opens the settlement folio; performCheckOut runs once it is settled
+  // Open the checkout folio for the active room.
   const handleCheckOut = (reservation) => setCheckOutTarget(reservation);
-
-  const performCheckOut = async (reservation) => {
-    if (reservation) {
-      try {
-        // Call the checkOutGuest function from context
-        const result = await checkOutGuest(reservation.room_id);
-
-        if (result.success) {
-          alert('Guest checked out successfully');
-        } else {
-          alert(`Error checking out guest: ${result.error}`);
-        }
-      } catch (error) {
-        alert(`Error: ${error.message}`);
-      }
-    }
-  };
 
   // Helper function to safely format dates
   const formatDate = (dateString) => {
@@ -1429,9 +1416,9 @@ const ReservationsList = () => {
           roomId={checkOutTarget.room_id}
           onCancel={() => setCheckOutTarget(null)}
           onSettled={async () => {
-            const target = checkOutTarget;
             setCheckOutTarget(null);
-            await performCheckOut(target);
+            await refreshData(true);
+            alert('Guest checked out successfully');
           }}
         />
       )}

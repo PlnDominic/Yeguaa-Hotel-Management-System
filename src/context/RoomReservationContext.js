@@ -7,7 +7,7 @@ import {
   updateReservation as updateReservationService
 } from '../services/reservationService';
 import { findStaleRooms } from '../utils/roomReconcile';
-import { sendSmsNotification, reservationSmsData } from '../services/smsService';
+import { sendSmsNotification } from '../services/smsService';
 import {
   validateRoomAvailability,
   markReservationNoShow,
@@ -369,78 +369,6 @@ export const RoomReservationProvider = ({ children }) => {
   };
 
   // Guest check-out operation
-  const checkOutGuest = async (roomId) => {
-    try {
-      // Update local state first
-      dispatch({
-        type: 'UPDATE_ROOM_STATUS',
-        payload: { roomId, status: 'Available' }
-      });
-
-      // Persist the room status even when no reservation row exists (check-in removes it)
-      const { error: roomError } = await supabase
-        .from('rooms')
-        .update({ status: 'Available', updated_at: new Date().toISOString() })
-        .eq('id', roomId);
-      if (roomError) throw roomError;
-
-      await supabase
-        .from('guests')
-        .update({ status: 'Checked Out', updated_at: new Date().toISOString() })
-        .eq('room', String(roomId))
-        .eq('status', 'Checked In');
-
-      // Find the active reservation for this room
-      const activeReservation = state.reservations.find(
-        res => res.room_id === roomId && res.status === 'Checked In'
-      );
-
-      if (activeReservation) {
-        // Update local state
-        const updatedReservation = {
-          ...activeReservation,
-          status: 'Checked Out',
-          updated_at: new Date().toISOString()
-        };
-
-        dispatch({
-          type: 'UPDATE_RESERVATION',
-          payload: updatedReservation
-        });
-
-        // Update room status in database
-        const roomUpdateResult = await supabase
-          .from('rooms')
-          .update({ status: 'Available', updated_at: new Date().toISOString() })
-          .eq('id', roomId);
-
-        if (roomUpdateResult.error) {
-          throw roomUpdateResult.error;
-        }
-
-        // Update reservation in database
-        const { error } = await updateReservationService(
-          activeReservation.id,
-          {
-            status: 'Checked Out',
-            updated_at: new Date().toISOString()
-          }
-        );
-
-        if (error) {
-          throw error;
-        }
-
-        sendSmsNotification('checked_out', activeReservation.guest_phone, reservationSmsData(activeReservation));
-      }
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error checking out guest:', error);
-      return { success: false, error: error.message };
-    }
-  };
-
   // Create a reservation without check-in
   const createReservation = async (roomId, reservationDetails) => {
     try {
@@ -525,7 +453,7 @@ export const RoomReservationProvider = ({ children }) => {
       // Update the local reservation with the real ID
       dispatch({ type: 'UPDATE_RESERVATION', payload: { ...newReservation, id: data.id } });
 
-      sendSmsNotification('reservation_created', reservationData.guest_phone, reservationSmsData(reservationData));
+      sendSmsNotification('reservation_created', data.id);
 
       return { success: true, data };
     } catch (error) {
@@ -569,7 +497,7 @@ export const RoomReservationProvider = ({ children }) => {
         }
       });
 
-      sendSmsNotification('reservation_cancelled', reservation.guest_phone, reservationSmsData(reservation, { fee }));
+      sendSmsNotification('reservation_cancelled', reservation.id);
 
       return { success: true };
     } catch (error) {
@@ -587,7 +515,7 @@ export const RoomReservationProvider = ({ children }) => {
     if (result.error) return { success: false, error: result.error.message };
     dispatch({ type: 'UPDATE_RESERVATION', payload: result.data });
     dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: reservation.room_id, status: 'Available' } });
-    sendSmsNotification('no_show', reservation.guest_phone, reservationSmsData(reservation));
+    sendSmsNotification('no_show', reservation.id);
     return { success: true, data: result.data };
   };
 
@@ -598,10 +526,7 @@ export const RoomReservationProvider = ({ children }) => {
     dispatch({ type: 'UPDATE_RESERVATION', payload: result.data });
     dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: reservation.room_id, status: 'Available' } });
     dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: room.id, status: 'Reserved' } });
-    sendSmsNotification('reservation_updated', reservation.guest_phone, {
-      ...reservationSmsData(reservation),
-      roomNumber: room.room_number || result.data?.room_number
-    });
+    sendSmsNotification('reservation_updated', reservation.id);
     return { success: true, data: result.data };
   };
 
@@ -657,13 +582,7 @@ export const RoomReservationProvider = ({ children }) => {
       // Cancelling / checking out / moving a reservation must release its room
       await reconcileRoomStatuses();
 
-      sendSmsNotification('reservation_updated', reservationData.phoneNumber || reservationData.guest_phone, {
-        guestName: reservationData.guestName || reservationData.guest_name,
-        roomNumber: reservationData.roomNumber || reservationData.room_number,
-        checkInDate: reservationData.checkInDate || reservationData.check_in_date,
-        checkOutDate: reservationData.checkOutDate || reservationData.check_out_date,
-        roomRate: reservationData.roomPrice || reservationData.room_rate
-      });
+      sendSmsNotification('reservation_updated', reservationData.id);
 
       return { success: true };
     } catch (error) {
@@ -891,7 +810,6 @@ export const RoomReservationProvider = ({ children }) => {
     revenue: state.revenue,
     refreshData,
     checkInGuest,
-    checkOutGuest,
     createReservation,
     cancelReservation,
     updateReservation,
@@ -914,7 +832,6 @@ export const RoomReservationProvider = ({ children }) => {
     state.revenue,
     refreshData,
     checkInGuest,
-    checkOutGuest,
     createReservation,
     cancelReservation,
     updateReservation,
