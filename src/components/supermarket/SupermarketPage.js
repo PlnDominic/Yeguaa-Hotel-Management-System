@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
 import DashboardLayout from '../DashboardLayout';
@@ -13,7 +13,6 @@ import {
     FaMinus,
     FaMoneyBillWave,
     FaCreditCard,
-    FaHotel,
     FaReceipt,
     FaTimes,
     FaBoxOpen,
@@ -27,7 +26,7 @@ import toast from 'react-hot-toast';
 import SalesHistory from './SalesHistory';
 
 const SupermarketPage = () => {
-    const { fetchDepartmentStock, addTransaction, categories } = useInventory();
+    const { fetchDepartmentStock, categories } = useInventory();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
@@ -39,7 +38,10 @@ const SupermarketPage = () => {
     const [categoryFilter, setCategoryFilter] = useState('');
     const [cart, setCart] = useState([]);
     const [isProcessing, setIsProcessing] = useState(false);
-    const [paymentMethod, setPaymentMethod] = useState('cash'); // cash, card, room
+    const [paymentMethod, setPaymentMethod] = useState('cash');
+    const checkoutAttempt = useRef(null);
+    const checkoutInFlight = useRef(false);
+    const [checkoutError, setCheckoutError] = useState(null);
 
     // Receipt State
     const [showReceipt, setShowReceipt] = useState(false);
@@ -125,18 +127,6 @@ const SupermarketPage = () => {
         });
     };
 
-    // Update price in cart (Temporary)
-    const updateCartPrice = (itemId, newPrice) => {
-        setCart(prevCart => {
-            return prevCart.map(item => {
-                if (item.id === itemId) {
-                    return { ...item, selling_price: parseFloat(newPrice) || 0 };
-                }
-                return item;
-            });
-        });
-    };
-
     // Persistent Price Editing Functions
     const startEditingPrice = (e, item) => {
         e.stopPropagation(); // Prevent adding to cart
@@ -189,81 +179,33 @@ const SupermarketPage = () => {
     }, [cart]);
 
     const handleCheckout = async () => {
-        if (cart.length === 0) return;
-
+        if (!cart.length || checkoutInFlight.current) return;
+        checkoutInFlight.current = true;
         setIsProcessing(true);
+        setCheckoutError(null);
         try {
-            const totalAmount = cartTotal;
-            const receiptNumber = `RCP-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`;
-            const user = (await supabase.auth.getUser()).data.user;
-
-            // 1. Create Sale Record
-            const { data: saleData, error: saleError } = await supabase
-                .from('supermarket_sales')
-                .insert([{
-                    receipt_number: receiptNumber,
-                    total_amount: totalAmount,
-                    payment_method: paymentMethod,
-                    created_by: user?.id
-                }])
-                .select()
-                .single();
-
-            if (saleError) throw saleError;
-
-            // 2. Create Sale Items
-            const saleItems = cart.map(item => ({
-                sale_id: saleData.id,
-                item_id: item.id,
-                item_name: item.name,
-                quantity: item.quantity,
-                unit_price: item.selling_price,
-                total_price: item.selling_price * item.quantity
-            }));
-
-            const { error: itemsError } = await supabase
-                .from('supermarket_sale_items')
-                .insert(saleItems);
-
-            if (itemsError) throw itemsError;
-
-            // 3. Update Inventory (Deduct Stock)
-            const promises = cart.map(item =>
-                addTransaction({
-                    item_id: item.id,
-                    transaction_type: 'sale',
-                    quantity: item.quantity,
-                    unit_price: item.selling_price,
-                    total_price: item.selling_price * item.quantity,
-                    transaction_date: new Date().toISOString(),
-                    notes: `POS Sale - ${receiptNumber} - ${paymentMethod}`,
-                    department_name: 'Supermarket',
-                    reference_number: receiptNumber,
-                    transfer_from: 'Supermarket'
-                })
-            );
-
-            await Promise.all(promises);
-
-            toast.success('Sale completed successfully!');
-
-            // Prepare receipt data
-            setLastSale({
-                ...saleData,
-                items: saleItems,
-                created_at: new Date().toISOString()
+            const items = cart.map(item => ({ item_id: item.id, quantity: item.quantity, unit_price: Number(item.selling_price) }));
+            const signature = JSON.stringify([paymentMethod, items]);
+            if (checkoutAttempt.current?.signature !== signature) {
+                checkoutAttempt.current = { signature, id: crypto.randomUUID() };
+            }
+            const { data: sale, error } = await supabase.rpc('checkout_supermarket', {
+                p_sale_id: checkoutAttempt.current.id,
+                p_method: paymentMethod,
+                p_items: items
             });
+            if (error) throw error;
+            checkoutAttempt.current = null;
+            setLastSale(sale);
             setShowReceipt(true);
-
             setCart([]);
-            setShowCart(false); // Close mobile cart
-            // Refresh stock
-            const stock = await fetchDepartmentStock('Supermarket');
-            setDepartmentItems(stock);
+            setShowCart(false);
+            toast.success('Sale completed successfully!');
+            setDepartmentItems(await fetchDepartmentStock('Supermarket'));
         } catch (error) {
-            console.error('Checkout error:', error);
-            toast.error('Failed to process sale: ' + error.message);
+            setCheckoutError(error.message || 'Could not complete the sale.');
         } finally {
+            checkoutInFlight.current = false;
             setIsProcessing(false);
         }
     };
@@ -465,16 +407,7 @@ const SupermarketPage = () => {
                                             <h4 className={`font-medium text-sm sm:text-base truncate ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{item.name}</h4>
                                             <div className="flex items-center gap-2 mt-1">
                                                 <span className={`text-xs sm:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>₵</span>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    step="0.01"
-                                                    value={item.selling_price}
-                                                    onChange={(e) => updateCartPrice(item.id, e.target.value)}
-                                                    className={`w-16 sm:w-20 px-2 py-1 text-xs sm:text-sm rounded border focus:outline-none focus:ring-1 focus:ring-blue-500 ${isDarkMode
-                                                        ? 'bg-gray-600 border-gray-500 text-white'
-                                                        : 'bg-white border-gray-300 text-gray-900'}`}
-                                                />
+                                                <span className="text-xs">{Number(item.selling_price).toFixed(2)}</span>
                                                 <span className={`text-xs sm:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                                                     x {item.quantity}
                                                 </span>
@@ -524,7 +457,7 @@ const SupermarketPage = () => {
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 mb-3 sm:mb-4">
+                            <div className="grid grid-cols-2 gap-2 mb-3 sm:mb-4">
                                 <button
                                     onClick={() => setPaymentMethod('cash')}
                                     className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-lg border transition-colors ${paymentMethod === 'cash'
@@ -545,18 +478,9 @@ const SupermarketPage = () => {
                                     <FaCreditCard className="mb-1 text-sm sm:text-base" />
                                     <span className="text-xs">Card</span>
                                 </button>
-                                <button
-                                    onClick={() => setPaymentMethod('room')}
-                                    className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-lg border transition-colors ${paymentMethod === 'room'
-                                        ? 'bg-blue-600 text-white border-blue-600'
-                                        : isDarkMode ? 'border-gray-600 text-gray-400 hover:bg-gray-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                                        }`}
-                                >
-                                    <FaHotel className="mb-1 text-sm sm:text-base" />
-                                    <span className="text-xs">Room</span>
-                                </button>
                             </div>
 
+                            {checkoutError && <p role="alert" className="mb-3 text-sm text-red-600">{checkoutError}</p>}
                             <button
                                 onClick={handleCheckout}
                                 disabled={cart.length === 0 || isProcessing}

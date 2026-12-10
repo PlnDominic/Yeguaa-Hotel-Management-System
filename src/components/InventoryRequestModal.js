@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useInventory } from '../context/InventoryContext';
-import { useUser } from '../context/UserContext';
 import { FaTimes, FaPlus, FaMinus } from 'react-icons/fa';
 import supabase from '../supabaseClient';
 import toast from 'react-hot-toast';
@@ -9,19 +8,20 @@ import toast from 'react-hot-toast';
 const InventoryRequestModal = ({ isOpen, onClose, onRequestSubmitted }) => {
   const { theme } = useTheme();
   const { inventoryItems } = useInventory();
-  const { user } = useUser();
   const isDarkMode = theme === 'dark';
 
   const [selectedItems, setSelectedItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState(null);
 
   useEffect(() => {
     if (!isOpen) {
       setSelectedItems([]);
       setSearchTerm('');
       setNotes('');
+      setSubmissionError(null);
     }
   }, [isOpen]);
 
@@ -29,7 +29,7 @@ const InventoryRequestModal = ({ isOpen, onClose, onRequestSubmitted }) => {
 
   const filteredItems = inventoryItems.filter(item =>
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.sku.toLowerCase().includes(searchTerm.toLowerCase())
+    (item.sku || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const addItemToRequest = (item) => {
@@ -59,6 +59,7 @@ const InventoryRequestModal = ({ isOpen, onClose, onRequestSubmitted }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
     if (selectedItems.length === 0) {
       toast.error('Please select at least one item');
@@ -66,45 +67,17 @@ const InventoryRequestModal = ({ isOpen, onClose, onRequestSubmitted }) => {
     }
 
     setIsSubmitting(true);
-
+    setSubmissionError(null);
     try {
-      // Create the inventory request
-      const { data: requestData, error: requestError } = await supabase
-        .from('inventory_requests')
-        .insert([{
-          requested_by: user?.id,
-          requester_name: user?.fullName || user?.username,
-          department: user?.department || 'Housekeeping',
-          status: 'pending',
-          notes: notes,
-          created_at: new Date().toISOString()
-        }])
-        .select()
-        .single();
-
-      if (requestError) throw requestError;
-
-      // Create request items
-      const requestItems = selectedItems.map(item => ({
-        request_id: requestData.id,
-        item_id: item.id,
-        item_name: item.name,
-        quantity_requested: item.quantity,
-        unit_of_measure: item.unit_of_measure
-      }));
-
-      const { error: itemsError } = await supabase
-        .from('inventory_request_items')
-        .insert(requestItems);
-
-      if (itemsError) throw itemsError;
-
-      toast.success('Inventory request submitted successfully!');
-      onRequestSubmitted && onRequestSubmitted();
+      const { error } = await supabase.rpc('submit_housekeeping_inventory_request', {
+        p_items: selectedItems.map(item => ({ item_id: item.id, quantity: item.quantity })),
+        p_notes: notes
+      });
+      if (error) throw error;
+      onRequestSubmitted?.();
       onClose();
     } catch (error) {
-      console.error('Error submitting request:', error);
-      toast.error('Failed to submit request: ' + error.message);
+      setSubmissionError(error.message || 'Could not submit the request.');
     } finally {
       setIsSubmitting(false);
     }
@@ -129,6 +102,7 @@ const InventoryRequestModal = ({ isOpen, onClose, onRequestSubmitted }) => {
 
         {/* Body */}
         <form onSubmit={handleSubmit}>
+          {submissionError && <p role="alert" className="px-6 pt-4 text-sm text-red-600">{submissionError}</p>}
           <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Left Column - Available Items */}
