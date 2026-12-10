@@ -1,144 +1,60 @@
+import HotelWordmark from './HotelWordmark';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
+const ARCH = '999px 999px 18px 18px';
+
+// One moment: the courtyard arch opens, the name settles under it, then everything fades out.
 const SplashScreen = ({ onComplete }) => {
-  const [stage, setStage] = useState('logo'); // 'logo', 'name', 'fade'
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    // Logo animation stage
-    const logoTimer = setTimeout(() => {
-      setStage('name');
-    }, 1500);
-
-    // Name animation stage
-    const nameTimer = setTimeout(() => {
-      setStage('fade');
-    }, 3000);
-
-    // Complete and hide splash
-    const completeTimer = setTimeout(() => {
-      if (onComplete) onComplete();
-    }, 3800);
-
-    return () => {
-      clearTimeout(logoTimer);
-      clearTimeout(nameTimer);
-      clearTimeout(completeTimer);
-    };
+    const fade = setTimeout(() => setLeaving(true), 2700);
+    const done = setTimeout(() => { if (onComplete) onComplete(); }, 3300);
+    return () => { clearTimeout(fade); clearTimeout(done); };
   }, [onComplete]);
 
   return (
-    <AnimatePresence>
+    <motion.div
+      initial={{ opacity: 1 }}
+      animate={{ opacity: leaving ? 0 : 1 }}
+      transition={{ duration: 0.6 }}
+      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-8 overflow-hidden px-6"
+      style={{ background: 'radial-gradient(50rem 36rem at 50% 40%, rgba(250,36,60,.3), transparent 65%), #2a070d' }}
+    >
       <motion.div
-        initial={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.5 }}
-        className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden"
+        initial={{ clipPath: 'inset(45% 30% 45% 30% round 999px)', scale: 0.9 }}
+        animate={{ clipPath: 'inset(-12px round 999px 999px 18px 18px)', scale: 1 }}
+        transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}
         style={{
-          background: '#FA243C',
+          width: 'min(60vw, 15rem)',
+          aspectRatio: '4 / 5',
+          borderRadius: ARCH,
+          background: 'url(/hotel-hero.webp) center 62% / cover no-repeat',
+          boxShadow: '0 0 0 2px #E8B84A, 0 0 0 9px #2a070d, 0 0 0 10px rgba(232,184,74,.45)',
         }}
+        role="img"
+        aria-label="Yeguaa Hotel courtyard"
+      />
+
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 1.0, ease: 'easeOut' }}
+        className="w-full text-center"
       >
-
-
-        {/* Main content container */}
-        <div className="relative z-10 flex flex-col items-center justify-center">
-          {/* Logo Animation */}
-          <motion.div
-            initial={{ scale: 0, rotate: -180, opacity: 0 }}
-            animate={{
-              scale: stage === 'logo' || stage === 'name' ? 1 : 0.8,
-              rotate: 0,
-              opacity: stage === 'fade' ? 0 : 1,
-            }}
-            transition={{
-              duration: 1,
-              ease: [0.6, 0.05, 0.01, 0.9],
-            }}
-            className="mb-8"
-          >
-            {/* Logo container - white rectangular with stroke */}
-            <div className="relative">
-              <motion.div
-                className="relative bg-white p-8 shadow-2xl border-4 border-orange-600"
-                style={{
-                  borderRadius: '16px',
-                  borderColor: '#FA243C',
-                }}
-              >
-                <img
-                  src="/logo256.png"
-                  alt="Yeguaa HMS Logo"
-                  className="w-32 h-32 md:w-40 md:h-40 object-contain"
-                />
-              </motion.div>
-            </div>
-          </motion.div>
-
-          {/* Hotel Name Animation */}
-          <AnimatePresence>
-            {(stage === 'name' || stage === 'fade') && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: stage === 'fade' ? 0 : 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.8, ease: 'easeOut' }}
-                className="text-center"
-              >
-                {/* Main hotel name */}
-                <motion.h1
-                  className="text-4xl md:text-6xl text-white mb-2"
-                  style={{
-                    textShadow: '0 4px 20px rgba(0,0,0,0.3)',
-                    fontFamily: "'Playfair Display', serif",
-                    fontWeight: '900',
-                  }}
-                >
-                  {'Yeguaa'.split('').map((letter, index) => (
-                    <motion.span
-                      key={index}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.3,
-                        delay: index * 0.1,
-                        ease: 'easeOut',
-                      }}
-                    >
-                      {letter}
-                    </motion.span>
-                  ))}
-                </motion.h1>
-
-                {/* Subtitle */}
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.8 }}
-                  className="text-xl md:text-2xl text-white/90 font-light tracking-wider"
-                  style={{
-                    textShadow: '0 2px 10px rgba(0,0,0,0.2)',
-                  }}
-                >
-                  Hotel Management System
-                </motion.p>
-
-                {/* Decorative line */}
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: '100%' }}
-                  transition={{ duration: 0.8, delay: 1.2 }}
-                  className="h-0.5 bg-gradient-to-r from-transparent via-white to-transparent mt-4 mx-auto max-w-xs"
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-
-        </div>
-
-
+        <HotelWordmark className="mx-auto block h-auto w-[78vw] max-w-md" />
+        <p className="mt-4 text-sm tracking-wide" style={{ color: 'rgba(246,236,214,.7)' }}>Hotel Management System</p>
       </motion.div>
-    </AnimatePresence>
+
+      <motion.div
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 2.4, delay: 0.3, ease: 'linear' }}
+        className="absolute bottom-0 left-0 h-[3px] w-full origin-left"
+        style={{ background: '#E8B84A' }}
+      />
+    </motion.div>
   );
 };
 
