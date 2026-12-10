@@ -21,6 +21,9 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Missing reservation details' }, { status: 400 });
     }
 
+    if (d.kind && !['reservation', 'checked_in', 'checked_out'].includes(d.kind)) {
+      return NextResponse.json({ success: false, error: 'Unknown email type' }, { status: 400 });
+    }
     const result = await sendReservationConfirmation({ ...d, email });
     if (result.skipped) {
       return NextResponse.json({ success: true, skipped: true, message: 'Email service not configured - email not sent' });

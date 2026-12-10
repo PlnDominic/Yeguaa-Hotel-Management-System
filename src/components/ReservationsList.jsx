@@ -10,6 +10,7 @@ import supabase from '../supabaseClient';
 import ReservationViewModal from './ReservationViewModal';
 import ReservationEditModal from './ReservationEditModal';
 import { sendSmsNotification } from '../services/smsService';
+import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 import { saveCheckInRecord } from '../services/operationsService';
 import CheckInValidationModal from './CheckInValidationModal';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
@@ -298,6 +299,16 @@ const ReservationsList = () => {
         document.dispatchEvent(updateOccupancyEvent);
 
         sendSmsNotification('checked_in', checkedIn.id);
+        if (reservation.guest_email) {
+          sendReservationConfirmationEmail({
+            kind: 'checked_in', email: reservation.guest_email, guestName: reservation.guest_name,
+            roomNumber: reservation.room_number, roomType: reservation.room_type,
+            checkInDate: reservation.check_in_date, checkOutDate: reservation.check_out_date,
+            adults: reservation.adults, children: reservation.children,
+            nights: Math.max(1, Math.ceil((new Date(reservation.check_out_date) - new Date(reservation.check_in_date)) / 86400000) || 1),
+            reference: String(checkedIn.id).slice(0, 8).toUpperCase(),
+          });
+        }
 
         alert('Guest checked in successfully and moved to Guest Directory!');
       } catch (error) {

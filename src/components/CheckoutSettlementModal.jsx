@@ -3,6 +3,7 @@ import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
 import { calculateFolio } from '../services/operationsService';
 import { sendSmsNotification } from '../services/smsService';
+import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
 const PAYMENT_METHODS = { Cash: 'cash', 'Mobile Money': 'mobile_money', Card: 'card', 'Bank Transfer': 'bank' };
 
@@ -127,6 +128,19 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
     }
     if (data.reservation_id) sendSmsNotification('checked_out', data.reservation_id);
     else if (data.guest_id) sendSmsNotification('checked_out', data.guest_id, { source: 'guest' });
+    const stayId = data.reservation_id || data.guest_id;
+    if (stayId) {
+      supabase.from(data.reservation_id ? 'reservations' : 'guests').select('*').eq('id', stayId).maybeSingle().then(({ data: stay }) => {
+        const to = stay?.email || stay?.guest_email;
+        if (to) {
+          sendReservationConfirmationEmail({
+            kind: 'checked_out', email: to, guestName: quote?.guest_name || stay?.guest_name || stay?.name, roomNumber: quote?.room_number,
+            checkInDate: checkIn, checkOutDate: checkOut, nights: folio.nights, totalCharges: folio.totalDue, balance: folio.balance,
+            reference: String(stayId).slice(0, 8).toUpperCase(),
+          });
+        }
+      });
+    }
     onSettled(data);
   };
 

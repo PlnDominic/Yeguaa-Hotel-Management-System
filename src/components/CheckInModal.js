@@ -5,6 +5,7 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import { StepModal, Step, Field, RoomCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { sendSmsNotification } from '../services/smsService';
+import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
 const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
     const { theme } = useTheme();
@@ -118,6 +119,13 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest }) => {
                 if (result?.success === false) return; // not saved: no confirmation, keep the modal open
                 if (result?.data?.id) {
                     sendSmsNotification('checked_in', result.data.id, { source: 'guest' });
+                    if (email.trim()) {
+                        sendReservationConfirmationEmail({
+                            kind: 'checked_in', email: email.trim(), guestName: trimmedName, roomNumber: guestInfo.room,
+                            checkInDate: guestInfo.checkIn, checkOutDate: guestInfo.checkOut, nights,
+                            reference: String(result.data.id).slice(0, 8).toUpperCase(),
+                        });
+                    }
                 }
                 onClose(); // Close the modal after adding the guest
             } catch (error) {
