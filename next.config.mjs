@@ -33,6 +33,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Drop console.log/debug from production bundles (console.error/warn are kept).
+  compiler: { removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false },
   // Lint errors fail the build (warnings do not): see .eslintrc.json.
   eslint: { ignoreDuringBuilds: false },
   // The Rooms page was removed; old bookmarks land on the dashboard.

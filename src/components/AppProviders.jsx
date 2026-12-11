@@ -1,4 +1,5 @@
 'use client';
+import { installErrorReporting } from '@/lib/reportError';
 import React, { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import SplashScreen from './SplashScreen';
@@ -45,7 +46,7 @@ function ConfiguredProviders({ children }) {
     if (!sessionStorage.getItem('hasSeenSplash')) setShowSplash(true);
     preloadAllPages();
     document.documentElement.classList.add('hms-ready');
-    startOffline();
+    startOffline(); installErrorReporting();
     registerServiceWorker();
   }, []);
 
