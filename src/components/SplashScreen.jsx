@@ -5,7 +5,7 @@ import { HOTEL_NAME, HOTEL_WORDMARK } from '../lib/hotelBrand';
 
 const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['300', '400', '500'], display: 'swap' });
 
-const LINE = 'rgba(255,255,255,.85)';
+const LINE = '#FA243C';
 const EASE = [0.22, 1, 0.36, 1];
 
 // One piece of the hotel wordmark: wipes in from the left, sharpens, then a light sweeps across the letters.
@@ -29,7 +29,7 @@ const LogoPiece = ({ still, src, width, height, alt, className, style, delay = 0
         style={{
           WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`,
           WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
-          background: 'linear-gradient(100deg, transparent 35%, rgba(255,246,220,.85) 50%, transparent 65%)',
+          background: 'linear-gradient(100deg, transparent 35%, rgba(255,255,255,.9) 50%, transparent 65%)',
           backgroundSize: '250% 100%',
         }}
         initial={{ backgroundPosition: '120% 0' }}
@@ -77,13 +77,13 @@ const SplashScreen = ({ onComplete }) => {
       animate={leaving ? { opacity: 0, scale: 1.02 } : { opacity: 1, scale: 1 }}
       transition={{ duration: 0.8, ease: EASE }}
       className={`${serif.className} fixed inset-0 z-[9999] flex select-none items-center justify-center overflow-hidden px-6`}
-      style={{ left: 0, right: 0, background: 'radial-gradient(120% 90% at 50% 42%, #FF3B52 0%, #FA243C 45%, #D91530 100%)' }}
+      style={{ left: 0, right: 0, background: '#FFFFFF' }}
     >
       {/* Warm candle-light glow that slowly breathes behind the crest */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[42%] h-[90vmin] w-[90vmin] rounded-full"
-        style={{ x: '-50%', y: '-50%', background: 'radial-gradient(circle, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 40%, transparent 70%)' }}
+        style={{ x: '-50%', y: '-50%', background: 'radial-gradient(circle, rgba(250,36,60,.10) 0%, rgba(250,36,60,.03) 40%, transparent 70%)' }}
         initial={still ? false : { opacity: 0, scale: 0.8 }}
         animate={still ? { opacity: 1 } : { opacity: [0, 1, 0.75, 1], scale: [0.8, 1, 1.05, 1] }}
         transition={{ duration: 4, ease: 'easeInOut' }}
@@ -92,7 +92,7 @@ const SplashScreen = ({ onComplete }) => {
       {/* Fine film grain for a printed, tactile finish */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay"
+        className="pointer-events-none absolute inset-0 opacity-[0.035] mix-blend-multiply"
         style={{ backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")" }}
       />
 
@@ -126,7 +126,7 @@ const SplashScreen = ({ onComplete }) => {
 
         <motion.p
           className="mt-8 text-[15px] italic sm:text-[17px]"
-          style={{ color: 'rgba(255,255,255,.9)' }}
+          style={{ color: '#3A3A3C' }}
           {...rise(2.3)}
         >
           Where every stay is a welcome home
@@ -135,7 +135,7 @@ const SplashScreen = ({ onComplete }) => {
 
       <motion.p
         className="absolute bottom-10 left-0 right-0 pl-[0.3em] text-center font-sans text-[10px] uppercase tracking-[0.3em] sm:bottom-14"
-        style={{ color: 'rgba(255,255,255,.7)' }}
+        style={{ color: '#8E8E93' }}
         {...rise(2.6)}
       >
         Hotel Management System
