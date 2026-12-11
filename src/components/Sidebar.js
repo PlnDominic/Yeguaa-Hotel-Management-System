@@ -150,6 +150,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         <nav id="hotel-sidebar-navigation" className="hotel-sidebar-navigation" aria-label="Hotel navigation">
           {[...linkGroups].map(([section, links]) => (
             <ul key={section} aria-label={section}>
+              {isOpen && <li className="hotel-sidebar-heading" aria-hidden="true">{section}</li>}
               {links.map(link => (
                 <li key={link.path}>
                   <Link to={link.path} onClick={closeMobileSidebar} title={isOpen ? undefined : link.name}
