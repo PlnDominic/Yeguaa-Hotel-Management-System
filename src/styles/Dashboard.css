@@ -217,3 +217,43 @@
     grid-template-columns: 1fr;
   }
 } 
+/* ---------- Dashboard (monochrome cards, after the reference layout) ---------- */
+.db { color: var(--am-text); }
+.db-card { background: var(--am-card); border: 1px solid var(--am-line); border-radius: 16px; padding: 24px; }
+html.light .db-card { background: #ffffff; }
+.db-label { font-size: 14px; font-weight: 500; color: var(--am-sub); }
+.db-sub { font-size: 13px; color: var(--am-sub); }
+.db-kpi { display: flex; flex-direction: column; gap: 4px; }
+.db-kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.db-big { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.db-pill { display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--am-select); color: var(--am-text); white-space: nowrap; }
+.db-delta { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.db-delta i { font-size: 9px; width: 16px; height: 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #000; }
+.db-delta.up { color: #22c55e; } .db-delta.up i { background: #22c55e; }
+.db-delta.down { color: #FA243C; } .db-delta.down i { background: #FA243C; color: #fff; }
+
+.db-tabs { display: flex; border-bottom: 1px solid var(--am-line); }
+main .db-tab { flex: 1; background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 10px 4px; font-size: 14px; font-weight: 500; color: var(--am-sub); box-shadow: inset 0 -2px 0 transparent; cursor: pointer; }
+main .db-tab.active { color: var(--am-text); box-shadow: inset 0 -2px 0 var(--am-text) !important; }
+
+.db-segs { display: flex; gap: 4px; height: 6px; }
+.db-seg { flex-basis: 0; min-width: 6px; border-radius: 999px; }
+.s0 { background: var(--am-text); } .s1 { background: #8a8a8a; } .s2 { background: #525252; } .s3 { background: #c4c4c4; }
+html.light .s2 { background: #b5b5b5; } html.light .s3 { background: #e0e0e0; }
+.db-mini { border: 1px solid var(--am-line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.db-mini-bar { width: 28px; height: 4px; border-radius: 999px; }
+.db-mini-value { font-size: 20px; font-weight: 600; }
+
+.db-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--am-line); border-radius: 12px; cursor: pointer; transition: background .15s; }
+.db-row:hover { background: var(--am-select); }
+.db-row-title { font-size: 14px; font-weight: 500; }
+.db-empty { padding: 32px 0; text-align: center; font-size: 14px; color: var(--am-sub); }
+main .db-link { background: transparent !important; border: 0 !important; padding: 8px 0 0; font-size: 13px; font-weight: 500; color: var(--am-text); cursor: pointer; }
+
+.db-room { padding: 10px 12px; border: 1px solid var(--am-line); border-radius: 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+.db-room:hover { background: var(--am-select); border-color: transparent; }
+.db-room-no { font-size: 16px; font-weight: 600; }
+.db-room-price { font-size: 12px; color: var(--am-sub); margin-top: 2px; }
+.db-dot { width: 8px; height: 8px; border-radius: 999px; background: #737373; display: inline-block; flex: none; }
+.db-dot-available { background: #22c55e; } .db-dot-occupied { background: #FA243C; } .db-dot-reserved { background: var(--am-text); }
+.db-dot-maintenance { background: #f59e0b; } .db-dot-cleaning { background: #737373; }

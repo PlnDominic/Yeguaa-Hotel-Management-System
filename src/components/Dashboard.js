@@ -269,6 +269,7 @@ const Dashboard = () => {
     popularItems: []
   });
   const [restaurantDateRange, setRestaurantDateRange] = useState('all'); // 'today', 'week', 'month', 'all'
+  const [deskTab, setDeskTab] = useState('rooms');
 
   // Stats calculation with defensive coding - use contextRooms as primary source
   const activeRooms = contextRooms && contextRooms.length > 0 ? contextRooms : rooms;
@@ -1103,73 +1104,45 @@ const Dashboard = () => {
         ? revenueData.values
         : [0, 0, 0, 0, 0, 0, 0];
 
+      const ink = isDarkMode ? '#ffffff' : '#000000';
+      const sub = isDarkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.5)';
+      const grid = isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
       const option = {
-        title: {
-          text: 'Daily Revenue (GH₵)',
-          left: 'center',
-          textStyle: {
-            color: isDarkMode ? '#ffffff' : '#333333'
-          }
-        },
+        grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
         tooltip: {
           trigger: 'axis',
-          formatter: '{b}: GH₵{c}'
+          backgroundColor: isDarkMode ? '#1f1f1f' : '#ffffff',
+          borderColor: grid,
+          textStyle: { color: ink, fontSize: 13 },
+          axisPointer: { type: 'line', lineStyle: { color: sub, width: 1 } },
+          formatter: (params) => `${params[0].axisValue}<br/><b>GH₵${Number(params[0].value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>`
         },
         xAxis: {
           type: 'category',
+          boundaryGap: false,
           data: days,
-          axisLine: {
-            lineStyle: {
-              color: isDarkMode ? '#555555' : '#cccccc'
-            }
-          },
-          axisLabel: {
-            color: isDarkMode ? '#cccccc' : '#333333'
-          }
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: { color: sub, fontSize: 12, margin: 14 }
         },
         yAxis: {
           type: 'value',
-          axisLine: {
-            lineStyle: {
-              color: isDarkMode ? '#555555' : '#cccccc'
-            }
-          },
-          axisLabel: {
-            color: isDarkMode ? '#cccccc' : '#333333',
-            formatter: 'GH₵{value}'
-          },
-          splitLine: {
-            lineStyle: {
-              color: isDarkMode ? '#333333' : '#eeeeee'
-            }
-          }
+          axisLabel: { color: sub, fontSize: 12, formatter: (v) => (v >= 1000 ? `${v / 1000}k` : v) },
+          splitLine: { lineStyle: { color: grid, type: 'dashed' } }
         },
         series: [
           {
             data: values,
             type: 'line',
-            smooth: true,
-            symbol: 'circle',
+            smooth: 0.3,
+            showSymbol: false,
             symbolSize: 8,
-            lineStyle: {
-              color: '#FA243C',
-              width: 3
-            },
-            itemStyle: {
-              color: '#FA243C',
-              borderColor: isDarkMode ? '#000000' : '#ffffff',
-              borderWidth: 2
-            },
+            lineStyle: { color: isDarkMode ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.75)', width: 2 },
+            itemStyle: { color: ink, borderColor: isDarkMode ? '#121212' : '#ffffff', borderWidth: 2 },
             areaStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                {
-                  offset: 0,
-                  color: isDarkMode ? 'rgba(48, 130, 246, 0.6)' : 'rgba(48, 130, 246, 0.4)'
-                },
-                {
-                  offset: 1,
-                  color: isDarkMode ? 'rgba(48, 130, 246, 0.1)' : 'rgba(48, 130, 246, 0.05)'
-                }
+                { offset: 0, color: isDarkMode ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.12)' },
+                { offset: 1, color: isDarkMode ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)' }
               ])
             }
           }
@@ -1282,83 +1255,29 @@ const Dashboard = () => {
       const maintenanceRooms = rooms?.filter(room => room.status === 'Maintenance').length || 0;
       const cleaningRooms = rooms?.filter(room => room.status === 'Cleaning').length || 0;
 
+      const sub = isDarkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.5)';
+      const grid = isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      const shades = isDarkMode ? ['#ffffff', '#a3a3a3', '#6b6b6b', '#4a4a4a', '#333333'] : ['#000000', '#525252', '#8a8a8a', '#b5b5b5', '#d4d4d4'];
+      const rows = [
+        ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms],
+        ['Cleaning', cleaningRooms], ['Maintenance', maintenanceRooms]
+      ];
       const option = {
-        title: {
-          text: 'Room Status Distribution',
-          left: 'center',
-          textStyle: {
-            color: isDarkMode ? '#ffffff' : '#333333'
-          }
-        },
+        grid: { left: 0, right: 0, top: 10, bottom: 0, containLabel: true },
         tooltip: {
           trigger: 'item',
-          formatter: function (params) {
-            const percentage = ((params.value / totalRooms) * 100).toFixed(1);
-            return `${params.name}: ${params.value} rooms (${percentage}%)`;
-          }
+          backgroundColor: isDarkMode ? '#1f1f1f' : '#ffffff',
+          borderColor: grid,
+          textStyle: { color: isDarkMode ? '#fff' : '#000', fontSize: 13 },
+          formatter: (p) => `${p.name}: ${p.value} rooms${totalRooms ? ` (${((p.value / totalRooms) * 100).toFixed(0)}%)` : ''}`
         },
-        legend: {
-          top: '80%',
-          bottom: '10%',
-          left: 'center',
-          textStyle: {
-            color: isDarkMode ? '#cccccc' : '#333333'
-          },
-          padding: [15, 0, 0, 0]
-        },
-        series: [
-          {
-            type: 'pie',
-            radius: ['40%', '70%'],
-            avoidLabelOverlap: false,
-            itemStyle: {
-              borderRadius: 10,
-              borderColor: isDarkMode ? '#000000' : '#ffffff',
-              borderWidth: 2
-            },
-            label: {
-              show: false,
-              position: 'center'
-            },
-            emphasis: {
-              label: {
-                show: true,
-                fontSize: 20,
-                fontWeight: 'bold'
-              }
-            },
-            labelLine: {
-              show: false
-            },
-            data: [
-              {
-                value: occupiedRooms,
-                name: 'Occupied',
-                itemStyle: { color: '#ef4444' }
-              },
-              {
-                value: reservedRooms,
-                name: 'Reserved',
-                itemStyle: { color: '#0ea5e9' }
-              },
-              {
-                value: availableRooms,
-                name: 'Available',
-                itemStyle: { color: '#22c55e' }
-              },
-              {
-                value: maintenanceRooms,
-                name: 'Maintenance',
-                itemStyle: { color: '#f59e0b' }
-              },
-              {
-                value: cleaningRooms,
-                name: 'Cleaning',
-                itemStyle: { color: '#8b5cf6' }
-              }
-            ]
-          }
-        ]
+        xAxis: { type: 'category', data: rows.map(r => r[0]), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: sub, fontSize: 12 } },
+        yAxis: { type: 'value', minInterval: 1, axisLabel: { color: sub, fontSize: 12 }, splitLine: { lineStyle: { color: grid, type: 'dashed' } } },
+        series: [{
+          type: 'bar',
+          barWidth: '38%',
+          data: rows.map((r, k) => ({ name: r[0], value: r[1], itemStyle: { color: shades[k], borderRadius: [3, 3, 0, 0] } }))
+        }]
       };
 
       chart.setOption(option);
@@ -1961,316 +1880,181 @@ const Dashboard = () => {
 
   return (
     <DashboardLayout title="Dashboard" activeLink="Dashboard">
-      <div className="relative z-10">
-        <div className="max-w-[1440px] mx-auto">
-          {/* Statistics Overview Cards */}
-          {renderOverviewSection()}
-
-          {/* Quick Actions */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <button onClick={() => navigate('/rooms')} className={`bg-gradient-to-r ${isDarkMode ? 'from-blue-600 to-blue-800 border-blue-500/30' : 'from-blue-500 to-blue-700 border-blue-400/40'} text-white rounded-lg p-4 hover:from-blue-700 hover:to-blue-900 flex items-center justify-center space-x-2 transition-all duration-300 shadow-lg border backdrop-blur-sm`}>
-              <div className={`${isDarkMode ? 'bg-blue-500/30' : 'bg-blue-400/40'} p-2 rounded-lg mr-2`}>
-                <i className="fas fa-bed"></i>
-              </div>
-              <span>Manage Rooms</span>
-            </button>
-            <button onClick={() => navigate('/guests')} className={`bg-gradient-to-r ${isDarkMode ? 'from-green-600 to-green-800 border-green-500/30' : 'from-green-500 to-green-700 border-green-400/40'} text-white rounded-lg p-4 hover:from-green-700 hover:to-green-900 flex items-center justify-center space-x-2 transition-all duration-300 shadow-lg border backdrop-blur-sm`}>
-              <div className={`${isDarkMode ? 'bg-green-500/30' : 'bg-green-400/40'} p-2 rounded-lg mr-2`}>
-                <i className="fas fa-users"></i>
-              </div>
-              <span>Manage Guests</span>
-            </button>
-            <button onClick={() => navigate('/tasks')} className={`bg-gradient-to-r ${isDarkMode ? 'from-yellow-600 to-amber-800 border-yellow-500/30' : 'from-yellow-500 to-amber-700 border-yellow-400/40'} text-white rounded-lg p-4 hover:from-yellow-700 hover:to-amber-900 flex items-center justify-center space-x-2 transition-all duration-300 shadow-lg border backdrop-blur-sm`}>
-              <div className={`${isDarkMode ? 'bg-yellow-500/30' : 'bg-yellow-400/40'} p-2 rounded-lg mr-2`}>
-                <i className="fas fa-tasks"></i>
-              </div>
-              <span>View Tasks</span>
-            </button>
+      {(() => {
+        const money = (n) => `GH₵${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const share = (n) => (stats.totalRevenue > 0 ? `${Math.round((n / stats.totalRevenue) * 100)}%` : '0%');
+        const vals = revenueData.values || [];
+        const todayRev = vals.length ? vals[vals.length - 1] : 0;
+        const prevRev = vals.length > 1 ? vals[vals.length - 2] : 0;
+        const delta = prevRev > 0 ? ((todayRev - prevRev) / prevRev) * 100 : null;
+        const weekRev = vals.reduce((a, b) => a + b, 0);
+        const kpis = [
+          { label: 'Rooms Revenue', value: stats.roomRevenue, note: 'Accommodation only' },
+          { label: 'Restaurant & Bar', value: stats.barRestaurantRevenue, note: 'Food & beverage sales' },
+          { label: 'Pool Revenue', value: stats.poolRevenue, note: 'Pool access & passes' },
+        ];
+        const segs = [
+          ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms],
+        ];
+        const tabs = [['rooms', 'Rooms'], ['checkins', 'Check-ins'], ['tasks', 'Tasks'], ['reservations', 'Reservations']];
+        const listRow = (key, title, meta, right, onClick) => (
+          <div key={key} className="db-row" onClick={onClick}>
+            <div className="min-w-0">
+              <div className="db-row-title truncate">{title}</div>
+              <div className="db-sub truncate">{meta}</div>
+            </div>
+            {right}
           </div>
+        );
+        const empty = (text) => <div className="db-empty">{text}</div>;
+        const roomTile = (room) => (
+          <div
+            key={room.id}
+            onClick={(e) => handleRoomClick(e, room)}
+            onContextMenu={(e) => handleRoomContextMenu(e, room)}
+            onMouseEnter={(e) => handleRoomMouseEnter(e, room)}
+            onMouseLeave={handleRoomMouseLeave}
+            className="db-room"
+          >
+            <div className="flex justify-between items-center">
+              <span className="db-room-no">{room.room_number || room.name}</span>
+              <span className={`db-dot db-dot-${(room.status || '').toLowerCase()}`} />
+            </div>
+            <div className="db-sub truncate mt-1">
+              {room.status === 'Occupied' && room.guest ? room.guest
+                : room.status === 'Reserved' && room.reservation ? (room.reservation.guest || 'Reserved')
+                : room.status}
+            </div>
+            <div className="db-room-price">{money(room.price)}</div>
+          </div>
+        );
 
-          {/* Main Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column - Room Status */}
-            <div className="lg:col-span-3 space-y-8">
-              {/* Room Status Section */}
-              <div className={`${isDarkMode ? 'bg-slate-800/80' : 'bg-white/80'} backdrop-blur-md rounded-xl p-6 shadow-lg border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} flex items-center`}>
-                    <i className={`fas fa-th-large mr-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`}></i>
-                    Room Status
-                  </h3>
-                  <div className="flex space-x-2">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${isDarkMode ? 'bg-green-900/30 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800'}`}>
-                      Available: {availableRooms}
-                    </span>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${isDarkMode ? 'bg-blue-900/30 text-blue-400 border border-blue-500/30' : 'bg-blue-100 text-blue-800'}`}>
-                      Occupied: {occupiedRooms}
-                    </span>
+        return (
+          <div className="db max-w-[1440px] mx-auto">
+            {/* KPI cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {kpis.map(k => (
+                <div key={k.label} className="db-card db-kpi">
+                  <div className="flex items-center justify-between">
+                    <span className="db-label">{k.label}</span>
+                    <span className="db-pill">{share(k.value)} of total</span>
                   </div>
+                  <div className="flex items-baseline gap-2 mt-6">
+                    <span className="db-kpi-value">{money(k.value)}</span>
+                  </div>
+                  <span className="db-sub">{k.note}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Revenue over time */}
+            <div className="db-card mt-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="db-label">Total revenue</span>
+                  <div className="db-big mt-1">{money(stats.totalRevenue)}</div>
+                </div>
+                <div className="text-right">
+                  {delta !== null && (
+                    <span className={`db-delta ${delta >= 0 ? 'up' : 'down'}`}>
+                      <i className={`fas fa-arrow-${delta >= 0 ? 'up' : 'down'}`} /> {Math.abs(delta).toFixed(1)}%
+                    </span>
+                  )}
+                  <span className="db-sub"> {delta !== null ? 'vs yesterday' : `${money(todayRev)} today`}</span>
+                  <div className="db-sub mt-1">{money(weekRev)} in the last 7 days</div>
+                </div>
+              </div>
+              <div ref={revenueChartRef} className="w-full h-[300px] mt-4" />
+            </div>
+
+            {/* Front desk + occupancy */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+              <div className="db-card">
+                <span className="db-label">Front Desk</span>
+                <div className="db-tabs mt-6">
+                  {tabs.map(([id, label]) => (
+                    <button key={id} type="button" onClick={() => setDeskTab(id)} className={`db-tab ${deskTab === id ? 'active' : ''}`}>{label}</button>
+                  ))}
                 </div>
 
-                {loading ? (
-                  <div className="flex justify-center items-center h-64">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-                  </div>
-                ) : (
-                  <div className="space-y-8">
-                    {/* Main Block (Rooms 1-28) */}
-                    <div>
-                      <h4 className={`text-lg font-medium mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} pb-2`}>
-                        Main Block
-                      </h4>
-                      <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">
-                        {rooms.slice(0, 28).map((room) => (
-                          <div
-                            key={room.id}
-                            onClick={(e) => handleRoomClick(e, room)}
-                            onContextMenu={(e) => handleRoomContextMenu(e, room)}
-                            onMouseEnter={(e) => handleRoomMouseEnter(e, room)}
-                            onMouseLeave={handleRoomMouseLeave}
-                            className={`relative p-2 rounded-lg border cursor-pointer transition-all duration-200 transform hover:scale-[1.03] ${getRoomStatusClass(room.status, isDarkMode)}`}
-                          >
-                            <div className="flex justify-between items-start mb-1">
-                              <span className={`font-bold text-base ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
-                                {room.room_number || room.name}
-                              </span>
-                              <div className={`w-2 h-2 rounded-full ${getRoomStatusIndicator(room.status, isDarkMode)}`}></div>
-                            </div>
-
-                            {/* Room Price */}
-                            <div className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
-                              GH₵{room.price ? room.price.toFixed(2) : '0.00'}
-                            </div>
-
-                            <div className="mt-1">
-                              <div className={`text-sm truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                {room.status === 'Occupied' && room.guest ? (
-                                  <span className="flex items-center">
-                                    <i className="fas fa-user mr-1 text-xs opacity-70"></i>
-                                    {room.guest}
-                                  </span>
-                                ) : room.status === 'Reserved' && room.reservation ? (
-                                  <span className="flex items-center">
-                                    <i className="fas fa-calendar-check mr-1 text-xs opacity-70"></i>
-                                    {room.reservation.guest || 'Reserved'}
-                                  </span>
-                                ) : (
-                                  <span className="opacity-50">{room.status}</span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Status Badge */}
-                            {room.status === 'Cleaning' && (
-                              <div className="absolute top-0 right-0 -mt-1 -mr-1">
-                                <span className="flex h-3 w-3">
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                {deskTab === 'rooms' && (
+                  <>
+                    <div className="db-segs mt-4">
+                      {segs.map(([name, n], k) => (
+                        <span key={name} title={`${name}: ${n}`} className={`db-seg s${k}`} style={{ flexGrow: Math.max(n, totalRooms ? 0 : 1) }} />
+                      ))}
                     </div>
-
-                    {/* Acquarian Block (Rooms 29+) */}
-                    <div>
-                      <h4 className={`text-lg font-medium mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} pb-2`}>
-                        Acquarian Block
-                      </h4>
-                      <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">
-                        {rooms.slice(28).map((room) => (
-                          <div
-                            key={room.id}
-                            onClick={(e) => handleRoomClick(e, room)}
-                            onContextMenu={(e) => handleRoomContextMenu(e, room)}
-                            onMouseEnter={(e) => handleRoomMouseEnter(e, room)}
-                            onMouseLeave={handleRoomMouseLeave}
-                            className={`relative p-2 rounded-lg border cursor-pointer transition-all duration-200 transform hover:scale-[1.03] ${getRoomStatusClass(room.status, isDarkMode)}`}
-                          >
-                            <div className="flex justify-between items-start mb-1">
-                              <span className={`font-bold text-base ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
-                                {room.room_number || room.name}
-                              </span>
-                              <div className={`w-2 h-2 rounded-full ${getRoomStatusIndicator(room.status, isDarkMode)}`}></div>
-                            </div>
-
-                            {/* Room Price */}
-                            <div className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
-                              GH₵{room.price ? room.price.toFixed(2) : '0.00'}
-                            </div>
-
-                            <div className="mt-1">
-                              <div className={`text-sm truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                {room.status === 'Occupied' && room.guest ? (
-                                  <span className="flex items-center">
-                                    <i className="fas fa-user mr-1 text-xs opacity-70"></i>
-                                    {room.guest}
-                                  </span>
-                                ) : room.status === 'Reserved' && room.reservation ? (
-                                  <span className="flex items-center">
-                                    <i className="fas fa-calendar-check mr-1 text-xs opacity-70"></i>
-                                    {room.reservation.guest || 'Reserved'}
-                                  </span>
-                                ) : (
-                                  <span className="opacity-50">{room.status}</span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Status Badge */}
-                            {room.status === 'Cleaning' && (
-                              <div className="absolute top-0 right-0 -mt-1 -mr-1">
-                                <span className="flex h-3 w-3">
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                    <div className="grid grid-cols-2 gap-3 mt-4">
+                      {segs.map(([name, n], k) => (
+                        <div key={name} className="db-mini">
+                          <span className={`db-mini-bar s${k}`} />
+                          <span className="db-sub">{name}</span>
+                          <div><span className="db-mini-value">{n}</span> <span className="db-sub">rooms</span></div>
+                        </div>
+                      ))}
                     </div>
+                  </>
+                )}
+
+                {deskTab === 'checkins' && (
+                  <div className="mt-4 space-y-2">
+                    {todaysCheckIns.length ? todaysCheckIns.map(c => listRow(c.id, c.guest_name, `${c.room_number} · ${formatDate(c.check_in_date)}`, <i className="fas fa-check db-sub" />, () => handleCheckInClick(c)))
+                      : empty('No check-ins scheduled for today')}
                   </div>
                 )}
 
-                {/* Additional Widgets moved inside Room Status container */}
-                <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 border-t pt-8 dark:border-gray-700 border-gray-200">
-                  {/* Occupancy Rate Chart */}
-                  <div className={`${isDarkMode ? 'bg-slate-900/50' : 'bg-gray-50/80'} rounded-xl p-6 border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                    <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
-                      <i className={`fas fa-chart-pie mr-2 ${isDarkMode ? 'text-amber-400' : 'text-amber-500'}`}></i>
-                      Occupancy Rate
-                    </h3>
-                    <div ref={occRateChartRef} className="w-full h-[300px]"></div>
+                {deskTab === 'tasks' && (
+                  <div className="mt-4 space-y-2">
+                    {tasks && tasks.length ? tasks.map(t => listRow(t.id, t.title, `${t.room_name || t.room || ''} · ${t.assigned_to || 'Unassigned'}`, <span className="db-pill">{t.status}</span>))
+                      : empty('No active housekeeping tasks')}
+                    <button type="button" className="db-link" onClick={() => navigate('/housekeeping')}>View all tasks →</button>
                   </div>
+                )}
 
-                  {/* Today's Check-ins */}
-                  <div className={`${isDarkMode ? 'bg-slate-900/50' : 'bg-gray-50/80'} rounded-xl p-6 border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                    <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
-                      <i className={`fas fa-sign-in-alt mr-2 ${isDarkMode ? 'text-green-400' : 'text-green-500'}`}></i>
-                      Today's Check-ins
-                    </h3>
-                    {todaysCheckIns.length > 0 ? (
-                      <div className="space-y-3">
-                        {todaysCheckIns.map((checkIn) => (
-                          <div key={checkIn.id}
-                            className={`${isDarkMode ? 'bg-slate-800/50 border-slate-700 hover:border-blue-500/50' : 'bg-white/90 border-gray-200 hover:border-blue-400/60'} rounded-lg p-3 flex justify-between items-center border transition-all duration-300`}
-                            onClick={() => handleCheckInClick(checkIn)}
-                          >
-                            <div>
-                              <div className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>{checkIn.guest_name}</div>
-                              <div className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{checkIn.room_number} · {formatDate(checkIn.check_in_date)}</div>
-                            </div>
-                            <button className={`${isDarkMode ? 'bg-green-600/30 hover:bg-green-600/50 text-green-400' : 'bg-green-500/20 hover:bg-green-500/30 text-green-600'} p-2 rounded-lg transition-colors duration-300`}>
-                              <i className="fas fa-check"></i>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className={`text-center py-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                        <i className="fas fa-calendar-check text-4xl mb-2 opacity-30"></i>
-                        <p>No check-ins scheduled for today</p>
-                      </div>
-                    )}
+                {deskTab === 'reservations' && (
+                  <div className="mt-4 space-y-2">
+                    {recentReservations && recentReservations.length ? recentReservations.map(r => listRow(r.id, r.guest_name, `${formatDate(r.check_in_date)} – ${formatDate(r.check_out_date)}`, <span className="db-pill">{r.status}</span>, () => handleReservationClick(r)))
+                      : empty('No recent reservations')}
+                    <button type="button" className="db-link" onClick={() => navigate('/reservations')}>View all reservations →</button>
                   </div>
-
-                  {/* Housekeeping Tasks */}
-                  <div className={`${isDarkMode ? 'bg-slate-900/50' : 'bg-gray-50/80'} rounded-xl p-6 border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                    <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
-                      <i className={`fas fa-broom mr-2 ${isDarkMode ? 'text-purple-400' : 'text-purple-500'}`}></i>
-                      Housekeeping Tasks
-                    </h3>
-                    {tasks && tasks.length > 0 ? (
-                      <div className="space-y-3">
-                        {tasks.map((task) => (
-                          <div
-                            key={task.id}
-                            className={`${isDarkMode ? 'bg-slate-800/50 border-slate-700 hover:border-purple-500/50' : 'bg-white/90 border-gray-200 hover:border-purple-400/60'} rounded-lg p-3 flex justify-between items-center border transition-all duration-300`}
-                          >
-                            <div>
-                              <div className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>{task.title}</div>
-                              <div className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{task.room_name || task.room} · {task.assigned_to}</div>
-                            </div>
-                            <div className={`text-xs px-2 py-1 rounded ${getTaskStatusClass(task.status, isDarkMode)}`}>
-                              {task.status}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className={`text-center py-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                        <i className="fas fa-broom text-4xl mb-2 opacity-30"></i>
-                        <p>No active housekeeping tasks</p>
-                      </div>
-                    )}
-
-                    <button
-                      className={`mt-4 w-full bg-gradient-to-r ${isDarkMode ? 'from-purple-600/50 to-indigo-600/50 border-purple-500/30' : 'from-purple-500/40 to-indigo-500/40 border-purple-400/40'} text-white rounded-lg py-2 hover:from-purple-700/50 hover:to-indigo-700/50 transition-all duration-300 border backdrop-blur-sm`}
-                      onClick={() => navigate('/housekeeping')}
-                    >
-                      View All Tasks
-                    </button>
-                  </div>
-
-                  {/* Recent Reservations */}
-                  <div className={`${isDarkMode ? 'bg-slate-900/50' : 'bg-gray-50/80'} rounded-xl p-6 border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                    <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
-                      <i className={`fas fa-calendar-alt mr-2 ${isDarkMode ? 'text-cyan-400' : 'text-cyan-500'}`}></i>
-                      Recent Reservations
-                    </h3>
-
-                    {recentReservations && recentReservations.length > 0 ? (
-                      <div className="space-y-3">
-                        {recentReservations.map((reservation) => (
-                          <div
-                            key={reservation.id}
-                            className={`${isDarkMode ? 'bg-slate-800/50 border-slate-700 hover:border-cyan-500/50' : 'bg-white/90 border-gray-200 hover:border-cyan-400/60'} rounded-lg p-3 flex justify-between items-center border transition-all duration-300`}
-                            onClick={() => handleReservationClick(reservation)}
-                          >
-                            <div>
-                              <div className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>{reservation.guest_name}</div>
-                              <div className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                {formatDate(reservation.check_in_date)} - {formatDate(reservation.check_out_date)}
-                              </div>
-                            </div>
-                            <div className={`text-xs px-2 py-1 rounded ${getReservationStatusClass(reservation.status, isDarkMode)}`}>
-                              {reservation.status}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className={`text-center py-6 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                        <i className="fas fa-calendar-alt text-4xl mb-2 opacity-30"></i>
-                        <p>No recent reservations</p>
-                      </div>
-                    )}
-
-                    <button
-                      className={`mt-4 w-full bg-gradient-to-r ${isDarkMode ? 'from-cyan-600/50 to-blue-600/50 border-cyan-500/30' : 'from-cyan-500/40 to-blue-500/40 border-cyan-400/40'} text-white rounded-lg py-2 hover:from-cyan-700/50 hover:to-blue-700/50 transition-all duration-300 border backdrop-blur-sm`}
-                      onClick={() => navigate('/reservations')}
-                    >
-                      View All Reservations
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
 
-              {/* Revenue Analytics */}
-              <div className={`${isDarkMode ? 'bg-slate-800/80' : 'bg-white/80'} backdrop-blur-md rounded-xl p-6 shadow-lg border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-800'} mb-4 flex items-center`}>
-                  <i className={`fas fa-chart-line mr-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`}></i>
-                  Revenue Analytics
-                </h3>
-                <div ref={revenueChartRef} className="w-full h-[300px]"></div>
+              <div className="db-card">
+                <span className="db-label">Occupancy Rate</span>
+                <div className="flex items-baseline gap-2 mt-6">
+                  <span className="db-big">{occupancyRate}%</span>
+                  <span className="db-sub">{occupiedRooms + reservedRooms} of {totalRooms} rooms occupied or reserved</span>
+                </div>
+                <div ref={occRateChartRef} className="w-full h-[260px] mt-4" />
               </div>
             </div>
-          </div>
-        </div>
 
+            {/* Room map */}
+            <div className="db-card mt-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <span className="db-label">Room Map</span>
+                <div className="flex flex-wrap gap-3 db-sub">
+                  {['Available', 'Occupied', 'Reserved', 'Cleaning', 'Maintenance'].map(st => (
+                    <span key={st} className="inline-flex items-center gap-1.5"><span className={`db-dot db-dot-${st.toLowerCase()}`} />{st}</span>
+                  ))}
+                </div>
+              </div>
+              {loading ? (
+                <div className="db-empty">Loading rooms…</div>
+              ) : (
+                <>
+                  <div className="db-sub mt-5 mb-2">Main Block</div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{rooms.slice(0, 28).map(roomTile)}</div>
+                  <div className="db-sub mt-5 mb-2">Acquarian Block</div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{rooms.slice(28).map(roomTile)}</div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+      <div className="relative z-10">
         {/* Context Menu */}
         {
           showContextMenu && (
