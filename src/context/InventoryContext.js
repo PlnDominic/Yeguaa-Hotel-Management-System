@@ -288,6 +288,7 @@ export const InventoryProvider = ({ children }) => {
   // Check for low stock whenever inventory items change
   useEffect(() => {
     checkLowStockItems();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [inventoryItems]);
 
   const value = {

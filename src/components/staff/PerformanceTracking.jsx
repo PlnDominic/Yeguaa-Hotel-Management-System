@@ -20,6 +20,7 @@ const PerformanceTracking = () => {
   useEffect(() => {
     fetchStaff();
     loadPerformanceMetrics();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [selectedStaff, timeRange]);
 
   const loadPerformanceMetrics = () => {

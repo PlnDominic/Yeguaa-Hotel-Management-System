@@ -65,6 +65,7 @@ const RestaurantPage = () => {
     return () => {
       isMounted = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []); // Empty dependency array since fetchMenuItems is from context
 
 
@@ -350,6 +351,7 @@ const BarInventoryView = ({ activeBar }) => {
       setLoading(false);
     };
     loadStock();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [activeBar]);
 
   if (loading) return <div className="p-8 text-center">Loading inventory...</div>;

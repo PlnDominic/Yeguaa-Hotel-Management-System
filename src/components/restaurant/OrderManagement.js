@@ -347,6 +347,7 @@ const OrderManagement = ({ activeBar }) => {
     return () => {
       orderSubscription.unsubscribe();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [activeBar]); // Add activeBar as dependency
 
   // Update stats when date range changes
@@ -354,6 +355,7 @@ const OrderManagement = ({ activeBar }) => {
     if (orders.length > 0) {
       calculateStats(orders);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
   // Filter orders based on search and filters

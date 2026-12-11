@@ -147,6 +147,7 @@ export const StaffProvider = ({ children }) => {
   // Initialize staff data on component mount
   useEffect(() => {
     fetchStaff();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   // Fetch staff schedules

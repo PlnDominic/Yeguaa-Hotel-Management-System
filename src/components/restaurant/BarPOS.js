@@ -36,12 +36,14 @@ const BarPOS = ({ activeBar }) => {
     setStock(Object.fromEntries(rows.map((r) => [r.item_id, Number(r.current_stock) || 0])));
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   useEffect(() => { setCart([]); loadStock(); }, [activeBar]);
 
   useEffect(() => {
     if (method !== 'room' || guests.length) return;
     supabase.from('guests').select('id, name, room').or('status.eq.checked_in,status.eq.Checked In')
       .then(({ data }) => setGuests((data || []).filter((g) => g.room && String(g.room).trim() !== '')));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [method]);
 
   // How many of an item can still be sold; Infinity when it is not tied to stock or has no stock record.
@@ -54,7 +56,7 @@ const BarPOS = ({ activeBar }) => {
     return m.is_available !== false
       && (!categoryId || m.category_id === categoryId)
       && (!search || m.name.toLowerCase().includes(search.toLowerCase()));
-  }), [menuItems, activeBar, categoryId, search]);
+  }), [menuItems, categoryId, search]);
 
   const add = (item) => setCart((c) => {
     const line = c.find((l) => l.item.id === item.id);

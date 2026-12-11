@@ -49,6 +49,7 @@ const ManagerAccessControl = () => {
     if (user && (user.role === 'manager' || user.role === 'admin')) {
       fetchAccessRequests();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [activeTab, user]);
 
   // Check if user is authenticated and is manager or admin

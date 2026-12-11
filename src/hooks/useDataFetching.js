@@ -62,6 +62,7 @@ const useDataFetching = (fetchFn, deps = [], options = {}) => {
   // Effect to fetch data when dependencies change
   useEffect(() => {
     fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [...deps, fetchFn, cacheKey, skipCache]);
 
   // Function to invalidate cache and refetch

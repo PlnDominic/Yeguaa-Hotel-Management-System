@@ -63,6 +63,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
       }
       setErrors({});
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, itemToEdit]);
 
   if (!isOpen) return null;

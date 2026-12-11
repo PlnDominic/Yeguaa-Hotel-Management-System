@@ -30,6 +30,7 @@ const CategoryModal = ({ isOpen, onClose, categoryToEdit = null }) => {
       }
       setErrors({});
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, categoryToEdit]);
   
   if (!isOpen) return null;

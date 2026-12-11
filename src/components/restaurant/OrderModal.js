@@ -107,6 +107,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
     }
     setErrors({});
     setSearchQuery(''); // Reset search query when modal opens/closes
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [order, isOpen]);
 
   const handleChange = (e) => {

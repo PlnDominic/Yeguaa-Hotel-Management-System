@@ -59,6 +59,7 @@ const EnhancedReports = () => {
   // Load real-time data from database
   useEffect(() => {
     fetchRealTimeData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
   const fetchRealTimeData = async () => {

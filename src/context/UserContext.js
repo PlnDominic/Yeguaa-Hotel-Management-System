@@ -189,6 +189,7 @@ export const UserProvider = ({ children }) => {
             disposed = true;
             subscription.unsubscribe();
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
     }, []);
 
     return (

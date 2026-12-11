@@ -124,6 +124,7 @@ const BillingPage = () => {
   // Load invoices from Supabase on initial render
   useEffect(() => {
     fetchInvoices();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
 

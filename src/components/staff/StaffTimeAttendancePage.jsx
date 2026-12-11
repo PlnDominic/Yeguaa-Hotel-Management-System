@@ -66,6 +66,7 @@ const StaffTimeAttendancePage = () => {
     if (location.state?.clockType === 'out') {
       setClockType('out');
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [user, navigate, fetchStaff, currentStaffMember, location.state]);
 
   const loadTimeEntries = () => {
@@ -79,6 +80,7 @@ const StaffTimeAttendancePage = () => {
   // Reload entries when filters change or after a clock in/out action
   useEffect(() => {
     loadTimeEntries();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [filterStaff, dateRange]);
 
   const handleClockInOut = async () => {

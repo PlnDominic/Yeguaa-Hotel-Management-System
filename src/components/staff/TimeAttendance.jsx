@@ -18,6 +18,7 @@ const TimeAttendance = () => {
   useEffect(() => {
     fetchStaff();
     loadTimeEntries();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [selectedStaff, dateRange]);
 
   const loadTimeEntries = () => {

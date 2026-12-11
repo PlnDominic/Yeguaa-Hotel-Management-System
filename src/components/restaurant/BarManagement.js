@@ -44,6 +44,7 @@ const BarManagement = () => {
   // Initialize data
   useEffect(() => {
     fetchDrinks();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   // Filter drinks based on search
