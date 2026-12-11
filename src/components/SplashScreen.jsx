@@ -20,7 +20,7 @@ const SplashScreen = ({ onComplete }) => {
       animate={{ opacity: leaving ? 0 : 1 }}
       transition={{ duration: 0.6 }}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-8 overflow-hidden px-6"
-      style={{ background: 'radial-gradient(50rem 36rem at 50% 40%, rgba(250,36,60,.3), transparent 65%), #2a070d' }}
+      style={{ background: '#000' }}
     >
       <motion.div
         initial={{ clipPath: 'inset(45% 30% 45% 30% round 999px)', scale: 0.9 }}
@@ -31,7 +31,7 @@ const SplashScreen = ({ onComplete }) => {
           aspectRatio: '4 / 5',
           borderRadius: ARCH,
           background: 'url(/hotel-hero.webp) center 62% / cover no-repeat',
-          boxShadow: '0 0 0 2px #E8B84A, 0 0 0 9px #2a070d, 0 0 0 10px rgba(232,184,74,.45)',
+          boxShadow: '0 0 0 2px #E8B84A, 0 0 0 9px #000, 0 0 0 10px rgba(232,184,74,.45)',
         }}
         role="img"
         aria-label="Yeguaa Hotel courtyard"

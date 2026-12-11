@@ -1,6 +1,6 @@
 .lp {
   --roof: #FA243C;
-  --oxblood: #2a070d;
+  --oxblood: #000;
   --gold: #E8B84A;
   --cream: #F6ECD6;
   position: relative;
@@ -10,9 +10,7 @@
   flex-direction: column;
   color: var(--cream);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Inter', system-ui, sans-serif;
-  background:
-    radial-gradient(60rem 40rem at 85% 40%, rgba(250, 36, 60, .28), transparent 60%),
-    var(--oxblood);
+  background: var(--oxblood);
   overflow: hidden;
 }
 
