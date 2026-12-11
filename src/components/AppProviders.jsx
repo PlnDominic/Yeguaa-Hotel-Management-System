@@ -17,6 +17,8 @@ import { RestaurantProvider } from '../context/RestaurantContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { isSupabaseConfigured } from '../supabaseClient';
 import { preloadAllPages } from '../lib/preloadPages';
+import { startOffline } from '../offline';
+import { registerServiceWorker } from '../offline/registerSW';
 import NavigationMarker from './NavigationMarker';
 
 // Same provider nesting as the original App.js.
@@ -41,6 +43,8 @@ function ConfiguredProviders({ children }) {
   useEffect(() => {
     if (!sessionStorage.getItem('hasSeenSplash')) setShowSplash(true);
     preloadAllPages();
+    startOffline();
+    registerServiceWorker();
   }, []);
 
   const handleSplashComplete = () => {

@@ -4,7 +4,7 @@ import { applyUpdate } from '../offline/registerSW';
 import useOfflineStatus from '../offline/useOfflineStatus';
 
 const describe = (entry) => {
-  if (entry.kind === 'sms') return `Text message (${entry.event.replace(/_/g, ' ')}) to ${entry.phone}`;
+  if (entry.kind === 'sms') return `Text message (${String(entry.event || '').replace(/_/g, ' ')})${entry.phone ? ` to ${entry.phone}` : ''}`;
   const verb = { POST: 'Add to', PUT: 'Save to', PATCH: 'Change', DELETE: 'Remove from' }[entry.method] || 'Change';
   return `${verb} ${String(entry.table || 'data').replace(/_/g, ' ')}`;
 };
