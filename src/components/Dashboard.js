@@ -1833,8 +1833,7 @@ const Dashboard = () => {
         navigate('/reservations');
         break;
       case 'details':
-        // Navigate to rooms page
-        navigate('/rooms');
+        navigate('/reservations');
         break;
       case 'invoice':
         // Handle invoice generation

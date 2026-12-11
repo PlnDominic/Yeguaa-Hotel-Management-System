@@ -55,7 +55,7 @@ export const notifyCheckIn = async (guestName, roomNumber) => {
       notification_title: 'Guest Checked In',
       notification_body: `${guestName} checked into Room ${roomNumber}`,
       notification_type: 'success',
-      notification_url: '/rooms'
+      notification_url: '/dashboard'
     });
 
     return true;

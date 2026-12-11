@@ -10,7 +10,7 @@ export default function NavigationMarker() {
   const router = useRouter();
   // Fetch every route's payload once the app is idle so clicking a menu item never waits on the network
   useEffect(() => {
-    const routes = ['dashboard','rooms','reservations','guests','guest-profiles','billing','revenue','restaurant','pool','pool-checkin','inventory','staff','time-attendance','tasks','services','communications','reports','accounting','cash','reconciliation','procurement','recipes','owner','controls','operations','settings','profile','manager'];
+    const routes = ['dashboard','reservations','guests','guest-profiles','billing','revenue','restaurant','pool','pool-checkin','inventory','staff','time-attendance','tasks','services','communications','reports','accounting','cash','reconciliation','procurement','recipes','owner','controls','operations','settings','profile','manager'];
     const run = () => routes.forEach((r, i) => setTimeout(() => { try { router.prefetch('/' + r); } catch (e) {} }, i * 40));
     const id = ('requestIdleCallback' in window) ? window.requestIdleCallback(run, { timeout: 2000 }) : setTimeout(run, 1000);
     return () => { if ('cancelIdleCallback' in window && typeof id === 'number') window.cancelIdleCallback(id); };

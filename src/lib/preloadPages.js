@@ -18,7 +18,6 @@ const loaders = [
   () => import('@/components/Reports'),
   () => import('@/components/ReservationOperationsPage'),
   () => import('@/components/ReservationsPage'),
-  () => import('@/components/RoomsPage'),
   () => import('@/components/ServicesPage'),
   () => import('@/components/SettingsPage'),
   () => import('@/components/StaffPage'),

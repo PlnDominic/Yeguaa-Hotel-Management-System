@@ -1,6 +1,6 @@
 const destinations = new Set([
   '/', '/billing', '/dashboard', '/inventory', '/reservations', '/restaurant',
-  '/rooms', '/services', '/tasks', '/time-attendance',
+  '/services', '/tasks', '/time-attendance',
 ]);
 
 export function notificationDestination(value) {

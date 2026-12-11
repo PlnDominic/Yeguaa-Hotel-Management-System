@@ -5,7 +5,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faHome,
   faCalendar,
-  faBed,
   faUsers,
   faUser,
   faCog,
@@ -62,7 +61,6 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const allSidebarLinks = [
     { name: 'Dashboard', path: '/dashboard', icon: faHome },
     { name: 'Reservations', path: '/reservations', icon: faCalendar },
-    { name: 'Rooms', path: '/rooms', icon: faBed },
     { name: 'Guests', path: '/guests', icon: faUsers },
     { name: 'Communications', path: '/communications', icon: faCommentSms, show: isAdmin || isManager },
     { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager },
