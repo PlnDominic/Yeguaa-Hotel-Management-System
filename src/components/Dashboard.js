@@ -1868,16 +1868,6 @@ const Dashboard = () => {
     setIsCheckInModalOpen(true);
   };
 
-  const handleCheckInClick = (checkIn) => {
-    // Navigate to check-in details or process check-in
-    navigate(`/check-ins/${checkIn.id}`);
-  };
-
-  const handleReservationClick = (reservation) => {
-    // Navigate to reservation details
-    navigate(`/reservations/${reservation.id}`);
-  };
-
   return (
     <DashboardLayout title="Dashboard" activeLink="Dashboard">
       {(() => {
@@ -1897,6 +1887,12 @@ const Dashboard = () => {
           ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms],
         ];
         const tabs = [['rooms', 'Rooms'], ['checkins', 'Check-ins'], ['tasks', 'Tasks'], ['reservations', 'Reservations']];
+        const roomBlocks = new Map();
+        for (const room of rooms) {
+          const block = room.block || 'Main Block';
+          if (!roomBlocks.has(block)) roomBlocks.set(block, []);
+          roomBlocks.get(block).push(room);
+        }
         const listRow = (key, title, meta, right, onClick) => (
           <div key={key} className="db-row" onClick={onClick}>
             <div className="min-w-0">
@@ -1973,7 +1969,7 @@ const Dashboard = () => {
                 <span className="db-label">Front Desk</span>
                 <div className="db-tabs mt-6">
                   {tabs.map(([id, label]) => (
-                    <button key={id} type="button" onClick={() => setDeskTab(id)} className={`db-tab ${deskTab === id ? 'active' : ''}`}>{label}</button>
+                    <button key={id} type="button" aria-pressed={deskTab === id} onClick={() => setDeskTab(id)} className={`db-tab ${deskTab === id ? 'active' : ''}`}>{label}</button>
                   ))}
                 </div>
 
@@ -1998,7 +1994,7 @@ const Dashboard = () => {
 
                 {deskTab === 'checkins' && (
                   <div className="mt-4 space-y-2">
-                    {todaysCheckIns.length ? todaysCheckIns.map(c => listRow(c.id, c.guest_name, `${c.room_number} · ${formatDate(c.check_in_date)}`, <i className="fas fa-check db-sub" />, () => handleCheckInClick(c)))
+                    {todaysCheckIns.length ? todaysCheckIns.map(c => listRow(c.id, c.guest_name, `${c.room_number} · ${formatDate(c.check_in_date)}`, <i className="fas fa-check db-sub" />, () => navigate('/guests')))
                       : empty('No check-ins scheduled for today')}
                   </div>
                 )}
@@ -2007,13 +2003,13 @@ const Dashboard = () => {
                   <div className="mt-4 space-y-2">
                     {tasks && tasks.length ? tasks.map(t => listRow(t.id, t.title, `${t.room_name || t.room || ''} · ${t.assigned_to || 'Unassigned'}`, <span className="db-pill">{t.status}</span>))
                       : empty('No active housekeeping tasks')}
-                    <button type="button" className="db-link" onClick={() => navigate('/housekeeping')}>View all tasks →</button>
+                    <button type="button" className="db-link" onClick={() => navigate('/tasks')}>View all tasks →</button>
                   </div>
                 )}
 
                 {deskTab === 'reservations' && (
                   <div className="mt-4 space-y-2">
-                    {recentReservations && recentReservations.length ? recentReservations.map(r => listRow(r.id, r.guest_name, `${formatDate(r.check_in_date)} – ${formatDate(r.check_out_date)}`, <span className="db-pill">{r.status}</span>, () => handleReservationClick(r)))
+                    {recentReservations && recentReservations.length ? recentReservations.map(r => listRow(r.id, r.guest_name, `${formatDate(r.check_in_date)} – ${formatDate(r.check_out_date)}`, <span className="db-pill">{r.status}</span>, () => navigate('/reservations')))
                       : empty('No recent reservations')}
                     <button type="button" className="db-link" onClick={() => navigate('/reservations')}>View all reservations →</button>
                   </div>
@@ -2042,14 +2038,12 @@ const Dashboard = () => {
               </div>
               {loading ? (
                 <div className="db-empty">Loading rooms…</div>
-              ) : (
-                <>
-                  <div className="db-sub mt-5 mb-2">Main Block</div>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{rooms.slice(0, 28).map(roomTile)}</div>
-                  <div className="db-sub mt-5 mb-2">Acquarian Block</div>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{rooms.slice(28).map(roomTile)}</div>
-                </>
-              )}
+              ) : [...roomBlocks].map(([block, blockRooms]) => (
+                <section key={block} aria-label={block}>
+                  <div className="db-sub mt-5 mb-2">{block}</div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{blockRooms.map(roomTile)}</div>
+                </section>
+              ))}
             </div>
           </div>
         );
