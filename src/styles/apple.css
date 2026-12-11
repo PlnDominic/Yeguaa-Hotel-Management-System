@@ -398,20 +398,26 @@ main :is(div, article, section, aside)[class*="rounded"]:not([role="alert"], [ro
 
 /* Shared room colors for the dashboard and room inventory. */
 [data-room-status="total"] { --room-accent: #8063cc; }
-[data-room-status="available"] { --room-accent: #259b68; }
-[data-room-status="occupied"] { --room-accent: #6663d7; }
-[data-room-status="reserved"] { --room-accent: #2981ce; }
+[data-room-status="available"] { --room-accent: #63cf2a; }
+[data-room-status="occupied"] { --room-accent: #eb3545; }
+[data-room-status="reserved"] { --room-accent: #318bf5; }
 [data-room-status="cleaning"] { --room-accent: #168d9c; }
 [data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #bf850e; }
 
+.room-status-card[data-room-status="available"] {
+  --room-surface: #c4fa9e;
+  --room-text: #17340a;
+  --room-muted: #315520;
+}
 .room-status-card {
-  background: color-mix(in srgb, var(--room-accent, #737373) var(--am-room-tint), var(--am-surface));
-  color: var(--am-text);
+  background: color-mix(in srgb, var(--room-accent, #737373) var(--am-room-tint), var(--room-surface, var(--am-surface)));
+  color: var(--room-text, var(--am-text));
   box-shadow: var(--am-tile-shadow);
 }
+.room-status-card :is(.db-sub, .db-room-price) { color: var(--room-muted, var(--am-sub)); }
 .db-room, .rooms-room { transition: background .15s; }
 :is(.db-room, .rooms-room):hover {
-  background: color-mix(in srgb, var(--room-accent, #737373) calc(var(--am-room-tint) + 7%), var(--am-surface));
+  background: color-mix(in srgb, var(--room-accent, #737373) calc(var(--am-room-tint) + 7%), var(--room-surface, var(--am-surface)));
 }
 .rooms-stat { border: 0; box-shadow: var(--am-card-shadow); }
 .rooms-stat-note { color: var(--am-sub); }
