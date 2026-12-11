@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { useTheme } from '../context/ThemeContext';
 import { useGuests } from '../context/GuestContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
+import { useUser } from '../context/UserContext';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 import supabase from '../supabaseClient';
@@ -23,12 +24,15 @@ const ReservationsList = () => {
     loading,
     error,
     cancelReservation,
+    deleteCancelledReservation,
     checkInGuest,
     rooms,
     refreshData,
     updateReservation
   } = useRoomReservation();
   const { addGuestToList } = useGuests();
+  const { user: currentUser } = useUser();
+  const canDeleteCancelled = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const [filteredReservations, setFilteredReservations] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -136,6 +140,14 @@ const ReservationsList = () => {
       }
     });
   }, [reservations, statusFilter, searchTerm, rooms]);
+
+  const handleDeleteCancelled = async (reservation) => {
+    if (!window.confirm(`Permanently delete the cancelled reservation for ${reservation.guest_name || 'this guest'}? This cannot be undone.`)) return;
+    const result = await deleteCancelledReservation(reservation.id);
+    setToastMessage(result.success
+      ? { text: 'Reservation deleted permanently', type: 'success' }
+      : { text: result.error || 'Could not delete the reservation', type: 'error' });
+  };
 
   const handleCancelReservation = async (id) => {
     // Confirm before cancellation
@@ -1393,8 +1405,10 @@ const ReservationsList = () => {
                       items={[
                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
                         { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) },
-                        { label: 'Cancel reservation', icon: 'fa-ban', danger: true, onClick: () => handleCancelReservation(reservation.id) },
-                      ]}
+                        reservation.status === 'Cancelled'
+                          ? (canDeleteCancelled ? { label: 'Delete permanently', icon: 'fa-trash', danger: true, onClick: () => handleDeleteCancelled(reservation) } : null)
+                          : { label: 'Cancel reservation', icon: 'fa-ban', danger: true, onClick: () => handleCancelReservation(reservation.id) },
+                      ].filter(Boolean)}
                     />
                   </td>
                 </tr>

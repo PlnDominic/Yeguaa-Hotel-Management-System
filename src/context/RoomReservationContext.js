@@ -485,6 +485,25 @@ export const RoomReservationProvider = ({ children }) => {
     }
   };
 
+  // Permanently remove a CANCELLED reservation. Active bookings must be cancelled first.
+  const deleteCancelledReservation = async (reservationId) => {
+    const reservation = state.reservations.find(r => r.id === reservationId);
+    if (!reservation) return { success: false, error: 'Reservation not found' };
+    if (reservation.status !== 'Cancelled') return { success: false, error: 'Only cancelled reservations can be deleted permanently' };
+    if (String(reservation.id).startsWith('local-')) {
+      dispatch({ type: 'DELETE_RESERVATION', payload: reservation.id });
+      return { success: true };
+    }
+    const { data, error } = await supabase.from('reservations').delete().eq('id', reservationId).eq('status', 'Cancelled').select('id');
+    if (error) {
+      const linked = error.code === '23503';
+      return { success: false, error: linked ? 'This reservation is linked to invoices or other records, so it cannot be deleted.' : formatError(error) };
+    }
+    if (!data || data.length === 0) return { success: false, error: 'Nothing was deleted. You may not have permission, or the reservation changed.' };
+    dispatch({ type: 'DELETE_RESERVATION', payload: reservationId });
+    return { success: true };
+  };
+
   // Mark a reservation as a no-show and release its room.
   const markNoShow = async (reservation) => {
     const result = await markReservationNoShow(reservation);
@@ -772,6 +791,7 @@ export const RoomReservationProvider = ({ children }) => {
     checkInGuest,
     createReservation,
     cancelReservation,
+    deleteCancelledReservation,
     updateReservation,
     updateRoomStatus,
     getRooms,
@@ -794,6 +814,7 @@ export const RoomReservationProvider = ({ children }) => {
     checkInGuest,
     createReservation,
     cancelReservation,
+    deleteCancelledReservation,
     updateReservation,
     getRooms,
     getRoomById,
