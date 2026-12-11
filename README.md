@@ -1,6 +1,6 @@
 # Yeguaa Hotel Management System
 
-Hotel management for **Yeguaa Hotel**: rooms, reservations & check-in/out, guests, billing & invoices, restaurant/bar, supermarket, pool, inventory, staff & attendance, tasks, reports, SMS/email communication and role-based access control.
+Hotel management for **Yeguaa Hotel**: rooms, reservations & check-in/out, guests, billing & invoices, restaurant/bar, pool, inventory, staff & attendance, tasks, reports, SMS/email communication and role-based access control.
 
 This is a port of the Nhyiraba HMS to **Next.js (App Router) + Node.js route handlers + Supabase**. The business logic (contexts, services, Postgres schema, RLS/authorization rules) is carried over unchanged from that system.
 
@@ -47,7 +47,7 @@ npm run dev                     # http://localhost:3000
 ## Routes
 
 Public: `/`, `/landing`, `/login`, `/request-access`, `/forgot-password`, `/reset-password`, `/pool-checkin`.
-Protected (permission-checked by `ProtectedRoute`): `/dashboard`, `/rooms`, `/reservations`, `/operations`, `/guests`, `/guest-profiles`, `/communications`, `/billing`, `/revenue`, `/reports`, `/restaurant`, `/supermarket`, `/pool`, `/inventory`, `/services`, `/tasks`, `/staff`, `/time-attendance`, `/settings`, `/profile`, `/change-password`, `/admin/access-control`, `/manager/access-control`, `/controls`, `/owner`, `/accounting`, `/cash`, `/reconciliation`, `/procurement`, `/recipes`.
+Protected (permission-checked by `ProtectedRoute`): `/dashboard`, `/rooms`, `/reservations`, `/operations`, `/guests`, `/guest-profiles`, `/communications`, `/billing`, `/revenue`, `/reports`, `/restaurant`, `/pool`, `/inventory`, `/services`, `/tasks`, `/staff`, `/time-attendance`, `/settings`, `/profile`, `/change-password`, `/admin/access-control`, `/manager/access-control`, `/controls`, `/owner`, `/accounting`, `/cash`, `/reconciliation`, `/procurement`, `/recipes`.
 
 ## Controls and finance (from the Ecstasy Technologies proposal)
 
@@ -69,7 +69,7 @@ Set these on the server to turn alerts on: `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SE
 
 After running the SQL, a one-time setup is needed: create the bank / mobile-money accounts (Reconciliation), set up petty-cash floats (Cash), have the accountant review the chart of accounts, and give the accountant the `accountant` role (set it in `user_profiles.role`; the Access Control screen does not offer it yet).
 
-Known gaps: pool tickets/headcount are not built; the supermarket is outside the ledger; backups, session lock and failed-login alerts are not built; mobile-money payments taken in the restaurant and pool screens carry no transaction reference unless the cashier records one through `record_payment`.
+Known gaps: pool tickets/headcount are not built; backups, session lock and failed-login alerts are not built; mobile-money payments taken in the restaurant and pool screens carry no transaction reference unless the cashier records one through `record_payment`.
 
 ## Still to do for Yeguaa
 

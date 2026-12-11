@@ -194,19 +194,6 @@ const StaffTimeAttendancePage = () => {
         toast.error('Failed to record time entry');
         // Reload time entries to revert optimistic update on failure
         loadTimeEntries();
-      } else {
-        // Redirect Supermarket staff to Supermarket page after successful clock in
-        if (clockType === 'in') {
-          const dept = staffMember?.department || user?.department;
-          const isSupermarket = dept && dept.toLowerCase() === 'supermarket';
-
-          if (isSupermarket) {
-            toast.success('Clocked in! Redirecting to Supermarket...');
-            setTimeout(() => {
-              navigate('/supermarket');
-            }, 1000); // Small delay to let them see the success state
-          }
-        }
       }
     } catch (error) {
       console.error('Error recording time entry:', error);
@@ -221,9 +208,7 @@ const StaffTimeAttendancePage = () => {
     const department = currentStaffMember?.department || user?.department;
     const normalizedDept = department ? department.toLowerCase() : '';
 
-    if (normalizedDept === 'supermarket') {
-      navigate('/supermarket');
-    } else if (['food & beverage', 'food beverage', 'restaurant'].includes(normalizedDept)) {
+    if (['food & beverage', 'food beverage', 'restaurant'].includes(normalizedDept)) {
       navigate('/restaurant');
     } else if (user?.role === 'admin' || user?.role === 'manager') {
       navigate('/dashboard');

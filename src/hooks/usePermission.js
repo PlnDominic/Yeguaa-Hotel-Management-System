@@ -92,13 +92,10 @@ const usePermission = () => {
       'Management': [
         'Dashboard', 'Reservations', 'Rooms', 'Guests', 'Staff',
         'Tasks', 'Billing', 'Services', 'Inventory', 'Bar',
-        'Reports', 'Settings', 'Staff Access', 'Pool', 'Supermarket'
+        'Reports', 'Settings', 'Staff Access', 'Pool'
       ],
       'Maintenance': [
         'Dashboard', 'Tasks', 'Services', 'Settings'
-      ],
-      'Supermarket': [
-        'Supermarket', 'Time & Attendance', 'Settings'
       ],
       'Hr': [ // Human Resources
         'Dashboard', 'Staff', 'Reports', 'Settings', 'Staff Access'

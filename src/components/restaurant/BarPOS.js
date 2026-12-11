@@ -5,7 +5,7 @@ import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
 import supabase from '../../supabaseClient';
-import ReceiptModal from '../supermarket/ReceiptModal';
+import ReceiptModal from '../ReceiptModal';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],

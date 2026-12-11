@@ -94,7 +94,6 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
         currentUser?.department === 'Food & Beverage'
     },
     { name: 'Bar', path: '/restaurant', icon: faUtensils },
-    { name: 'Supermarket', path: '/supermarket', icon: faShoppingCart },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
     { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
     { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },
@@ -122,7 +121,7 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
     Staff: 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
     Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
-    Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Supermarket: 'Operations', Pool: 'Operations',
+    Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Pool: 'Operations',
     'Control Centre': 'Admin', Owner: 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
   };
 

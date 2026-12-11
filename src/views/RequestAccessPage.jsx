@@ -45,7 +45,6 @@ const RequestAccessPage = () => {
     { value: 'food_beverage', label: 'Food & Beverage' },
     { value: 'maintenance', label: 'Maintenance' },
     { value: 'management', label: 'Management' },
-    { value: 'supermarket', label: 'Supermarket' },
     { value: 'hr', label: 'Human Resources' },
     { value: 'other', label: 'Other' }
   ];

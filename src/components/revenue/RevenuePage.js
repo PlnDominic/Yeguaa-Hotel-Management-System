@@ -4,7 +4,7 @@ import SectionTabs from '../SectionTabs';
 import { useTheme } from '../../context/ThemeContext';
 import supabase from '../../supabaseClient';
 import * as echarts from 'echarts';
-import { FaMoneyBillWave, FaChartLine, FaShoppingCart, FaUtensils, FaBed, FaCalendarAlt, FaSearch, FaFilter, FaDownload, FaSwimmingPool, FaGlassMartiniAlt } from 'react-icons/fa';
+import { FaMoneyBillWave, FaChartLine, FaUtensils, FaBed, FaCalendarAlt, FaSearch, FaFilter, FaDownload, FaSwimmingPool, FaGlassMartiniAlt } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 
 const RevenuePage = () => {
@@ -20,7 +20,6 @@ const RevenuePage = () => {
         totalRevenue: 0,
         roomRevenue: 0,
         restaurantRevenue: 0,
-        supermarketRevenue: 0,
         poolRevenue: 0,
         barBreakdown: {}
     });
@@ -112,18 +111,6 @@ const RevenuePage = () => {
             const { data: restaurantOrders, error: restaurantError } = await restaurantQuery;
             if (restaurantError) throw restaurantError;
 
-            // 3. Fetch Supermarket Revenue
-            let supermarketQuery = supabase
-                .from('supermarket_sales')
-                .select('*');
-
-            if (dateRange !== 'all') {
-                supermarketQuery = supermarketQuery.gte('created_at', startIso).lte('created_at', endIso);
-            }
-
-            const { data: supermarketSales, error: supermarketError } = await supermarketQuery;
-            if (supermarketError) throw supermarketError;
-
             // 4. Fetch Pool Revenue
             let poolQuery = supabase
                 .from('pool_visits')
@@ -142,7 +129,6 @@ const RevenuePage = () => {
             let totalRev = 0;
             let roomRev = 0;
             let restRev = 0;
-            let superRev = 0;
             let poolRev = 0;
             const barBreakdown = {};
 
@@ -185,22 +171,6 @@ const RevenuePage = () => {
                 });
             });
 
-            // Process Supermarket Sales
-            supermarketSales?.forEach(sale => {
-                const amount = parseFloat(sale.total_amount) || 0;
-                superRev += amount;
-                totalRev += amount;
-                allTransactions.push({
-                    id: sale.id,
-                    date: new Date(sale.created_at),
-                    source: 'Supermarket',
-                    reference: sale.receipt_number,
-                    amount: amount,
-                    details: `POS Sale - ${sale.payment_method}`,
-                    status: 'Completed'
-                });
-            });
-
             // Process Pool Visits
             poolVisits?.forEach(visit => {
                 const amount = parseFloat(visit.amount) || 0;
@@ -225,7 +195,6 @@ const RevenuePage = () => {
                 totalRevenue: totalRev,
                 roomRevenue: roomRev,
                 restaurantRevenue: restRev,
-                supermarketRevenue: superRev,
                 poolRevenue: poolRev,
                 barBreakdown
             });
@@ -339,7 +308,6 @@ const RevenuePage = () => {
                     data: [
                         { value: stats.roomRevenue, name: 'Accommodation', itemStyle: { color: '#8b5cf6' } },
                         { value: stats.restaurantRevenue, name: 'Restaurant/Bar', itemStyle: { color: '#f59e0b' } },
-                        { value: stats.supermarketRevenue, name: 'Supermarket', itemStyle: { color: '#10b981' } },
                         { value: stats.poolRevenue, name: 'Pool', itemStyle: { color: '#06b6d4' } }
                     ]
                 }
@@ -385,7 +353,7 @@ const RevenuePage = () => {
                 </div>
 
                 {/* Summary Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className={`p-6 rounded-xl shadow-sm border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Revenue</h3>
@@ -422,19 +390,6 @@ const RevenuePage = () => {
                         <p className="text-2xl font-bold">{formatCurrency(stats.restaurantRevenue)}</p>
                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 mt-3">
                             <div className="bg-amber-500 h-1.5 rounded-full" style={{ width: `${(stats.restaurantRevenue / stats.totalRevenue) * 100}%` }}></div>
-                        </div>
-                    </div>
-
-                    <div className={`p-6 rounded-xl shadow-sm border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Supermarket</h3>
-                            <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-full">
-                                <FaShoppingCart />
-                            </div>
-                        </div>
-                        <p className="text-2xl font-bold">{formatCurrency(stats.supermarketRevenue)}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 mt-3">
-                            <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${(stats.supermarketRevenue / stats.totalRevenue) * 100}%` }}></div>
                         </div>
                     </div>
 
@@ -511,7 +466,6 @@ const RevenuePage = () => {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${t.source === 'Accommodation' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' :
                                                 t.source === 'Restaurant/Bar' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400' :
-                                                    t.source === 'Supermarket' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' :
                                                         'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400'
                                                 }`}>
                                                 {t.source}

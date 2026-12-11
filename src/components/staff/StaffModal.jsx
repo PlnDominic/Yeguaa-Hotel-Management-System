@@ -276,7 +276,6 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
                         <option value="Management">Management</option>
                         <option value="Security">Security</option>
                         <option value="HR">Human Resources</option>
-                        <option value="Supermarket">Supermarket</option>
                         <option value="IT">IT</option>
                         <option value="Other">Other</option>
                       </select>

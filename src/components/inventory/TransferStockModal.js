@@ -22,7 +22,6 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
     // Locations list - could be dynamic in future
     const locations = [
         'Main Store',
-        'Supermarket',
         'Housekeeping',
         'VIP pub',
         'Entrance Pub / Reception',

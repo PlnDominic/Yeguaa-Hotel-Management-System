@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaPrint, FaTimes } from 'react-icons/fa';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../context/ThemeContext';
 import { useReactToPrint } from 'react-to-print';
 
 const ReceiptModal = ({ isOpen, onClose, saleData }) => {
@@ -40,7 +40,7 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                     <div className="p-6 bg-white text-black" ref={componentRef}>
                         <div className="text-center mb-6">
                             <h2 className="text-xl font-bold uppercase tracking-wider">Yeguaa Hotel</h2>
-                            <p className="text-sm text-gray-600">{saleData.department_label || 'Supermarket'} Department</p>
+                            <p className="text-sm text-gray-600">{saleData.department_label || 'Sales'} Department</p>
                             <p className="text-sm text-gray-600">Tel: +233 00 000 0000</p>
                         </div>
 

@@ -27,8 +27,7 @@ const loaders = [
   () => import('@/components/pool/PoolCheckInForm'),
   () => import('@/components/restaurant/RestaurantPage'),
   () => import('@/components/revenue/RevenuePage'),
-  () => import('@/components/staff/StaffTimeAttendancePage'),
-  () => import('@/components/supermarket/SupermarketPage')
+  () => import('@/components/staff/StaffTimeAttendancePage')
 ];
 
 export function preloadAllPages() {

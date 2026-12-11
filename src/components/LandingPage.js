@@ -9,7 +9,7 @@ function LandingPage() {
       <main className="lp-main">
         <section className="lp-copy">
           <h1 className="lp-title"><HotelWordmark className="lp-mark" /></h1>
-          <p className="lp-lede">Rooms, restaurant, bar, supermarket and accounts, all in one place for the Yeguaa team.</p>
+          <p className="lp-lede">Rooms, restaurant, bar and accounts, all in one place for the Yeguaa team.</p>
           <div className="lp-actions">
             <Link to="/login" className="lp-btn">Log in</Link>
             <Link to="/request-access" className="lp-link">Request access</Link>

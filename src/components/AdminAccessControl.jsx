@@ -366,7 +366,6 @@ const AdminAccessControl = () => {
       'food_beverage': 'Food & Beverage',
       'maintenance': 'Maintenance',
       'management': 'Management',
-      'supermarket': 'Supermarket',
       'hr': 'Human Resources'
     };
     return deptMap[dept] || dept.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -1245,7 +1244,6 @@ const AdminAccessControl = () => {
                           <option value="food_beverage">Food & Beverage</option>
                           <option value="maintenance">Maintenance</option>
                           <option value="management">Management</option>
-                          <option value="supermarket">Supermarket</option>
                           <option value="hr">Human Resources</option>
                           <option value="other">Other</option>
                         </select>

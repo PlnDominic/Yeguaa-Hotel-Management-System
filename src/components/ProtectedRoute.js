@@ -61,8 +61,7 @@ const ProtectedRoute = ({ children }) => {
       'settings': 'Settings',
       'staff-access': 'Staff Access',
       'logout': 'Logout',
-      'pool': 'Pool',
-      'supermarket': 'Supermarket'
+      'pool': 'Pool'
     };
 
     // Grant universal access to Time and Attendance page
@@ -180,8 +179,6 @@ const ProtectedRoute = ({ children }) => {
         case 'hr':
         case 'human_resources':
           return '/staff';
-        case 'supermarket':
-          return '/supermarket';
         case 'front_desk':
         case 'management':
         default:
