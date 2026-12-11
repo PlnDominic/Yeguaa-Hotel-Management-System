@@ -409,11 +409,11 @@ button[class*="bg-blue-500"], button[class*="bg-blue-600"], button[class*="bg-bl
 
 /* Shared room colors for the dashboard and room inventory. */
 [data-room-status="total"] { --room-accent: #8063cc; }
-[data-room-status="available"] { --room-accent: #1fa650; --room-map-fill: #1b9a48; --room-map-ink: #fff; }
-[data-room-status="occupied"] { --room-accent: #e5232f; --room-map-fill: #d81f2c; --room-map-ink: #fff; }
-[data-room-status="reserved"] { --room-accent: #2f80f0; --room-map-fill: #1a68d6; --room-map-ink: #fff; }
+[data-room-status="available"] { --room-accent: #00a82d; --room-map-fill: #00a82d; --room-map-ink: #fff; }
+[data-room-status="occupied"] { --room-accent: #e60000; --room-map-fill: #e60000; --room-map-ink: #fff; }
+[data-room-status="reserved"] { --room-accent: #0a5cff; --room-map-fill: #0a5cff; --room-map-ink: #fff; }
 [data-room-status="cleaning"] { --room-accent: #168d9c; --room-map-fill: #087985; --room-map-ink: #fff; }
-[data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #bf850e; --room-map-fill: #f6b827; --room-map-ink: #302000; }
+[data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #ffdd00; --room-map-fill: #ffdd00; --room-map-ink: #1a1500; }
 
 .room-status-card[data-room-status="available"] {
   --room-surface: #c4fa9e;

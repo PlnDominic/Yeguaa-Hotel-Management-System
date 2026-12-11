@@ -225,10 +225,10 @@
 .db-kpi { display: flex; flex-direction: column; gap: 4px; color: var(--db-kpi-text, #fff); }
 .db-kpi[data-revenue-tone="rooms"] { background: linear-gradient(135deg, #5d3aa7, #402478); }
 .db-kpi[data-revenue-tone="restaurant"] {
-  background: #b45309;
-  --db-kpi-text: #fff;
-  --db-kpi-muted: #fff;
-  --db-kpi-pill: rgba(255, 255, 255, .22);
+  background: #ffe600;
+  --db-kpi-text: #1a1500;
+  --db-kpi-muted: #1a1500;
+  --db-kpi-pill: rgba(0, 0, 0, .12);
 }
 .db-kpi[data-revenue-tone="pool"] {
   background: #e60000;
