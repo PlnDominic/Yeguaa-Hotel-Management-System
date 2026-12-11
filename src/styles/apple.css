@@ -8,6 +8,10 @@
   --am-bg: #000000;        /* content */
   --am-side: rgba(0, 0, 0, 0.85);
   --am-card: #121212;
+  --am-surface: #1f1f1f;
+  --am-card-shadow: 0 6px 20px rgba(0, 0, 0, .38);
+  --am-tile-shadow: 0 2px 8px rgba(0, 0, 0, .26);
+  --am-room-tint: 19%;
   --am-line: rgba(255, 255, 255, 0.10);
   --am-text: #ffffff;
   --am-sub: rgba(255, 255, 255, 0.62);
@@ -17,6 +21,10 @@ html.light {
   --am-bg: #ffffff;
   --am-side: rgba(246, 246, 247, 0.80);
   --am-card: #f5f5f7;
+  --am-surface: #fafafa;
+  --am-card-shadow: 0 3px 8px rgba(0, 0, 0, .06), 0 10px 26px rgba(0, 0, 0, .08);
+  --am-tile-shadow: 0 2px 8px rgba(0, 0, 0, .09);
+  --am-room-tint: 13%;
   --am-line: rgba(0, 0, 0, 0.10);
   --am-text: #000000;
   --am-sub: rgba(0, 0, 0, 0.58);
@@ -72,7 +80,7 @@ header[data-am="navbar"] img.rounded-full { border-color: var(--am-red) !importa
 main { background: var(--am-bg); color: var(--am-text); }
 .flex.h-screen { background: var(--am-bg) !important; }
 main .rounded-xl, main .rounded-2xl, main .rounded-lg[class*="border"], main [class*="shadow"][class*="rounded"] { border-radius: var(--am-radius) !important; }
-main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor, .room-status-card):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor, .room-status-card):not(select):not(input):not(textarea) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
 main .rounded-xl.border, main .rounded-2xl.border { border-color: transparent !important; }
 main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) !important; }
 main thead th { font-size: 12px; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
@@ -117,7 +125,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 .nav-link .icon-container svg { font-size: 14px; }
 .nav-link { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-image: none !important; min-height: 0 !important; }
 .nav-links li { margin-bottom: 0 !important; }
-main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; }
+main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor, .room-status-card):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor, .room-status-card):not(select):not(input):not(textarea) { background: var(--am-card) !important; }
 main button.rounded-xl[class*="bg-orange-500"], main button.rounded-xl[class*="bg-blue"] { background: var(--am-red) !important; }
 main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]) { background: var(--am-select) !important; border-radius: 999px !important; }
 
@@ -176,16 +184,16 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 
 /* ---------- One stat-card style (dashboard, rooms, guests, billing, finance) ---------- */
 .grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div,
-.grid.grid-cols-1.md\:grid-cols-3 > div {
+.grid.grid-cols-1.md\:grid-cols-3:not(.db-kpis) > div {
   background: var(--am-card) !important; border: 1px solid var(--am-line) !important; border-radius: 14px !important;
   box-shadow: none !important; backdrop-filter: none !important; overflow: hidden; position: relative;
 }
 .grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.h-1,
-.grid.grid-cols-1.md\:grid-cols-3 > div > .absolute.h-1,
+.grid.grid-cols-1.md\:grid-cols-3:not(.db-kpis) > div > .absolute.h-1,
 .grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .blur-xl,
-.grid.grid-cols-1.md\:grid-cols-3 > div > .blur-xl,
+.grid.grid-cols-1.md\:grid-cols-3:not(.db-kpis) > div > .blur-xl,
 .grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div > .absolute.-inset-0\.5 { display: none !important; }
-.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div:hover, .grid.grid-cols-1.md\:grid-cols-3 > div:hover { box-shadow: none !important; transform: none !important; border-color: var(--am-line) !important; }
+.grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div:hover, .grid.grid-cols-1.md\:grid-cols-3:not(.db-kpis) > div:hover { box-shadow: none !important; transform: none !important; border-color: var(--am-line) !important; }
 
 /* ---------- Row actions (primary + "…" menu) ---------- */
 .am-rowactions { position: relative; display: inline-flex; align-items: center; gap: 6px; }
@@ -375,5 +383,36 @@ html.light .sidebar-container .nav-links .nav-link.active {
 
 /* Red is for actions only: solid primary buttons stay red, card tints and gradients are neutral */
 button[class*="bg-blue-500"], button[class*="bg-blue-600"], button[class*="bg-blue-700"], button[class*="bg-indigo-600"] { background-color: var(--am-red) !important; color: #fff !important; }
-[class*="from-red-"]:not(button), [class*="from-rose-"]:not(button), [class*="from-pink-"]:not(button) { --tw-gradient-from: #525252 var(--tw-gradient-from-position) !important; --tw-gradient-to: #3A3A3C var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; border-color: var(--am-line) !important; }
+[class*="from-red-"]:not(button), [class*="from-rose-"]:not(button), [class*="from-pink-"]:not(button), :is(div, article, section, aside)[class*="rounded"][class*="from-orange-"] { --tw-gradient-from: #525252 var(--tw-gradient-from-position) !important; --tw-gradient-to: #3A3A3C var(--tw-gradient-to-position) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; border-color: var(--am-line) !important; }
 [class*="hover:shadow-red-"]:hover, [class*="hover:shadow-blue-"]:hover { --tw-shadow-color: rgba(0,0,0,.25) !important; }
+
+main :is(div, article, section, aside)[class*="rounded"]:not([role="alert"], [role="status"]):is(
+  [class^="bg-red-"], [class*=" bg-red-"], [class*=" dark:bg-red-"],
+  [class^="bg-rose-"], [class*=" bg-rose-"], [class*=" dark:bg-rose-"],
+  [class^="bg-pink-"], [class*=" bg-pink-"], [class*=" dark:bg-pink-"],
+  [class^="bg-orange-"], [class*=" bg-orange-"], [class*=" dark:bg-orange-"]
+) {
+  background: var(--am-card) !important;
+  border-color: var(--am-line) !important;
+}
+
+/* Shared room colors for the dashboard and room inventory. */
+[data-room-status="total"] { --room-accent: #8063cc; }
+[data-room-status="available"] { --room-accent: #259b68; }
+[data-room-status="occupied"] { --room-accent: #6663d7; }
+[data-room-status="reserved"] { --room-accent: #2981ce; }
+[data-room-status="cleaning"] { --room-accent: #168d9c; }
+[data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #bf850e; }
+
+.room-status-card {
+  background: color-mix(in srgb, var(--room-accent, #737373) var(--am-room-tint), var(--am-surface));
+  color: var(--am-text);
+  box-shadow: var(--am-tile-shadow);
+}
+.db-room, .rooms-room { transition: background .15s; }
+:is(.db-room, .rooms-room):hover {
+  background: color-mix(in srgb, var(--room-accent, #737373) calc(var(--am-room-tint) + 7%), var(--am-surface));
+}
+.rooms-stat { border: 0; box-shadow: var(--am-card-shadow); }
+.rooms-stat-note { color: var(--am-sub); }
+:is(.db-dot, .db-seg, .db-mini-bar, .rooms-room-dot) { background: var(--room-accent, #737373); }
