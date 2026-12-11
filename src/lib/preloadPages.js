@@ -29,7 +29,14 @@ const loaders = [
   () => import('@/components/staff/StaffTimeAttendancePage')
 ];
 
+// Weak signal or data-saver on: do not spend the user's bandwidth warming 27 pages they may never open.
+const slowConnection = () => {
+  const c = typeof navigator !== 'undefined' && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
+  return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''));
+};
+
 export function preloadAllPages() {
+  if (slowConnection()) return;
   const run = () => loaders.forEach((load, i) => setTimeout(() => { load().catch(() => {}); }, i * 40));
   if (typeof window === 'undefined') return;
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 3000 });

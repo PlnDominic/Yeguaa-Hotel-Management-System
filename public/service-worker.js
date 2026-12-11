@@ -32,7 +32,20 @@ function safeNotificationDestination(value) {
 // A new version waits until the user taps "Reload" in the app (SKIP_WAITING), so a deploy never swaps
 // code under a half-finished form. The very first install activates immediately.
 self.addEventListener('install', (event) => {
+  // Install stays tiny so the first page load is not slowed down: the full download of every screen
+  // starts later, when the app asks for it (message PRECACHE, sent once the user is signed in and idle).
   event.waitUntil((async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    await Promise.all(['/', '/login', '/landing'].map((p) => cache.add(new Request(p, { credentials: 'same-origin' })).catch(() => {})));
+    if (!self.registration.active) await self.skipWaiting();
+  })());
+});
+
+// Saves every screen, its code and the public images, so each page opens offline.
+let precaching = null;
+const precacheEverything = () => {
+  if (precaching) return precaching;
+  precaching = (async () => {
     const cache = await caches.open(SHELL_CACHE);
     const assets = await caches.open(ASSET_CACHE);
     const wanted = new Set();
@@ -67,9 +80,9 @@ self.addEventListener('install', (event) => {
     for (let i = 0; i < list.length; i += 12) {
       await Promise.all(list.slice(i, i + 12).map((u) => assets.match(u).then((hit) => (hit ? null : assets.add(u))).catch(() => {})));
     }
-    if (!self.registration.active) await self.skipWaiting();
-  })());
-});
+  })().finally(() => { precaching = null; });
+  return precaching;
+};
 
 self.addEventListener('activate', (event) => event.waitUntil((async () => {
   const keep = new Set([SHELL_CACHE, ASSET_CACHE]);
@@ -141,6 +154,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'PRECACHE') event.waitUntil(precacheEverything());
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, options = {} } = event.data;
     self.registration.showNotification(title, {
