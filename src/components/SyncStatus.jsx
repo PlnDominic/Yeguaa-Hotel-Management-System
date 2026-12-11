@@ -24,8 +24,8 @@ const SyncIssues = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="sync-issues-title">
-      <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/50 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="sync-issues-title">
+      <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 text-slate-900 shadow-2xl">
         <div className="mb-1 flex items-start justify-between gap-4">
           <h2 id="sync-issues-title" className="text-lg font-bold">Changes that need attention</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
@@ -38,7 +38,7 @@ const SyncIssues = ({ onClose }) => {
               <div className="font-semibold">{describe(entry)}</div>
               <div className="text-xs text-slate-500">Made {when(entry.createdAt)}</div>
               <div className="mt-1 text-red-700">{entry.error || 'The server rejected this change.'}</div>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button onClick={() => retry(entry.id)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">Retry</button>
                 <button onClick={() => discard(entry)} className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700">Discard</button>
               </div>
@@ -92,16 +92,16 @@ const SyncStatus = () => {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-4 left-4 z-[60] flex max-w-[calc(100vw-2rem)] flex-col items-start gap-2 print:hidden">
+      <div className="pointer-events-none fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto z-[60] flex sm:max-w-[calc(100vw-2rem)] flex-col items-stretch sm:items-start gap-2 print:hidden">
         {status.updateAvailable && (
-          <div role="status" className="pointer-events-auto flex items-center gap-3 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+          <div role="status" className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl sm:rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
             A new version is ready
             <button onClick={applyUpdate} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-900">Reload</button>
           </div>
         )}
         {chip && (
-          <div role="status" aria-live="polite" className={`pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${chip.tone}`}>
-            <span>{chip.text}</span>
+          <div role="status" aria-live="polite" className={`pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl sm:rounded-full px-4 py-2 text-sm font-medium text-white shadow-lg ${chip.tone}`}>
+            <span className="min-w-0 flex-1 sm:flex-none">{chip.text}</span>
             {chip.action}
             {status.needsAttention > 0 && !chip.action && (
               <button onClick={() => setShowIssues(true)} className="text-xs underline">{status.needsAttention} need attention</button>
