@@ -1151,17 +1151,12 @@ const Dashboard = () => {
 
       chart.setOption(option);
 
-      // Handle resize
-      const handleResize = () => {
-        chart.resize();
-      };
+      const resizeObserver = new ResizeObserver(() => chart.resize());
+      resizeObserver.observe(chart.getDom());
 
-      window.addEventListener('resize', handleResize);
-
-      // Return cleanup function for this chart
       return () => {
+        resizeObserver.disconnect();
         chart.dispose();
-        window.removeEventListener('resize', handleResize);
       };
     }
   }, [isDarkMode, revenueData]); // Re-render when revenueData changes
@@ -1282,15 +1277,10 @@ const Dashboard = () => {
 
       chart.setOption(option);
 
-      // Handle resize
-      const handleResize = () => {
-        chart.resize();
-      };
-
-      window.addEventListener('resize', handleResize);
-
+      const resizeObserver = new ResizeObserver(() => chart.resize());
+      resizeObserver.observe(chart.getDom());
       return () => {
-        window.removeEventListener('resize', handleResize);
+        resizeObserver.disconnect();
         chart.dispose();
       };
     }
