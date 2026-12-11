@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import HotelWordmark from './HotelWordmark';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -159,14 +160,7 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
             </button>
             {sidebarOpen && (
               <h2 className="sidebar-title">
-                <div className="title-with-logo">
-                  <img
-                    src="/logo.jpg"
-                    alt="Yeguaa Hotel Logo"
-                    className="hotel-logo"
-                  />
-                  <span className="title-glow">Yeguaa Hotel</span>
-                </div>
+                <HotelWordmark className="sidebar-wordmark" />
               </h2>
             )}
           </div>

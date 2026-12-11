@@ -1,3 +1,4 @@
+import { HOTEL_NAME, HOTEL_WORDMARK } from '../lib/hotelBrand';
 import React, { useState, useEffect, useRef } from 'react';
 import { format, subDays } from 'date-fns';
 import jsPDF from 'jspdf';
@@ -10,13 +11,13 @@ import { toast } from 'react-toastify';
 
 // Hotel Configuration - Centralized branding
 const HOTEL_CONFIG = {
-  name: 'Yeguaa Hotel',
+  name: HOTEL_NAME,
   tagline: 'Luxury & Excellence Redefined',
   address: 'Yeguaa (set hotel address)',
   phone: '+233 XX XXX XXXX',
   email: 'info@yeguaa-hotel.example',
   website: 'www.yeguaahotel.com',
-  logo: '/logo.jpg',
+  logo: HOTEL_WORDMARK,
   colors: {
     primary: '#9C1026',      // Blue
     secondary: '#059669',     // Green
@@ -754,7 +755,7 @@ const EnhancedReports = () => {
             <img 
               src={HOTEL_CONFIG.logo} 
               alt={`${HOTEL_CONFIG.name} Logo`}
-              className="w-12 h-12 rounded-full border-2 border-blue-500"
+              className="h-auto w-52 max-w-[40%] object-contain"
             />
             <div>
               <h1 className="text-3xl font-bold text-blue-600">{HOTEL_CONFIG.name}</h1>

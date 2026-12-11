@@ -1,3 +1,4 @@
+import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo } from '../lib/hotelBrand';
 import React, { useState, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, parseISO } from 'date-fns';
 import jsPDF from 'jspdf';
@@ -11,13 +12,13 @@ import BoardLevelReport from './BoardLevelReport';
 
 // Hotel Configuration - Centralized branding
 const HOTEL_CONFIG = {
-  name: 'Yeguaa Hotel',
+  name: HOTEL_NAME,
   tagline: 'Luxury & Excellence Redefined',
   address: 'Yeguaa (set hotel address)',
   phone: '+233 XX XXX XXXX',
   email: 'info@yeguaa-hotel.example',
   website: 'www.yeguaahotel.com',
-  logo: '/logo.jpg',
+  logo: HOTEL_WORDMARK,
   colors: {
     primary: '#9C1026',      // Blue
     secondary: '#059669',     // Green
@@ -384,7 +385,7 @@ const EnhancedReportsWithRealData = () => {
     // Hotel logo
     if (logo) {
       try {
-        doc.addImage(logo, 'JPEG', 15, 18, 30, 30);
+        addReportLogo(doc, logo, 15, 18, 30, 30);
       } catch (_) {
         // Fallback to simple circle if image embedding fails
         doc.setFillColor(255, 255, 255);
@@ -421,7 +422,7 @@ const EnhancedReportsWithRealData = () => {
     const pageWidth = doc.internal.pageSize.width;
     // White header with logo at left and contact at right
     if (logo) {
-      try { doc.addImage(logo, 'JPEG', 20, 12, 28, 28); } catch (_) {}
+      try { addReportLogo(doc, logo, 20, 12, 72, 25); } catch (_) {}
     }
     // Right contact info (use hotel contact)
     doc.setTextColor(60, 60, 60);
@@ -1074,7 +1075,7 @@ const EnhancedReportsWithRealData = () => {
             <img 
               src={HOTEL_CONFIG.logo} 
               alt={`${HOTEL_CONFIG.name} Logo`}
-              className="w-16 h-16 rounded-full border-4 border-blue-500 shadow-lg"
+              className="h-auto w-52 max-w-[40%] object-contain"
             />
             <div>
               <h1 className="text-4xl font-bold text-blue-600">{HOTEL_CONFIG.name}</h1>

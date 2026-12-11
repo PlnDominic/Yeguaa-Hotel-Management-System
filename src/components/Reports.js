@@ -1,3 +1,4 @@
+import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo } from '../lib/hotelBrand';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as echarts from 'echarts';
 import { useTheme } from '../context/ThemeContext';
@@ -226,14 +227,14 @@ const Reports = () => {
   const darkMode = theme === 'dark';
 
   const HOTEL_CONFIG = {
-    name: 'Yeguaa Hotel',
+    name: HOTEL_NAME,
     tagline: 'Luxury & Excellence Redefined',
     address: 'Yeguaa (set hotel address)',
     phone: '+233 XX XXX XXXX',
     email: 'info@yeguaa-hotel.example',
     website: 'www.yeguaahotel.com',
-    logo: '/logo.jpg',
-    logoMark: '/logo.jpg',
+    logo: HOTEL_WORDMARK,
+    logoMark: HOTEL_WORDMARK,
     coverImage: '/hero1.jpg',
     signatureBackdrop: '/hero.jpg',
     colors: {
@@ -375,7 +376,7 @@ const Reports = () => {
     // Add Header
     if (logoDataUrl) {
       try {
-        doc.addImage(logoDataUrl, 'JPEG', 15, 15, 30, 30);
+        addReportLogo(doc, logoDataUrl, 15, 15, 43, 21);
       } catch (e) { console.error('Logo error', e); }
     }
 

@@ -103,58 +103,15 @@
 }
 
 .sidebar-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: inherit;
-  text-transform: uppercase;
-  letter-spacing: 1px;
 }
 
-.title-glow {
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-  animation: titleGlow 3s infinite;
-}
-
-@keyframes titleGlow {
-  0% { text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
-  50% { text-shadow: 0 0 20px rgba(255, 255, 255, 0.5); }
-  100% { text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
-}
-
-/* Logo and title layout */
-.title-with-logo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.hotel-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
-  transition: all 0.3s ease;
-}
-
-.hotel-logo:hover {
-  transform: scale(1.1);
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
-}
-
-/* Dark mode logo adjustments */
-.sidebar-container.dark-mode .hotel-logo {
-  border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.15);
-}
-
-/* Light mode logo adjustments */
-.sidebar-container.light-mode .hotel-logo {
-  border-color: rgba(0, 0, 0, 0.2);
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+.sidebar-wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* Navigation section */
@@ -446,21 +403,6 @@
 .sidebar-container.light-mode .sidebar-header {
   border-bottom: 1px solid #e2e8f0;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-}
-
-.sidebar-container.light-mode .sidebar-title {
-  color: #0A0A0A;
-  letter-spacing: 0.02em;
-}
-
-.sidebar-container.light-mode .title-glow {
-  color: #831326;
-  text-shadow: none;
-}
-
-.sidebar-container.light-mode .hotel-logo {
-  border-color: #FFC6CE;
-  box-shadow: 0 3px 10px rgba(224, 21, 48, 0.16);
 }
 
 .sidebar-container.light-mode .toggle-button {

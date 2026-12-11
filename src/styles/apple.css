@@ -35,8 +35,6 @@ h1, h2, h3, .am-page-title { letter-spacing: -0.022em; }
 .sidebar-container.dark-mode .sidebar-content { background: var(--am-side) !important; box-shadow: none !important; border: 0 !important; }
 .sidebar-backdrop, .sidebar-container .button-glow, .nav-link::before, .nav-link::after, .link-highlight { display: none !important; }
 .sidebar-header { border: 0 !important; padding: 18px 16px 8px !important; }
-.sidebar-title, .title-glow { font-size: 1.05rem !important; font-weight: 600 !important; letter-spacing: -0.02em !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: var(--am-text) !important; color: var(--am-text) !important; animation: none !important; }
-.hotel-logo { border-radius: 8px !important; box-shadow: none !important; filter: none !important; }
 .toggle-button { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--am-sub) !important; }
 .sidebar-navigation { padding: 4px 10px !important; }
 .nav-links { gap: 1px !important; }

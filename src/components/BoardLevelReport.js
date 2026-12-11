@@ -1,3 +1,4 @@
+import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo } from '../lib/hotelBrand';
 import React, { useState, useEffect } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { jsPDF } from 'jspdf';
@@ -9,13 +10,13 @@ import { v4 as uuidv4 } from 'uuid';
 
 // Hotel Configuration
 const HOTEL_CONFIG = {
-  name: 'Yeguaa Hotel',
+  name: HOTEL_NAME,
   tagline: 'Luxury & Excellence Redefined',
   address: 'Yeguaa (set hotel address)',
   phone: '+233 XX XXX XXXX',
   email: 'info@yeguaa-hotel.example',
   website: 'www.yeguaahotel.com',
-  logo: '/logo.jpg',
+  logo: HOTEL_WORDMARK,
   colors: {
     primary: [30, 64, 175],      // Blue
     secondary: [5, 150, 105],     // Green
@@ -220,7 +221,7 @@ const generateCoverPage = (doc, logo, dateRange, user) => {
   // Logo
   if (logo) {
     try {
-      doc.addImage(logo, 'PNG', pageWidth / 2 - 30, 40, 60, 60);
+      addReportLogo(doc, logo, pageWidth / 2 - 75, 40, 150, 60);
     } catch (e) {
       console.warn('Could not add logo to PDF:', e);
     }
@@ -1028,7 +1029,7 @@ const BoardLevelReport = ({ onComplete }) => {
     // Logo
     if (logo) {
       try {
-        doc.addImage(logo, 'JPEG', pageWidth / 2 - 30, 40, 60, 60);
+        addReportLogo(doc, logo, pageWidth / 2 - 75, 40, 150, 60);
       } catch (e) {
         // Continue without logo
       }

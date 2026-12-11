@@ -1,3 +1,4 @@
+import HotelWordmark from '../components/HotelWordmark';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
@@ -98,21 +99,8 @@ const LoginPage = () => {
       {/* Main Content */}
       <div className="max-w-md w-full">
         {/* Logo */}
-        <div className="flex justify-center mb-6">
-          <div 
-            className="bg-white p-4 border"
-            style={{
-              borderRadius: '24%',
-              borderColor: '#e5e5ea',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
-            }}
-          >
-            <img
-              src="/logo256.png"
-              alt="Yeguaa HMS Logo"
-              className="w-20 h-20 object-contain"
-            />
-          </div>
+        <div className="mb-6 flex justify-center">
+          <HotelWordmark className="block h-auto w-full max-w-xs" />
         </div>
 
         {/* Title */}

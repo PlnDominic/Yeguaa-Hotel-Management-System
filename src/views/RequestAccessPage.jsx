@@ -1,3 +1,4 @@
+import HotelWordmark from '../components/HotelWordmark';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -265,20 +266,8 @@ const RequestAccessPage = () => {
 
       <div className="max-w-2xl mx-auto">
         {/* Logo */}
-        <div className="flex justify-center mb-6">
-          <div 
-            className="bg-white p-6 shadow-2xl border-4"
-            style={{
-              borderRadius: '16px',
-              borderColor: '#ffffff',
-            }}
-          >
-            <img
-              src="/logo256.png"
-              alt="Yeguaa HMS Logo"
-              className="w-20 h-20 object-contain"
-            />
-          </div>
+        <div className="mb-6 flex justify-center">
+          <HotelWordmark className="block h-auto w-full max-w-sm" />
         </div>
 
         {/* Header */}
