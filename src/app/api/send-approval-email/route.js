@@ -2,11 +2,14 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { limitRequest } from '@/server/rateLimit';
 import { authorize, ADMIN_ROLES } from '@/server/auth';
 import { sendApprovalEmail } from '@/server/emailService';
 import { buildSetupLink } from '@/server/setupLink';
 
 export async function POST(request) {
+  const limited = limitRequest(request, 'approval-email', 20, 600000);
+  if (limited) return limited;
   try {
     const auth = await authorize(request.headers.get('authorization'), ADMIN_ROLES);
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });

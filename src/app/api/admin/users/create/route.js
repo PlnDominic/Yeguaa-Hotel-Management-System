@@ -2,9 +2,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { limitRequest } from '@/server/rateLimit';
 import { handleCreateUser } from '@/server/adminUserHandlers';
 
 export async function POST(request) {
+  const limited = limitRequest(request, 'admin-users', 20, 60000);
+  if (limited) return limited;
   try {
     const payload = await request.json().catch(() => ({}));
     const { status, body } = await handleCreateUser(request.headers.get('authorization'), payload);

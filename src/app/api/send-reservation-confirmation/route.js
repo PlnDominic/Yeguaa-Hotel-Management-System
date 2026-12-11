@@ -2,12 +2,15 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { limitRequest } from '@/server/rateLimit';
 import { authorize } from '@/server/auth';
 import { sendReservationConfirmation } from '@/server/emailService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request) {
+  const limited = limitRequest(request, 'reservation-email', 30, 600000);
+  if (limited) return limited;
   try {
     const auth = await authorize(request.headers.get('authorization'));
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });

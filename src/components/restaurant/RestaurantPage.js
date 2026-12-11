@@ -288,7 +288,7 @@ const RestaurantPage = () => {
 };
 
 // Menu Item Card Component - memoized to prevent unnecessary re-renders
-const MenuItemCard = React.memo(({ item, theme, openEditMenuItemModal, handleDeleteMenuItem }) => {
+const MenuItemCard = React.memo(function MenuItemCard({ item, theme, openEditMenuItemModal, handleDeleteMenuItem }) {
   const dark = theme === 'dark';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
   const tones = {
