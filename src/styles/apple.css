@@ -5,12 +5,12 @@
   --am-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Inter', system-ui, sans-serif;
   --am-red: #FA243C;
   --am-radius: 12px;
-  --am-bg: #0a0a0b;        /* content */
-  --am-side: rgba(14, 14, 15, 0.82);
-  --am-card: #161618;
+  --am-bg: #000000;        /* content */
+  --am-side: rgba(0, 0, 0, 0.85);
+  --am-card: #121212;
   --am-line: rgba(255, 255, 255, 0.10);
-  --am-text: #f5f5f7;
-  --am-sub: rgba(235, 235, 245, 0.60);
+  --am-text: #ffffff;
+  --am-sub: rgba(255, 255, 255, 0.62);
   --am-select: rgba(255, 255, 255, 0.12);
 }
 html.light {
@@ -18,8 +18,8 @@ html.light {
   --am-side: rgba(246, 246, 247, 0.80);
   --am-card: #f5f5f7;
   --am-line: rgba(0, 0, 0, 0.10);
-  --am-text: #1d1d1f;
-  --am-sub: rgba(60, 60, 67, 0.60);
+  --am-text: #000000;
+  --am-sub: rgba(0, 0, 0, 0.58);
   --am-select: rgba(0, 0, 0, 0.07);
 }
 
@@ -50,7 +50,7 @@ h1, h2, h3, .am-page-title { letter-spacing: -0.022em; }
 .nav-link.active,
 .sidebar-container.light-mode .nav-link.active,
 .sidebar-container.dark-mode .nav-link.active { background: var(--am-select) !important; color: var(--am-text) !important; font-weight: 500 !important; box-shadow: none !important; }
-.nav-link .icon-container { color: var(--am-red) !important; background: none !important; width: 22px; min-width: 22px; box-shadow: none !important; }
+.nav-link .icon-container { color: var(--am-text) !important; background: none !important; width: 22px; min-width: 22px; box-shadow: none !important; }
 .nav-link.active .icon-container { color: var(--am-red) !important; }
 .link-text { text-transform: none !important; }
 .sidebar-footer { border: 0 !important; padding: 8px 10px 14px !important; background: transparent !important; }
@@ -77,7 +77,10 @@ main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) 
 main thead th { font-size: 0.78rem; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
 main table { border-collapse: collapse; }
 main tbody tr:hover { background: var(--am-select); }
-main .text-gray-400, main .text-gray-500 { color: var(--am-sub) !important; }
+main .text-gray-400, main .text-gray-500, main .text-slate-400, main .text-slate-500 { color: var(--am-sub) !important; }
+/* One main text colour: pure black (light) / pure white (dark) */
+main .text-gray-600, main .text-gray-700, main .text-gray-800, main .text-gray-900, main .text-slate-600, main .text-slate-700, main .text-slate-800, main .text-slate-900,
+main .text-gray-100, main .text-gray-200, main .text-gray-300, main .text-slate-100, main .text-slate-200, main .text-slate-300 { color: var(--am-text) !important; }
 
 /* Buttons: filled red pills for primary actions, soft grey pills otherwise */
 main button[class*="bg-orange-500"], main button[class*="bg-blue-600"], main button[class*="bg-blue-500"] {
@@ -118,11 +121,11 @@ main button.rounded-xl[class*="bg-orange-500"], main button.rounded-xl[class*="b
 main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]) { background: var(--am-select) !important; border-radius: 999px !important; }
 
 /* ---------- Login (Apple ID style) ---------- */
-.am-login { background: #fff !important; color: #1d1d1f; font-family: var(--am-font); }
+.am-login { background: #fff !important; color: #000; font-family: var(--am-font); }
 .am-login .max-w-md { max-width: 380px; }
 .am-login .bg-white.border.border-gray-100 { box-shadow: none !important; border: 0 !important; padding: 0 !important; background: transparent !important; }
 .am-login label { font-size: 0.8rem !important; font-weight: 500 !important; color: rgba(60,60,67,0.6) !important; }
-.am-login input { background: #f5f5f7 !important; border: 1px solid transparent !important; border-radius: 12px !important; height: 48px; color: #1d1d1f !important; }
+.am-login input { background: #f5f5f7 !important; border: 1px solid transparent !important; border-radius: 12px !important; height: 48px; color: #000 !important; }
 .am-login input:focus { border-color: #FA243C !important; box-shadow: 0 0 0 4px rgba(250,36,60,0.18) !important; background: #fff !important; }
 .am-login button[type="submit"] { border-radius: 12px !important; height: 48px; padding: 0 !important; box-shadow: none !important; transform: none !important; font-weight: 600; }
 .am-login button[type="submit"]:hover { filter: brightness(1.06); transform: none !important; }
