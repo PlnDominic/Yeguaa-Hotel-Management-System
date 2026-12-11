@@ -409,9 +409,9 @@ button[class*="bg-blue-500"], button[class*="bg-blue-600"], button[class*="bg-bl
 
 /* Shared room colors for the dashboard and room inventory. */
 [data-room-status="total"] { --room-accent: #8063cc; }
-[data-room-status="available"] { --room-accent: #63cf2a; --room-map-fill: #8ce83d; --room-map-ink: #152900; }
-[data-room-status="occupied"] { --room-accent: #eb3545; --room-map-fill: #ed3d4f; --room-map-ink: #190206; }
-[data-room-status="reserved"] { --room-accent: #318bf5; --room-map-fill: #176bce; --room-map-ink: #fff; }
+[data-room-status="available"] { --room-accent: #1fa650; --room-map-fill: #1b9a48; --room-map-ink: #fff; }
+[data-room-status="occupied"] { --room-accent: #e5232f; --room-map-fill: #d81f2c; --room-map-ink: #fff; }
+[data-room-status="reserved"] { --room-accent: #2f80f0; --room-map-fill: #1a68d6; --room-map-ink: #fff; }
 [data-room-status="cleaning"] { --room-accent: #168d9c; --room-map-fill: #087985; --room-map-ink: #fff; }
 [data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #bf850e; --room-map-fill: #f6b827; --room-map-ink: #302000; }
 
