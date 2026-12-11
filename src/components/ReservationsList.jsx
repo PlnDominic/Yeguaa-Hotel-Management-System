@@ -913,7 +913,7 @@ const ReservationsList = () => {
                   key={index}
                   className={`p-3 rounded-lg mb-2 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'} flex flex-wrap items-center gap-3`}
                 >
-                  <div className="flex-1 min-w-[200px]">
+                  <div className="flex-1 min-w-full sm:min-w-[200px]">
                     <label className="block text-sm font-medium mb-1">Room Type</label>
                     <select
                       value={roomSelection.type}
@@ -926,7 +926,7 @@ const ReservationsList = () => {
                     </select>
                   </div>
 
-                  <div className="flex-1 min-w-[150px]">
+                  <div className="flex-1 min-w-full sm:min-w-[150px]">
                     <label className="block text-sm font-medium mb-1">Number of Rooms</label>
                     <div className="flex items-center">
                       <input

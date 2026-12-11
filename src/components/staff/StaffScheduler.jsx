@@ -151,7 +151,7 @@ const StaffScheduler = () => {
     if (selectedStaff === 'all') {
       // Show all staff for each day
       return (
-        <div className="grid grid-cols-8 gap-2 mt-4">
+        <div className="grid grid-cols-8 gap-2 mt-4 min-w-[720px]">
           {/* Header row with day names */}
           <div className="font-medium text-gray-500 dark:text-gray-400"></div>
           {weekDays.map((day, index) => (
@@ -244,7 +244,7 @@ const StaffScheduler = () => {
             Schedule for {selectedMember.first_name} {selectedMember.last_name}
           </h3>
           
-          <div className="grid grid-cols-7 gap-4">
+          <div className="grid grid-cols-7 gap-2 sm:gap-4 min-w-[700px]">
             {weekDays.map((day, index) => {
               const schedule = getScheduleForStaffDay(selectedMember.id, day);
               return (
@@ -385,7 +385,7 @@ const StaffScheduler = () => {
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
         </div>
       ) : (
-        renderScheduleGrid()
+        <div className="overflow-x-auto -mx-1 px-1">{renderScheduleGrid()}</div>
       )}
 
       {isModalOpen && (

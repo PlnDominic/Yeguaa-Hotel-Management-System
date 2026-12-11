@@ -182,7 +182,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
                 <input aria-label="Extra charge amount" type="number" min="0" step="0.01" placeholder="Amount" value={extraForm.amount} onChange={(event) => setExtraForm({ ...extraForm, amount: event.target.value })} className={`${input} col-span-1`} />
                 <button type="button" onClick={addExtra} className="rounded-lg bg-slate-700 px-2 text-sm font-semibold text-white">Add</button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input aria-label="Payment received" type="number" min="0" step="0.01" placeholder="Payment received now (GH₵)" value={payment.amount} onChange={(event) => setPayment({ ...payment, amount: event.target.value })} className={input} />
                 <select aria-label="Payment method" value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })} className={input}>{Object.keys(PAYMENT_METHODS).map((method) => <option key={method}>{method}</option>)}</select>
               </div>

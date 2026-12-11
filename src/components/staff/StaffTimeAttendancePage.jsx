@@ -697,7 +697,7 @@ const StaffTimeAttendancePage = () => {
 
                 <div className="mb-5">
                   <label className="block text-blue-300 light:text-blue-600 mb-2 font-medium">Action</label>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <button
                       type="button"
                       onClick={() => setClockType('in')}

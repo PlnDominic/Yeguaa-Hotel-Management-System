@@ -486,8 +486,8 @@ const ServicesPage = () => {
                 </button>
               </div>
             ) : (
-              <div className="overflow-auto rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200/10">
+              <div className="overflow-x-auto rounded-lg">
+                <table className="min-w-[640px] sm:min-w-full divide-y divide-gray-200/10">
                   <thead className={isDarkMode ? 'bg-gray-800/60' : 'bg-gray-100/80'}>
                     <tr>
                       <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} uppercase tracking-wider`}>Room</th>

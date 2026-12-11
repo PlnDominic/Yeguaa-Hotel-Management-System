@@ -194,7 +194,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
             />
           </div>
           
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={`block mb-1.5 text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                 Priority
@@ -245,7 +245,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
             />
           </div>
           
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={`block mb-1.5 text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} flex items-center`}>
                 <FontAwesomeIcon icon={faCalendarAlt} className={`mr-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`} />

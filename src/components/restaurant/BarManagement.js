@@ -141,7 +141,7 @@ const BarManagement = () => {
     <div className="bar-management">
       {/* Search and filter controls */}
       <div className="flex flex-wrap gap-4 mb-6">
-        <div className={`flex-1 min-w-[300px] relative ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>
+        <div className={`flex-1 min-w-full sm:min-w-[300px] relative ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>
           <FaSearch 
             className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" 
           />

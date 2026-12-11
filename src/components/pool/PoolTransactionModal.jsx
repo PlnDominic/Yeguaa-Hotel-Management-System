@@ -145,7 +145,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className={`block mb-2 font-medium ${labelClass}`}>Amount (GH₵) *</label>
                                     <div className="relative">

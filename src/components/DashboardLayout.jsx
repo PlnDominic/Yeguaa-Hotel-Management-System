@@ -30,7 +30,7 @@ const DashboardLayout = ({ children, activeLink, title }) => {
   };
 
   return (
-    <div className={`flex h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-800'}`}>
+    <div className={`flex h-screen h-dvh ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-800'}`}>
       <Sidebar
         activeLink={activeLink}
         isOpen={sidebarOpen}
@@ -42,7 +42,7 @@ const DashboardLayout = ({ children, activeLink, title }) => {
           toggleSidebar={toggleSidebar}
           isSidebarOpen={sidebarOpen}
         />
-        <main className="hotel-workspace flex-1 overflow-y-auto p-6">
+        <main className="hotel-workspace flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6">
           {children}
         </main>
       </div>
