@@ -1132,3 +1132,18 @@
     grid-template-columns: 1fr;
   }
 } 
+/* Phones: reclaim the stacked side padding so cards use the full width */
+@media (max-width: 640px) {
+  .reservations-backdrop { padding: 0; }
+  .reservations-glass-panel { border-radius: 14px; }
+  .reservations-header { padding: .75rem; }
+  .reservations-list-container { padding: .75rem; }
+  .reservations-list-wrapper { gap: 1rem; }
+  .filter-panel { padding: .75rem !important; }
+  /* Chips scroll in one row with the Refresh button pinned beside them */
+  .filter-options { flex-direction: row !important; align-items: center !important; flex-wrap: nowrap !important; gap: .5rem; }
+  .filter-options .status-filter { flex: 1 1 auto; min-width: 0; }
+  .filter-options .advanced-actions { flex: 0 0 auto; }
+  .filter-options .advanced-actions .action-btn span { display: none; }
+  .filter-options .advanced-actions .action-btn { padding: .6rem .75rem; }
+}
