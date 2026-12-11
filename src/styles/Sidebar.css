@@ -1,13 +1,13 @@
 .hotel-sidebar {
-  --side-surface: #fffdf9;
-  --side-line: #eae2da;
-  --side-text: #241d1d;
-  --side-muted: #655b58;
-  --side-hover: #f5efe9;
-  --side-selected: #f5e7e9;
-  --side-accent: #862844;
-  --side-switch: #f1ebe5;
-  --side-thumb: #fffdf9;
+  --side-surface: #ffffff;
+  --side-line: #e5e5e5;
+  --side-text: #171717;
+  --side-muted: #525252;
+  --side-hover: #f5f5f5;
+  --side-selected: #ededed;
+  --side-accent: #171717;
+  --side-switch: #f4f4f4;
+  --side-thumb: #ffffff;
   display: flex;
   position: relative;
   flex: 0 0 260px;
@@ -25,15 +25,15 @@
 }
 
 .hotel-sidebar[data-theme="dark"] {
-  --side-surface: #191617;
-  --side-line: #373032;
-  --side-text: #f9f0ec;
-  --side-muted: #c3b4b3;
-  --side-hover: #2a2426;
-  --side-selected: #39262f;
-  --side-accent: #ffd1dd;
-  --side-switch: #2b2628;
-  --side-thumb: #f5e9e6;
+  --side-surface: #171717;
+  --side-line: #333333;
+  --side-text: #f5f5f5;
+  --side-muted: #a3a3a3;
+  --side-hover: #242424;
+  --side-selected: #303030;
+  --side-accent: #f5f5f5;
+  --side-switch: #262626;
+  --side-thumb: #f5f5f5;
 }
 
 .hotel-sidebar.is-collapsed { flex-basis: 80px; }
@@ -170,8 +170,8 @@
 
 .hotel-sidebar-theme button[aria-pressed="true"] {
   background: var(--side-thumb);
-  color: #301c23;
-  box-shadow: 0 1px 3px #2d192522;
+  color: #171717;
+  box-shadow: 0 1px 3px #00000022;
 }
 
 .hotel-sidebar.is-collapsed .hotel-sidebar-theme { flex-direction: column; }
@@ -228,7 +228,7 @@
   border: 1px solid var(--side-line);
   border-radius: 12px;
   background: var(--side-surface);
-  box-shadow: 0 8px 24px #22131a26;
+  box-shadow: 0 8px 24px #00000026;
 }
 
 .hotel-sidebar-account:not([open]) .hotel-sidebar-account-menu { display: none; }
@@ -272,7 +272,7 @@
     position: fixed;
     inset: 0;
     z-index: 999;
-    background: #140d1091;
+    background: #00000091;
   }
 }
 

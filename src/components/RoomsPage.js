@@ -176,43 +176,19 @@ const RoomsPage = () => {
 
   return (
     <DashboardLayout activeLink="Rooms" title="Rooms Management">
-      {/* Room statistics cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Card 
-          title="Total Rooms" 
-          className="text-center overflow-hidden relative"
-        >
-          <div className={`absolute top-0 left-0 w-full h-1 ${isDarkMode ? 'bg-gradient-to-r from-blue-500 to-purple-600' : 'bg-gradient-to-r from-blue-400 to-purple-500'}`}></div>
-          <p className={`text-4xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-800'} my-2`}>{totalRooms}</p>
-          <p className={`text-xs uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Room inventory</p>
-        </Card>
-        
-        <Card 
-          title="Available" 
-          className="text-center overflow-hidden relative"
-        >
-          <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 to-emerald-500`}></div>
-          <p className={`text-4xl font-bold ${isDarkMode ? 'text-green-400' : 'text-green-500'} my-2`}>{availableRooms}</p>
-          <p className={`text-xs uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Ready to book</p>
-        </Card>
-        
-        <Card 
-          title="Occupied" 
-          className="text-center overflow-hidden relative"
-        >
-          <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-indigo-500`}></div>
-          <p className={`text-4xl font-bold ${isDarkMode ? 'text-blue-400' : 'text-blue-500'} my-2`}>{occupiedRooms}</p>
-          <p className={`text-xs uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Currently in use</p>
-        </Card>
-        
-        <Card 
-          title="Reserved" 
-          className="text-center overflow-hidden relative"
-        >
-          <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-400 to-yellow-500`}></div>
-          <p className={`text-4xl font-bold ${isDarkMode ? 'text-yellow-400' : 'text-yellow-500'} my-2`}>{reservedRooms}</p>
-          <p className={`text-xs uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Upcoming stays</p>
-        </Card>
+        {[
+          ['Total Rooms', totalRooms, 'Room inventory', 'total'],
+          ['Available', availableRooms, 'Ready to book', 'available'],
+          ['Occupied', occupiedRooms, 'Currently in use', 'occupied'],
+          ['Reserved', reservedRooms, 'Upcoming stays', 'reserved'],
+        ].map(([title, count, description, status]) => (
+          <Card key={status} className="rooms-stat room-status-card text-center" data-room-status={status}>
+            <h3 className="text-lg font-medium">{title}</h3>
+            <p className="text-4xl font-bold my-2">{count}</p>
+            <p className="rooms-stat-note text-xs uppercase tracking-wider">{description}</p>
+          </Card>
+        ))}
       </div>
 
       {/* Room filters */}
@@ -337,39 +313,11 @@ const RoomsPage = () => {
                 // Display actual room price from database
                 const priceDisplay = `GH₵${room.price || 0}`;
                 
-                // Determine room status UI class
-                const getRoomStatusClass = (status) => {
-                  if (status === 'Available') {
-                    return isDarkMode 
-                      ? 'bg-green-900/30 border-green-800 hover:border-green-700' 
-                      : 'bg-green-50 border-green-200 hover:border-green-300';
-                  } else if (status === 'Occupied') {
-                    return isDarkMode 
-                      ? 'bg-red-900/30 border-red-800 hover:border-red-700' 
-                      : 'bg-red-50 border-red-200 hover:border-red-300';
-                  } else if (status === 'Reserved') {
-                    return isDarkMode 
-                      ? 'bg-blue-900/30 border-blue-800 hover:border-blue-700' 
-                      : 'bg-blue-50 border-blue-200 hover:border-blue-300';
-                  } else {
-                    return isDarkMode 
-                      ? 'bg-yellow-900/30 border-yellow-800 hover:border-yellow-700' 
-                      : 'bg-yellow-50 border-yellow-200 hover:border-yellow-300';
-                  }
-                };
-                
-                // Determine room status indicator color
-                const getRoomStatusIndicator = (status) => {
-                  if (status === 'Available') return isDarkMode ? 'bg-green-500' : 'bg-green-600';
-                  if (status === 'Occupied') return isDarkMode ? 'bg-red-500' : 'bg-red-600';
-                  if (status === 'Reserved') return isDarkMode ? 'bg-sky-500' : 'bg-sky-600';
-                  return isDarkMode ? 'bg-amber-500' : 'bg-amber-600';
-                };
-                
               return (
                 <div
                   key={room.id}
-                    className={`relative p-2 rounded-lg cursor-pointer hover:shadow-lg transition-all duration-300 border backdrop-blur-sm h-[88px] flex flex-col justify-between text-xs ${getRoomStatusClass(room.status)}`}
+                    className="rooms-room room-status-card relative p-2 rounded-lg cursor-pointer h-[88px] flex flex-col justify-between text-xs"
+                    data-room-status={room.status?.trim().toLowerCase()}
                     onClick={() => {
                       if (room.status === 'Occupied') handleCheckOut(room.id);
                       else if (room.status === 'Reserved') navigate('/reservations');
@@ -379,7 +327,7 @@ const RoomsPage = () => {
                   onMouseOut={handleMouseOut}
                   onContextMenu={(e) => handleContextMenu(e, room)}
                 >
-                    <div className={`absolute ${getRoomStatusIndicator(room.status)} w-2 h-2 rounded-full bottom-1.5 right-1.5`}></div>
+                    <span className="rooms-room-dot absolute w-2 h-2 rounded-full bottom-1.5 right-1.5" />
                     
                     <div className="flex justify-between items-start w-full">
                       <div className="flex flex-col items-start">

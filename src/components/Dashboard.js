@@ -1869,12 +1869,12 @@ const Dashboard = () => {
         const delta = prevRev > 0 ? ((todayRev - prevRev) / prevRev) * 100 : null;
         const weekRev = vals.reduce((a, b) => a + b, 0);
         const kpis = [
-          { label: 'Rooms Revenue', value: stats.roomRevenue, note: 'Accommodation only' },
-          { label: 'Restaurant & Bar', value: stats.barRestaurantRevenue, note: 'Food & beverage sales' },
-          { label: 'Pool Revenue', value: stats.poolRevenue, note: 'Pool access & passes' },
+          { label: 'Rooms Revenue', tone: 'rooms', value: stats.roomRevenue, note: 'Accommodation only' },
+          { label: 'Restaurant & Bar', tone: 'restaurant', value: stats.barRestaurantRevenue, note: 'Food & beverage sales' },
+          { label: 'Pool Revenue', tone: 'pool', value: stats.poolRevenue, note: 'Pool access & passes' },
         ];
         const segs = [
-          ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms],
+          ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms, 'cleaning'],
         ];
         const tabs = [['rooms', 'Rooms'], ['checkins', 'Check-ins'], ['tasks', 'Tasks'], ['reservations', 'Reservations']];
         const roomBlocks = new Map();
@@ -1900,11 +1900,12 @@ const Dashboard = () => {
             onContextMenu={(e) => handleRoomContextMenu(e, room)}
             onMouseEnter={(e) => handleRoomMouseEnter(e, room)}
             onMouseLeave={handleRoomMouseLeave}
-            className="db-room"
+            className="db-room room-status-card"
+            data-room-status={room.status?.trim().toLowerCase()}
           >
             <div className="flex justify-between items-center">
               <span className="db-room-no">{room.room_number || room.name}</span>
-              <span className={`db-dot db-dot-${(room.status || '').toLowerCase()}`} />
+              <span className="db-dot" />
             </div>
             <div className="db-sub truncate mt-1">
               {room.status === 'Occupied' && room.guest ? room.guest
@@ -1918,9 +1919,9 @@ const Dashboard = () => {
         return (
           <div className="db max-w-[1440px] mx-auto">
             {/* KPI cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="db-kpis grid grid-cols-1 md:grid-cols-3 gap-4">
               {kpis.map(k => (
-                <div key={k.label} className="db-card db-kpi">
+                <div key={k.label} className="db-card db-kpi" data-revenue-tone={k.tone}>
                   <div className="flex items-center justify-between">
                     <span className="db-label">{k.label}</span>
                     <span className="db-pill">{share(k.value)} of total</span>
@@ -1930,6 +1931,26 @@ const Dashboard = () => {
                   </div>
                   <span className="db-sub">{k.note}</span>
                 </div>
+              ))}
+            </div>
+
+            {/* Room map */}
+            <div className="db-card mt-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <span className="db-label">Room Map</span>
+                <div className="flex flex-wrap gap-3 db-sub">
+                  {['Available', 'Occupied', 'Reserved', 'Cleaning', 'Maintenance'].map(st => (
+                    <span key={st} className="inline-flex items-center gap-1.5"><span className="db-dot" data-room-status={st.toLowerCase()} />{st}</span>
+                  ))}
+                </div>
+              </div>
+              {loading ? (
+                <div className="db-empty">Loading rooms…</div>
+              ) : [...roomBlocks].map(([block, blockRooms]) => (
+                <section key={block} aria-label={block}>
+                  <div className="db-sub mt-5 mb-2">{block}</div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{blockRooms.map(roomTile)}</div>
+                </section>
               ))}
             </div>
 
@@ -1966,14 +1987,14 @@ const Dashboard = () => {
                 {deskTab === 'rooms' && (
                   <>
                     <div className="db-segs mt-4">
-                      {segs.map(([name, n], k) => (
-                        <span key={name} title={`${name}: ${n}`} className={`db-seg s${k}`} style={{ flexGrow: Math.max(n, totalRooms ? 0 : 1) }} />
+                      {segs.map(([name, n, status = name.toLowerCase()]) => (
+                        <span key={name} title={`${name}: ${n}`} className="db-seg" data-room-status={status} style={{ flexGrow: Math.max(n, totalRooms ? 0 : 1) }} />
                       ))}
                     </div>
                     <div className="grid grid-cols-2 gap-3 mt-4">
-                      {segs.map(([name, n], k) => (
-                        <div key={name} className="db-mini">
-                          <span className={`db-mini-bar s${k}`} />
+                      {segs.map(([name, n, status = name.toLowerCase()]) => (
+                        <div key={name} className="db-mini room-status-card" data-room-status={status}>
+                          <span className="db-mini-bar" />
                           <span className="db-sub">{name}</span>
                           <div><span className="db-mini-value">{n}</span> <span className="db-sub">rooms</span></div>
                         </div>
@@ -2014,26 +2035,6 @@ const Dashboard = () => {
                 </div>
                 <div ref={occRateChartRef} className="w-full h-[260px] mt-4" />
               </div>
-            </div>
-
-            {/* Room map */}
-            <div className="db-card mt-4">
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <span className="db-label">Room Map</span>
-                <div className="flex flex-wrap gap-3 db-sub">
-                  {['Available', 'Occupied', 'Reserved', 'Cleaning', 'Maintenance'].map(st => (
-                    <span key={st} className="inline-flex items-center gap-1.5"><span className={`db-dot db-dot-${st.toLowerCase()}`} />{st}</span>
-                  ))}
-                </div>
-              </div>
-              {loading ? (
-                <div className="db-empty">Loading rooms…</div>
-              ) : [...roomBlocks].map(([block, blockRooms]) => (
-                <section key={block} aria-label={block}>
-                  <div className="db-sub mt-5 mb-2">{block}</div>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{blockRooms.map(roomTile)}</div>
-                </section>
-              ))}
             </div>
           </div>
         );
