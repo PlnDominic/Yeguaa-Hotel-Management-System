@@ -1145,7 +1145,7 @@ const ReservationsList = () => {
   return (
     <div className="reservations-list-wrapper">
       {/* Advanced Filter Panel */}
-      <div className="filter-panel">
+      <div className="filter-panel am-raised">
         <div className="search-container">
           <div className="search-input-group">
             <i className="fas fa-search search-icon"></i>
@@ -1262,7 +1262,7 @@ const ReservationsList = () => {
 
       {/* Reservations Table */}
       {!loading && filteredReservations.length > 0 && (
-        <div className="overflow-x-auto" style={{ background: isDarkMode ? '#1C1C1E' : 'white', borderRadius: '0.5rem', padding: '1rem' }}>
+        <div className="am-raised overflow-x-auto p-4">
           <table className="min-w-full am-stack">
             <thead>
               <tr style={{ borderBottom: isDarkMode ? '1px solid rgba(75, 85, 99, 0.5)' : '1px solid rgba(229, 231, 235, 0.7)' }}>
@@ -1308,14 +1308,11 @@ const ReservationsList = () => {
                         height: '2.5rem',
                         width: '2.5rem',
                         borderRadius: '9999px',
-                        background: reservation.status === 'Checked In' ? 'linear-gradient(to bottom right, #0ea5e9, #0284c7)' :
-                          reservation.status === 'Checked Out' ? 'linear-gradient(to bottom right, #6b7280, #6b7280)' :
-                            reservation.status === 'Reserved' ? 'linear-gradient(to bottom right, #f59e0b, #eab308)' :
-                              'linear-gradient(to bottom right, #a855f7, #ec4899)',
+                        background: 'var(--am-select)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: 'white',
+                        color: 'var(--am-text)',
                         fontWeight: '500',
                         boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
                       }}>
@@ -1338,12 +1335,11 @@ const ReservationsList = () => {
                       <span style={{
                         display: 'inline-block',
                         padding: '0.125rem 0.5rem',
-                        background: isDarkMode ? 'rgba(250, 36, 60, 0.3)' : 'rgba(219, 234, 254, 1)',
-                        color: isDarkMode ? '#FF9DAA' : '#9C1026',
+                        background: 'var(--am-select)',
+                        color: 'var(--am-text)',
                         borderRadius: '9999px',
                         fontSize: 12,
                         fontWeight: '600',
-                        border: isDarkMode ? '1px solid rgba(29, 78, 216, 0.5)' : '1px solid rgba(191, 219, 254, 1)',
                         width: 'fit-content'
                       }}>
                         {reservation.room_name || (reservation.room_number ? `Room ${reservation.room_number}` : 'Unassigned')}
@@ -1369,7 +1365,7 @@ const ReservationsList = () => {
                       ...(reservation.status === 'Checked In'
                         ? { background: isDarkMode ? 'rgba(5, 150, 105, 0.3)' : 'rgba(209, 250, 229, 1)', color: isDarkMode ? '#6ee7b7' : '#065f46', borderColor: isDarkMode ? 'rgba(5, 150, 105, 0.5)' : 'rgba(167, 243, 208, 1)' }
                         : reservation.status === 'Checked Out'
-                          ? { background: isDarkMode ? 'rgba(220, 38, 38, 0.3)' : 'rgba(254, 226, 226, 1)', color: isDarkMode ? '#fca5a5' : '#991b1b', borderColor: isDarkMode ? 'rgba(220, 38, 38, 0.5)' : 'rgba(252, 165, 165, 1)' }
+                          ? { background: 'var(--am-select)', color: 'var(--am-text)', borderColor: 'transparent' }
                           : reservation.status === 'Reserved' || reservation.status === 'Confirmed'
                             ? { background: isDarkMode ? 'rgba(217, 119, 6, 0.3)' : 'rgba(254, 243, 199, 1)', color: isDarkMode ? '#fcd34d' : '#92400e', borderColor: isDarkMode ? 'rgba(217, 119, 6, 0.5)' : 'rgba(253, 224, 71, 1)' }
                             : { background: isDarkMode ? 'rgba(107, 114, 128, 0.3)' : 'rgba(243, 244, 246, 1)', color: isDarkMode ? '#d1d5db' : '#2C2C2E', borderColor: isDarkMode ? 'rgba(107, 114, 128, 0.5)' : 'rgba(209, 213, 219, 1)' })

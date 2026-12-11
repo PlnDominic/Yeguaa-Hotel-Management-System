@@ -1878,7 +1878,8 @@ const Dashboard = () => {
         const tabs = [['rooms', 'Rooms'], ['checkins', 'Check-ins'], ['tasks', 'Tasks'], ['reservations', 'Reservations']];
         const roomBlocks = new Map();
         for (const room of rooms) {
-          const block = room.block || 'Main Block';
+          const block = room.block?.trim() || 'Main Block';
+          if (/^QA[\s_-]+MOCK(?:[\s_-]+BLOCK)?$/i.test(block)) continue;
           if (!roomBlocks.has(block)) roomBlocks.set(block, []);
           roomBlocks.get(block).push(room);
         }

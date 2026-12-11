@@ -219,16 +219,24 @@
 } 
 /* ---------- Dashboard ---------- */
 .db { color: var(--am-text); }
-.db-card { background: var(--am-card); border-radius: 16px; padding: clamp(16px, 3vw, 24px); box-shadow: var(--am-card-shadow); }
-html.light .db-card:not(.db-kpi) { background: #ffffff; }
+.db-card { background: var(--am-raised-card); border-radius: var(--am-raised-radius); padding: clamp(16px, 3vw, 24px); box-shadow: var(--am-card-shadow); }
 .db-label { font-size: 14px; font-weight: 500; color: var(--am-sub); }
 .db-sub { font-size: 13px; color: var(--am-sub); }
-.db-kpi { display: flex; flex-direction: column; gap: 4px; color: #fff; }
+.db-kpi { display: flex; flex-direction: column; gap: 4px; color: var(--db-kpi-text, #fff); }
 .db-kpi[data-revenue-tone="rooms"] { background: linear-gradient(135deg, #5d3aa7, #402478); }
-.db-kpi[data-revenue-tone="restaurant"] { background: linear-gradient(135deg, #985314, #70380d); }
-.db-kpi[data-revenue-tone="pool"] { background: linear-gradient(135deg, #0e6680, #10475e); }
-.db-kpi :is(.db-label, .db-sub) { color: rgba(255, 255, 255, .9); }
-.db-kpi .db-pill { background: rgba(255, 255, 255, .12); color: #fff; }
+.db-kpi[data-revenue-tone="restaurant"] {
+  background: #ffdf32;
+  --db-kpi-text: #241900;
+  --db-kpi-muted: #403000;
+  --db-kpi-pill: rgba(0, 0, 0, .08);
+}
+.db-kpi[data-revenue-tone="pool"] {
+  background: var(--am-red);
+  --db-kpi-text: #160205;
+  --db-kpi-pill: rgba(255, 255, 255, .22);
+}
+.db-kpi :is(.db-label, .db-sub) { color: var(--db-kpi-muted, var(--db-kpi-text, rgba(255, 255, 255, .9))); }
+.db-kpi .db-pill { background: var(--db-kpi-pill, rgba(255, 255, 255, .12)); color: inherit; }
 .db-kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
 .db-big { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
 .db-pill { display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--am-select); color: var(--am-text); white-space: nowrap; }

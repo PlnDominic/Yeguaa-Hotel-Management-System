@@ -42,7 +42,7 @@ const DashboardLayout = ({ children, activeLink, title }) => {
           toggleSidebar={toggleSidebar}
           isSidebarOpen={sidebarOpen}
         />
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="hotel-workspace flex-1 overflow-y-auto p-6">
           {children}
         </main>
       </div>

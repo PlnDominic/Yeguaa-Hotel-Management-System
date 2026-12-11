@@ -255,11 +255,11 @@ const RevenuePage = () => {
                     smooth: true,
                     areaStyle: {
                         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                            { offset: 0, color: 'rgba(250, 36, 60, 0.5)' },
-                            { offset: 1, color: 'rgba(250, 36, 60, 0.0)' }
+                            { offset: 0, color: isDarkMode ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.12)' },
+                            { offset: 1, color: 'transparent' }
                         ])
                     },
-                    itemStyle: { color: '#FA243C' }
+                    itemStyle: { color: isDarkMode ? '#d4d4d4' : '#404040' }
                 }
             ]
         };
