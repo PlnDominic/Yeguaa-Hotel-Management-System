@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import HotelWordmark from './HotelWordmark';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faHome,
@@ -11,11 +11,6 @@ import {
   faCog,
   faSignOutAlt,
   faBars,
-  faTimes,
-  faBell,
-  faBellSlash,
-  faDoorOpen,
-  faDoorClosed,
   faUtensils,
   faClipboardList,
   faFileInvoiceDollar,
@@ -27,11 +22,8 @@ import {
   faSun,
   faMoon,
   faSwimmingPool,
-  faShoppingCart,
-  faMoneyBillWave,
   faClock,
   faClipboardCheck,
-  faAddressBook,
   faCommentSms,
   faShieldHalved,
   faBook,
@@ -39,38 +31,32 @@ import {
   faBuildingColumns,
   faTruck,
   faBookOpen,
-  faGaugeHigh
+  faGaugeHigh,
+  faEllipsis
 } from '@fortawesome/free-solid-svg-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
 import { getOfflineState } from '../offline';
-import { useRoomReservation } from '../context/RoomReservationContext';
 import usePermission from '../hooks/usePermission';
 import '../styles/Sidebar.css';
 
-const NAV_ALIAS = { '/guest-profiles': '/guests', '/revenue': '/billing' };
-const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const activePath = NAV_ALIAS[location.pathname] || location.pathname;
-  const { theme, toggleTheme } = useTheme();
-  const { user, logoutUser } = useUser();
-  const { isShiftActive, endShift } = useRoomReservation();
-  const { hasDepartmentAccess } = usePermission();
-  // const [sidebarOpen, setSidebarOpen] = useState(true); // Removed local state
-  const sidebarOpen = isOpen; // Use prop instead
-  useEffect(() => {
-    document.documentElement.style.setProperty('--am-sidebar-w', sidebarOpen ? '244px' : '100px');
-  }, [sidebarOpen]);
-  const [routeCache, setRouteCache] = useState({});
+const NAV_ALIAS = { '/guest-profiles': '/guests' };
 
-  const currentUser = user;
+const Sidebar = ({ isOpen, toggleSidebar }) => {
+  const { pathname } = useLocation();
+  const activePath = NAV_ALIAS[pathname] || pathname;
+  const { theme, toggleTheme } = useTheme();
+  const { user: currentUser, logoutUser } = useUser();
+  const { hasDepartmentAccess } = usePermission();
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--am-sidebar-w', isOpen ? '260px' : '80px');
+  }, [isOpen]);
 
   const isAdmin = currentUser?.role === 'admin';
   const isManager = currentUser?.role === 'manager';
   const isAccountant = currentUser?.role === 'accountant';
   const isFinance = isAdmin || isManager || isAccountant || currentUser?.role === 'administrator';
-  const isStaff = currentUser?.role === 'staff';
 
   // Define all possible sidebar links with their icons
   const allSidebarLinks = [
@@ -115,9 +101,9 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     return hasDepartmentAccess(link.name);
   });
 
-  // Apple Music style: small section headings above groups of links
+  // Keep related destinations together.
   const SECTION_OF = {
-    Dashboard: 'Hotel',
+    Dashboard: 'Front Desk',
     Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
     Staff: 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
     Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
@@ -127,12 +113,15 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
 
 
 
-  const handleNavigation = (path) => {
-    navigate(path);
-    // Auto-close sidebar on mobile after navigation
-    if (window.innerWidth < 768 && isOpen) {
-      toggleSidebar();
-    }
+  const linkGroups = new Map();
+  for (const link of sidebarLinks) {
+    const section = SECTION_OF[link.name];
+    if (!linkGroups.has(section)) linkGroups.set(section, []);
+    linkGroups.get(section).push(link);
+  }
+
+  const closeMobileSidebar = () => {
+    if (window.innerWidth < 768 && isOpen) toggleSidebar();
   };
 
   const handleLogout = () => {
@@ -143,80 +132,72 @@ const Sidebar = ({ activeLink, isOpen, toggleSidebar }) => {
     logoutUser('/');
   };
 
-  return (
-    <div className={`sidebar-container ${theme === 'dark' ? 'dark-mode' : 'light-mode'} ${sidebarOpen ? 'expanded' : 'collapsed'}`}>
-      <div className="sidebar-backdrop"></div>
-      <div className="sidebar-content">
-        <div className="sidebar-header">
-          <div className="header-content">
-            <button
-              onClick={toggleSidebar}
-              className="toggle-button"
-              aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-            >
-              <div className="button-glow"></div>
-              <FontAwesomeIcon icon={sidebarOpen ? faTimes : faBars} />
-            </button>
-            {sidebarOpen && (
-              <h2 className="sidebar-title">
-                <HotelWordmark className="sidebar-wordmark" />
-              </h2>
-            )}
-          </div>
-        </div>
+  const accountName = currentUser?.fullName || currentUser?.username || 'Staff account';
+  const initials = accountName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 
-        <div className="sidebar-navigation">
-          <nav>
-            <ul className="nav-links">
-              {sidebarLinks.map((link, index) => (
-                <React.Fragment key={link.name}>
-                {sidebarOpen && SECTION_OF[link.name] && SECTION_OF[link.name] !== SECTION_OF[sidebarLinks[index - 1]?.name] && (
-                  <li className="nav-section" aria-hidden="true">{SECTION_OF[link.name]}</li>
-                )}
-                <li className={activePath === link.path ? 'active' : ''}>
-                  <a
-                    href="#"
-                    className={`nav-link ${activePath === link.path ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavigation(link.path);
-                    }}
-                    data-name={link.name}
-                  >
-                    <div className="link-highlight"></div>
-                    <div className="icon-container">
-                      <FontAwesomeIcon icon={link.icon} />
-                    </div>
-                    {sidebarOpen && <span className="link-text">{link.name}</span>}
-                  </a>
+  return (
+    <>
+      {isOpen && <button type="button" className="hotel-sidebar-scrim" aria-label="Close navigation" onClick={toggleSidebar} />}
+      <aside className={`hotel-sidebar ${isOpen ? 'is-expanded' : 'is-collapsed'}`} data-theme={theme} aria-label="Hotel sidebar">
+        <header className="hotel-sidebar-header">
+          <button type="button" className="hotel-sidebar-toggle" onClick={toggleSidebar}
+            aria-controls="hotel-sidebar-navigation" aria-expanded={isOpen} aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}>
+            <FontAwesomeIcon icon={faBars} />
+          </button>
+          {isOpen && <HotelWordmark className="hotel-sidebar-wordmark" />}
+        </header>
+
+        <nav id="hotel-sidebar-navigation" className="hotel-sidebar-navigation" aria-label="Hotel navigation">
+          {[...linkGroups].map(([section, links]) => (
+            <ul key={section} aria-label={section}>
+              {links.map(link => (
+                <li key={link.path}>
+                  <Link to={link.path} onClick={closeMobileSidebar} title={isOpen ? undefined : link.name}
+                    aria-current={activePath === link.path ? 'page' : undefined} aria-label={link.name}>
+                    <FontAwesomeIcon icon={link.icon} />
+                    {isOpen && <span>{link.name}</span>}
+                  </Link>
                 </li>
-                </React.Fragment>
               ))}
             </ul>
-          </nav>
-        </div>
+          ))}
+        </nav>
 
-        <div className="sidebar-footer">
-          <button
-            onClick={toggleTheme}
-            className="footer-button theme-toggle"
-          >
-            <div className="button-glow"></div>
-            <FontAwesomeIcon icon={theme === 'dark' ? faSun : faMoon} className={sidebarOpen ? 'with-text' : ''} />
-            {sidebarOpen && <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>}
-          </button>
+        <footer className="hotel-sidebar-footer">
+          <div className="hotel-sidebar-theme" role="group" aria-label="Color theme">
+            <button type="button" aria-label="Light theme" title="Light theme" aria-pressed={theme === 'light'}
+              onClick={() => { if (theme !== 'light') toggleTheme(); }}>
+              <FontAwesomeIcon icon={faSun} />
+            </button>
+            <button type="button" aria-label="Dark theme" title="Dark theme" aria-pressed={theme === 'dark'}
+              onClick={() => { if (theme !== 'dark') toggleTheme(); }}>
+              <FontAwesomeIcon icon={faMoon} />
+            </button>
+          </div>
 
-          <button
-            onClick={handleLogout}
-            className="footer-button logout"
-          >
-            <div className="button-glow"></div>
-            <FontAwesomeIcon icon={faSignOutAlt} className={sidebarOpen ? 'with-text' : ''} />
-            {sidebarOpen && <span>Logout</span>}
-          </button>
-        </div>
-      </div>
-    </div>
+          <details className="hotel-sidebar-account" onKeyDown={event => {
+            if (event.key === 'Escape' && event.currentTarget.open) {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary')?.focus();
+            }
+          }}>
+            <summary aria-label={`Account options for ${accountName}`}>
+              <span className="hotel-sidebar-avatar" aria-hidden="true">
+                {currentUser?.avatar_url ? <img src={currentUser.avatar_url} alt="" /> : initials}
+              </span>
+              {isOpen && <><span className="hotel-sidebar-account-name">{accountName}</span><FontAwesomeIcon icon={faEllipsis} /></>}
+            </summary>
+            <div className="hotel-sidebar-account-menu">
+              <Link to="/profile" onClick={event => {
+                event.currentTarget.closest('details').open = false;
+                closeMobileSidebar();
+              }}><FontAwesomeIcon icon={faUser} /> Profile</Link>
+              <button type="button" onClick={handleLogout}><FontAwesomeIcon icon={faSignOutAlt} /> Log out</button>
+            </div>
+          </details>
+        </footer>
+      </aside>
+    </>
   );
 };
 
