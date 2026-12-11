@@ -8,9 +8,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Brand red (#FA243C) replaces the old orange everywhere `orange-*` classes are used.
-        blue: { 50:'#FFF1F3',100:'#FFE0E4',200:'#FFC6CE',300:'#FF9DAA',400:'#FF6478',500:'#FA243C',600:'#E01530',700:'#BC0F27',800:'#9C1026',900:'#831326',950:'#48040F' },
-        indigo: { 50:'#FFF1F3',100:'#FFE0E4',200:'#FFC6CE',300:'#FF9DAA',400:'#FF6478',500:'#FA243C',600:'#E01530',700:'#BC0F27',800:'#9C1026',900:'#831326',950:'#48040F' },
+        // Blue/indigo are neutral greys so cards carry no tint; brand red lives in `orange-*` and solid buttons.
+        blue: { 50:'#FAFAFA',100:'#F5F5F5',200:'#E5E5E5',300:'#D4D4D4',400:'#A3A3A3',500:'#737373',600:'#525252',700:'#3A3A3C',800:'#2C2C2E',900:'#1C1C1E',950:'#0A0A0A' },
+        indigo: { 50:'#FAFAFA',100:'#F5F5F5',200:'#E5E5E5',300:'#D4D4D4',400:'#A3A3A3',500:'#737373',600:'#525252',700:'#3A3A3C',800:'#2C2C2E',900:'#1C1C1E',950:'#0A0A0A' },
         orange: {
           50: '#FFF1F3', 100: '#FFE0E4', 200: '#FFC6CE', 300: '#FF9DAA', 400: '#FF6478',
           500: '#FA243C', 600: '#E01530', 700: '#BC0F27', 800: '#9C1026', 900: '#831326', 950: '#48040F',
