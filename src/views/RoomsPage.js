@@ -72,7 +72,7 @@ const RoomsPage = () => {
       <h1>Hotel Rooms</h1>
       
       {/* Debug info - can be removed in production */}
-      <div className="debug-info" style={{ fontSize: '12px', color: '#666', margin: '10px 0', padding: '5px', backgroundColor: '#f5f5f5' }}>
+      <div className="debug-info" style={{ fontSize: 12, color: '#666', margin: '10px 0', padding: '5px', backgroundColor: '#f5f5f5' }}>
         <p>Loading state: {loading ? 'true' : 'false'}</p>
         <p>Rooms count: {Array.isArray(rooms) ? rooms.length : 'not an array'}</p>
         <p>Current filters: {JSON.stringify(filters)}</p>

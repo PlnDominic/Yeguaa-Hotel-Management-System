@@ -403,11 +403,11 @@ const EnhancedReports = () => {
         headStyles: {
           fillColor: hexToRgb(HOTEL_CONFIG.colors.primary),
           textColor: 255,
-          fontSize: 10,
+          fontSize: 12,
           fontStyle: 'bold'
         },
         bodyStyles: {
-          fontSize: 9,
+          fontSize: 12,
           textColor: 50
         },
         margin: { left: 15, right: 15 }

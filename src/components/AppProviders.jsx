@@ -24,7 +24,7 @@ function ConfigError() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: '#1C1C1E', fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       <div style={{ maxWidth: 520 }}>
-        <h1 style={{ color: '#FA243C', fontSize: '1.4rem', marginBottom: '0.75rem' }}>Setup incomplete</h1>
+        <h1 style={{ color: '#FA243C', fontSize: 20, marginBottom: '0.75rem' }}>Setup incomplete</h1>
         <p style={{ marginBottom: '0.75rem' }}>
           This deployment has no database connection. Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
           <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in the hosting environment, then redeploy

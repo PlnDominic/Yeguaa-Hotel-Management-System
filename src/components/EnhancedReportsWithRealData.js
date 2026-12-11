@@ -587,10 +587,10 @@ const EnhancedReportsWithRealData = () => {
         fillColor: hexToRgb(HOTEL_CONFIG.colors.secondary),
         textColor: 255,
         fontStyle: 'bold',
-        fontSize: 11
+        fontSize: 12
       },
       bodyStyles: {
-        fontSize: 10
+        fontSize: 12
       },
       margin: { left: 15, right: 15 }
     });
@@ -626,10 +626,10 @@ const EnhancedReportsWithRealData = () => {
           fillColor: hexToRgb(HOTEL_CONFIG.colors.primary),
           textColor: 255,
           fontStyle: 'bold',
-          fontSize: 10
+          fontSize: 12
         },
         bodyStyles: {
-          fontSize: 9
+          fontSize: 12
         },
         margin: { left: 15, right: 15 }
       });
@@ -674,7 +674,7 @@ const EnhancedReportsWithRealData = () => {
       theme: 'grid',
       head: [['Prepared by:', (user?.fullName || user?.username || 'System'), 'Company:', HOTEL_CONFIG.name]],
       body: [['Date:', format(new Date(), 'PPP'), 'Email:', HOTEL_CONFIG.email]],
-      styles: { fontSize: 10, cellPadding: 4 },
+      styles: { fontSize: 12, cellPadding: 4 },
       headStyles: { fillColor: [245, 247, 250], textColor: 60 },
       columnStyles: { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } },
       margin: { left: 20, right: 20 }
@@ -695,7 +695,7 @@ const EnhancedReportsWithRealData = () => {
         ['Total Expenses', `GH₵${totalExpenses.toLocaleString()}`],
         ['EBITDA', `GH₵${ebitda.toLocaleString()}`]
       ],
-      styles: { fontSize: 11, cellPadding: 5 },
+      styles: { fontSize: 12, cellPadding: 5 },
       headStyles: { fillColor: [248, 250, 252], textColor: 60, fontStyle: 'bold' },
       bodyStyles: { textColor: 50 },
       columnStyles: { 0: { fontStyle: 'bold', cellWidth: 80 }, 1: { textColor: gold } },
@@ -725,7 +725,7 @@ const EnhancedReportsWithRealData = () => {
       body: incomeRows,
       theme: 'grid',
       headStyles: { fillColor: [240, 243, 247], textColor: 60, fontStyle: 'bold' },
-      bodyStyles: { fontSize: 11 },
+      bodyStyles: { fontSize: 12 },
       margin: { left: 20, right: 20 }
     });
 
@@ -921,10 +921,10 @@ const EnhancedReportsWithRealData = () => {
         fillColor: hexToRgb(HOTEL_CONFIG.colors.primary),
         textColor: 255,
         fontStyle: 'bold',
-        fontSize: 10
+        fontSize: 12
       },
       bodyStyles: {
-        fontSize: 10,
+        fontSize: 12,
         halign: 'center'
       },
       margin: { left: 15, right: 15 }

@@ -167,7 +167,7 @@
   color: white;
   padding: 0.5rem 1rem;
   border-radius: 0.25rem;
-  font-size: 0.875rem;
+  font-size: 14px;
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
@@ -247,7 +247,7 @@
 }
 
 .link-text {
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -317,7 +317,7 @@
 
 .footer-button span {
   margin-left: 0.75rem;
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 500;
   position: relative;
   z-index: 1;

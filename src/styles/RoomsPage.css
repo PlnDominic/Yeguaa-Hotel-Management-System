@@ -7,7 +7,7 @@
 }
 
 .rooms-page h1 {
-  font-size: 2rem;
+  font-size: 28px;
   margin-bottom: 20px;
   color: #1C1C1E;
 }
@@ -41,14 +41,14 @@
 }
 
 .stat-box h3 {
-  font-size: 0.9rem;
+  font-size: 14px;
   color: #6b7280;
   margin-bottom: 8px;
   font-weight: 500;
 }
 
 .stat-box p {
-  font-size: 1.8rem;
+  font-size: 28px;
   font-weight: bold;
   color: #1C1C1E;
   margin: 0;
@@ -88,7 +88,7 @@
   padding: 10px 15px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
-  font-size: 0.95rem;
+  font-size: 14px;
 }
 
 .search-box input:focus {
@@ -107,7 +107,7 @@
   padding: 10px 15px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
-  font-size: 0.95rem;
+  font-size: 14px;
   background: white;
   cursor: pointer;
 }
@@ -139,7 +139,7 @@
 }
 
 .no-rooms-message p {
-  font-size: 1.1rem;
+  font-size: 16px;
   color: #6b7280;
   margin-bottom: 15px;
 }
@@ -151,7 +151,7 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 14px;
   transition: background 0.2s;
 }
 

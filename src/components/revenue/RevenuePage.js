@@ -297,7 +297,7 @@ const RevenuePage = () => {
                     emphasis: {
                         label: {
                             show: true,
-                            fontSize: '18',
+                            fontSize: 20,
                             fontWeight: 'bold',
                             color: isDarkMode ? '#fff' : '#333'
                         }

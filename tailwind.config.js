@@ -29,6 +29,12 @@ module.exports = {
         'gray-dark': "var(--gray-dark)",
         'gray-light': "var(--gray-light)"
       },
+      // Type scale (px, independent of the root size): 12 caption, 14 body, 16 subheading, 20 section, 24-28 page title
+      fontSize: {
+        xs: ['12px', '16px'], sm: ['14px', '20px'], base: ['14px', '20px'], lg: ['16px', '24px'],
+        xl: ['20px', '28px'], '2xl': ['24px', '32px'], '3xl': ['28px', '36px'], '4xl': ['32px', '40px'],
+        '5xl': ['40px', '1'], '6xl': ['48px', '1'],
+      },
       maxWidth: {
         '7xl': '80rem',
       },

@@ -1240,7 +1240,7 @@ const Dashboard = () => {
             emphasis: {
               label: {
                 show: true,
-                fontSize: '18',
+                fontSize: 20,
                 fontWeight: 'bold'
               }
             },
@@ -1323,7 +1323,7 @@ const Dashboard = () => {
             emphasis: {
               label: {
                 show: true,
-                fontSize: '18',
+                fontSize: 20,
                 fontWeight: 'bold'
               }
             },
@@ -2038,12 +2038,12 @@ const Dashboard = () => {
                             </div>
 
                             {/* Room Price */}
-                            <div className={`text-[13px] font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
+                            <div className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
                               GH₵{room.price ? room.price.toFixed(2) : '0.00'}
                             </div>
 
                             <div className="mt-1">
-                              <div className={`text-[13px] truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                              <div className={`text-sm truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                 {room.status === 'Occupied' && room.guest ? (
                                   <span className="flex items-center">
                                     <i className="fas fa-user mr-1 text-xs opacity-70"></i>
@@ -2097,12 +2097,12 @@ const Dashboard = () => {
                             </div>
 
                             {/* Room Price */}
-                            <div className={`text-[13px] font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
+                            <div className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
                               GH₵{room.price ? room.price.toFixed(2) : '0.00'}
                             </div>
 
                             <div className="mt-1">
-                              <div className={`text-[13px] truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                              <div className={`text-sm truncate ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                 {room.status === 'Occupied' && room.guest ? (
                                   <span className="flex items-center">
                                     <i className="fas fa-user mr-1 text-xs opacity-70"></i>

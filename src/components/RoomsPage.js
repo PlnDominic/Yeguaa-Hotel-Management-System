@@ -386,11 +386,11 @@ const RoomsPage = () => {
                         <span className={`text-sm font-bold leading-tight ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
                           {room.name || `Room ${room.room_number}`}
                         </span>
-                        <span className={`text-[11px] leading-tight ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                        <span className={`text-xs leading-tight ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                           {room.type}
                         </span>
                       </div>
-                      <div className={`font-semibold text-[11px] ${isDarkMode ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                      <div className={`font-semibold text-xs ${isDarkMode ? 'text-emerald-400' : 'text-emerald-600'}`}>
                         {priceDisplay}
                       </div>
                     </div>

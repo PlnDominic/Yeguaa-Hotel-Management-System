@@ -10,7 +10,7 @@
   border-top: 3px solid #FA243C;
   display: flex;
   flex-direction: column;
-  font-size: 0.85rem;
+  font-size: 14px;
   min-height: 200px;
   max-width: 100%;
 }
@@ -54,7 +54,7 @@
 }
 
 .room-card .card-header h3 {
-  font-size: 0.95rem;
+  font-size: 14px;
   font-weight: 700;
   color: #1C1C1E;
   margin: 0;
@@ -62,12 +62,12 @@
 }
 
 .room-card .room-block {
-  font-size: 0.7rem !important;
+  font-size: 12px !important;
   margin-top: 2px !important;
 }
 
 .room-card .room-status {
-  font-size: 0.65rem;
+  font-size: 12px;
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 10px;
@@ -102,7 +102,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: 12px;
 }
 
 /* Room Info Items - Compact */
@@ -110,7 +110,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: 12px;
   padding: 4px 0;
   border-bottom: 1px solid #f3f4f6;
 }
@@ -122,13 +122,13 @@
 .room-card .room-detail .label {
   color: #6b7280;
   font-weight: 500;
-  font-size: 0.7rem;
+  font-size: 12px;
 }
 
 .room-card .room-detail .value {
   color: #1C1C1E;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 12px;
 }
 
 /* Room Type Badge */
@@ -138,13 +138,13 @@
   background: #FFF1F3;
   color: #9C1026;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 12px;
   font-weight: 600;
 }
 
 /* Price Display - Compact */
 .room-card .room-price {
-  font-size: 1rem;
+  font-size: 14px;
   font-weight: 700;
   color: #059669;
   margin: 5px 0;
@@ -157,7 +157,7 @@
 }
 
 .room-card .room-amenities .label {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: #6b7280;
   font-weight: 600;
   margin-bottom: 4px;
@@ -171,7 +171,7 @@
 }
 
 .room-card .amenity-tag {
-  font-size: 0.65rem;
+  font-size: 12px;
   padding: 2px 6px;
   background: #f3f4f6;
   color: #48484A;
@@ -191,7 +191,7 @@
 }
 
 .room-card .block-info {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: #6b7280;
   display: flex;
   align-items: center;
@@ -199,7 +199,7 @@
 }
 
 .room-card .capacity-info {
-  font-size: 0.7rem;
+  font-size: 12px;
   color: #6b7280;
   font-weight: 500;
 }
@@ -214,7 +214,7 @@
 
 .room-card .action-button {
   padding: 6px 12px;
-  font-size: 0.75rem;
+  font-size: 12px;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -297,15 +297,15 @@
 /* Responsive adjustments for smaller cards */
 @media (max-width: 1600px) {
   .room-card {
-    font-size: 0.9rem;
+    font-size: 14px;
   }
   
   .room-number {
-    font-size: 1rem;
+    font-size: 14px;
   }
   
   .room-price {
-    font-size: 1.1rem;
+    font-size: 16px;
   }
 }
 

@@ -60,7 +60,7 @@ const RoomCard = ({ room }) => {
         <div>
           <h3>{formatRoomNumber(room_number)}</h3>
           <span className="room-block" style={{ 
-            fontSize: '12px', 
+            fontSize: 12, 
             color: '#6b7280', 
             fontWeight: '500',
             display: 'block',

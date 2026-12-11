@@ -1347,7 +1347,7 @@ const BoardLevelReport = ({ onComplete }) => {
       body: revenueTableData,
       theme: 'plain',
       styles: {
-        fontSize: 10,
+        fontSize: 12,
         cellPadding: 3
       },
       headStyles: {
@@ -1548,7 +1548,7 @@ const BoardLevelReport = ({ onComplete }) => {
       body: occupancyTableData,
       theme: 'plain',
       styles: {
-        fontSize: 10,
+        fontSize: 12,
         cellPadding: 3
       },
       columnStyles: {
@@ -2028,7 +2028,7 @@ const BoardLevelReport = ({ onComplete }) => {
       body: kpiTableData,
       theme: 'striped',
       styles: {
-        fontSize: 10,
+        fontSize: 12,
         cellPadding: 3
       },
       headStyles: {

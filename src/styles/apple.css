@@ -24,6 +24,7 @@ html.light {
 }
 
 html { font-size: 87.5%; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { font-size: 14px; }
 body, button, input, select, textarea { font-family: var(--am-font) !important; letter-spacing: -0.011em; }
 h1, h2, h3, .am-page-title { letter-spacing: -0.022em; }
 
@@ -39,12 +40,12 @@ h1, h2, h3, .am-page-title { letter-spacing: -0.022em; }
 .sidebar-navigation { padding: 4px 10px !important; }
 .nav-links { gap: 1px !important; }
 .nav-links li { margin: 0 !important; }
-.nav-section { list-style: none; padding: 16px 12px 4px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0; color: var(--am-sub); }
+.nav-section { list-style: none; padding: 16px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--am-sub); }
 .nav-link,
 .sidebar-container.light-mode .nav-link,
 .sidebar-container.dark-mode .nav-link {
   border-radius: 8px !important; padding: 7px 10px !important; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
-  color: var(--am-text) !important; text-transform: none !important; letter-spacing: -0.011em !important; font-size: 0.98rem !important; font-weight: 400 !important; gap: 10px;
+  color: var(--am-text) !important; text-transform: none !important; letter-spacing: -0.011em !important; font-size: 14px !important; font-weight: 400 !important; gap: 10px;
 }
 .nav-link:hover { background: var(--am-select) !important; transform: none !important; }
 .nav-link.active,
@@ -61,7 +62,7 @@ h1, h2, h3, .am-page-title { letter-spacing: -0.022em; }
 
 /* ---------- Top bar and page title ---------- */
 header[data-am="navbar"] { background: var(--am-side) !important; backdrop-filter: saturate(180%) blur(30px); -webkit-backdrop-filter: saturate(180%) blur(30px); border-bottom: 1px solid var(--am-line) !important; margin-bottom: 0 !important; }
-.am-page-title { font-size: 1.6rem; font-weight: 700; margin: 0; color: var(--am-text); }
+.am-page-title { font-size: 24px; font-weight: 700; margin: 0; color: var(--am-text); }
 header[data-am="navbar"] .rounded-full[class*="flex-1"] { background: var(--am-select) !important; border: 0 !important; border-radius: 10px !important; }
 header[data-am="navbar"] button[class*="w-10"][class*="rounded-full"] { background: var(--am-select) !important; border: 0 !important; }
 header[data-am="navbar"] button[class*="w-10"] span { background: var(--am-red) !important; }
@@ -74,7 +75,7 @@ main .rounded-xl, main .rounded-2xl, main .rounded-lg[class*="border"], main [cl
 main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; border-color: transparent !important; box-shadow: none !important; color: var(--am-text); }
 main .rounded-xl.border, main .rounded-2xl.border { border-color: transparent !important; }
 main .border-t, main .border-b, main tr.border-t { border-color: var(--am-line) !important; }
-main thead th { font-size: 0.78rem; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
+main thead th { font-size: 12px; font-weight: 600; color: var(--am-sub) !important; letter-spacing: 0; text-transform: none; }
 main table { border-collapse: collapse; }
 main tbody tr:hover { background: var(--am-select); }
 main .text-gray-400, main .text-gray-500, main .text-slate-400, main .text-slate-500 { color: var(--am-sub) !important; }
@@ -104,7 +105,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 * { scrollbar-width: thin; scrollbar-color: var(--am-sub) transparent; }
 
 @media (max-width: 767px) {
-  .am-page-title { font-size: 1.3rem; }
+  .am-page-title { font-size: 20px; }
 }
 
 /* Remove leftover row boxes from the old sidebar so only the selected item is highlighted */
@@ -113,7 +114,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--am-red); }
 .nav-link { background: transparent !important; width: 100%; }
 .nav-link.active { background: var(--am-select) !important; }
 .footer-button { width: 100%; justify-content: flex-start !important; padding: 8px 10px !important; gap: 10px; }
-.nav-link .icon-container svg { font-size: 0.95rem; }
+.nav-link .icon-container svg { font-size: 14px; }
 .nav-link { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-image: none !important; min-height: 0 !important; }
 .nav-links li { margin-bottom: 0 !important; }
 main .rounded-xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea), main .rounded-2xl[class*="bg-"]:not(button):not(.am-statcolor):not(select):not(input):not(textarea) { background: var(--am-card) !important; }
@@ -124,7 +125,7 @@ main button[class*="rounded-xl"]:not([class*="bg-orange-500"]):not([class*="bg-b
 .am-login { background: #fff !important; color: #000; font-family: var(--am-font); }
 .am-login .max-w-md { max-width: 380px; }
 .am-login .bg-white.border.border-gray-100 { box-shadow: none !important; border: 0 !important; padding: 0 !important; background: transparent !important; }
-.am-login label { font-size: 0.8rem !important; font-weight: 500 !important; color: rgba(60,60,67,0.6) !important; }
+.am-login label { font-size: 12px !important; font-weight: 500 !important; color: rgba(60,60,67,0.6) !important; }
 .am-login input { background: #f5f5f7 !important; border: 1px solid transparent !important; border-radius: 12px !important; height: 48px; color: #000 !important; }
 .am-login input:focus { border-color: #FA243C !important; box-shadow: 0 0 0 4px rgba(250,36,60,0.18) !important; background: #fff !important; }
 .am-login button[type="submit"] { border-radius: 12px !important; height: 48px; padding: 0 !important; box-shadow: none !important; transform: none !important; font-weight: 600; }
@@ -151,7 +152,7 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 .search-input-group .search-input { background: transparent !important; }
 
 /* Minimum comfortable text size for chips/labels */
-.filter-btn, .status-filter button { font-size: .8125rem !important; }
+.filter-btn, .status-filter button { font-size: 12px !important; }
 
 /* Mobile: filter chips scroll in one row; tables become stacked cards */
 @media (max-width: 640px) {
@@ -167,11 +168,11 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
   table.am-stack td { display: block; padding: 0 !important; white-space: normal !important; min-width: 0; }
   table.am-stack td:first-child { grid-column: 1 / -1; }
   table.am-stack td:last-child { grid-column: 1 / -1; }
-  table.am-stack td[data-label]:not(:first-child):not(:last-child)::before { content: attr(data-label); display: block; font-size: .6875rem; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin-bottom: .125rem; }
+  table.am-stack td[data-label]:not(:first-child):not(:last-child)::before { content: attr(data-label); display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin-bottom: .125rem; }
   table.am-stack td:last-child > * { justify-content: flex-start; }
   .overflow-x-auto { padding: .5rem !important; }
 }
-.sidebar-footer .footer-button { white-space: nowrap; font-size: .8125rem; gap: .4rem; }
+.sidebar-footer .footer-button { white-space: nowrap; font-size: 12px; gap: .4rem; }
 
 /* ---------- One stat-card style (dashboard, rooms, guests, billing, finance) ---------- */
 .grid.grid-cols-1.md\:grid-cols-4:not(.am-overview) > div,
@@ -188,13 +189,13 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 
 /* ---------- Row actions (primary + "…" menu) ---------- */
 .am-rowactions { position: relative; display: inline-flex; align-items: center; gap: 6px; }
-.am-ra-primary { font-size: .8125rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--am-select) !important; color: var(--am-text); border: 0; cursor: pointer; }
+.am-ra-primary { font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--am-select) !important; color: var(--am-text); border: 0; cursor: pointer; }
 .am-ra-primary:hover:not(:disabled) { background: var(--am-red) !important; color: #fff; }
 .am-ra-primary:disabled { opacity: .4; cursor: not-allowed; }
 .am-ra-more { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--am-sub); cursor: pointer; }
 .am-ra-more:hover, .am-ra-more[aria-expanded="true"] { background: var(--am-select); color: var(--am-text); }
 .am-ra-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 170px; padding: 6px; border-radius: 12px; background: var(--am-card); border: 1px solid var(--am-line); box-shadow: 0 12px 32px rgba(0,0,0,.45); display: flex; flex-direction: column; }
-.am-ra-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--am-text); font-size: .875rem; cursor: pointer; }
+.am-ra-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--am-text); font-size: 14px; cursor: pointer; }
 .am-ra-menu button i { width: 16px; color: var(--am-sub); }
 .am-ra-menu button:hover { background: var(--am-select); }
 .am-ra-menu button.danger, .am-ra-menu button.danger i { color: var(--am-red); }
@@ -202,7 +203,7 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 
 /* ---------- Section tabs (Guests|Profiles, Invoices|Revenue) ---------- */
 .am-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--am-select); margin-bottom: 4px; }
-.am-tabs button { padding: 6px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--am-sub); font-weight: 600; font-size: .875rem; cursor: pointer; }
+.am-tabs button { padding: 6px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--am-sub); font-weight: 600; font-size: 14px; cursor: pointer; }
 .am-tabs button.active { background: var(--am-card) !important; color: var(--am-text); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 
 /* ---------- Modals: one consistent width that fills the window (confirm dialogs stay compact) ---------- */
@@ -255,9 +256,9 @@ html.light { --am-input-bg: #ececef; }
   --sm-input: var(--am-input-bg); --sm-input-border: var(--am-line); --sm-accent: var(--am-red); --sm-accent-soft: rgba(250,36,60,.22); }
 .sm-overlay { padding: 1rem !important; }
 .sm-sheet { border: 1px solid var(--am-line); border-radius: var(--am-panel-r) !important; font-family: var(--am-font) !important; }
-.sm-label { text-transform: none !important; letter-spacing: 0 !important; font-size: .8125rem !important; }
+.sm-label { text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; }
 .sm-brand, .sm-h1 { font-family: var(--am-font) !important; letter-spacing: -.02em; }
-.sm-btn { height: 40px !important; border-radius: 999px !important; font-size: .9375rem !important; font-weight: 600 !important; padding: 0 24px !important; background: var(--am-select) !important; border: 0 !important; color: var(--am-text) !important; }
+.sm-btn { height: 40px !important; border-radius: 999px !important; font-size: 14px !important; font-weight: 600 !important; padding: 0 24px !important; background: var(--am-select) !important; border: 0 !important; color: var(--am-text) !important; }
 .sm-btn--primary, .sm-btn--success { background: var(--am-red) !important; color: #fff !important; padding: 0 30px !important; }
 .sm-input, .sm-select, .sm-textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
 
@@ -273,16 +274,16 @@ div.fixed.inset-0 > div[class*="max-w-"] .absolute.top-0.h-1,
 div.fixed.inset-0 > div > div[class*="max-w-"] .absolute.top-0.h-1,
 div.fixed.inset-0 > div[class*="max-w-"] > div.h-1,
 div.fixed.inset-0 > div[class*="max-w-"] > div[class*="bg-gradient"] { display: none !important; }
-div.fixed.inset-0 h2, div.fixed.inset-0 h1 { color: var(--am-text) !important; font-size: 1.25rem !important; font-weight: 600 !important; letter-spacing: -.02em; }
+div.fixed.inset-0 h2, div.fixed.inset-0 h1 { color: var(--am-text) !important; font-size: 20px !important; font-weight: 600 !important; letter-spacing: -.02em; }
 div.fixed.inset-0 h2 i, div.fixed.inset-0 h2 svg { color: var(--am-red); }
 /* labels */
-div.fixed.inset-0 label { font-size: .8125rem !important; font-weight: 600 !important; color: var(--am-sub) !important; text-transform: none !important; letter-spacing: 0 !important; }
+div.fixed.inset-0 label { font-size: 12px !important; font-weight: 600 !important; color: var(--am-sub) !important; text-transform: none !important; letter-spacing: 0 !important; }
 div.fixed.inset-0 label:has(input[type="checkbox"]), div.fixed.inset-0 label:has(input[type="radio"]) { color: var(--am-text) !important; font-weight: 500 !important; }
 /* controls: same height, radius, tint, red focus ring */
 div.fixed.inset-0 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 div.fixed.inset-0 select, div.fixed.inset-0 textarea {
   background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important;
-  min-height: var(--am-ctl-h); font-size: .9375rem; box-shadow: none !important;
+  min-height: var(--am-ctl-h); font-size: 14px; box-shadow: none !important;
 }
 div.fixed.inset-0 textarea { min-height: 88px; }
 div.fixed.inset-0 input:focus, div.fixed.inset-0 select:focus, div.fixed.inset-0 textarea:focus, .sm-input:focus, .sm-select:focus, .sm-textarea:focus {
@@ -300,8 +301,8 @@ div.fixed.inset-0 button[class*="bg-red-5"], div.fixed.inset-0 button[class*="bg
 .new-reservation-button { background: var(--am-red) !important; border-radius: 999px !important; box-shadow: none !important; }
 
 /* Legibility: nothing smaller than 12px; status pills keep their text label */
-main .text-xs { font-size: .8125rem !important; }
-main th { font-size: .75rem !important; }
+main .text-xs { font-size: 12px !important; }
+main th { font-size: 12px !important; }
 .sm-close { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; height: 36px; padding: 0 16px; }
 
 /* control padding with zero specificity so icon-offset utilities (pl-10 …) still win */
