@@ -66,7 +66,11 @@ const ReservationsList = () => {
         const status = (res.status || '').toLowerCase();
         return status === 'reserved' || status === 'confirmed';
       });
-    } else if (statusFilter !== 'all') {
+    } else if (statusFilter === 'all') {
+      // Cancelled bookings are kept in the database (fees, audit trail) but must not come back into the
+      // main list after a refresh; they stay reachable through the Cancelled filter.
+      filtered = filtered.filter(res => (res.status || '').toLowerCase() !== 'cancelled');
+    } else {
       filtered = filtered.filter(res => {
         const status = (res.status || '').toLowerCase();
         return status === statusFilter.toLowerCase();
