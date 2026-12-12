@@ -57,3 +57,11 @@ test('which tables and server functions may be saved offline', () => {
   assert.ok(read.test('checkout_folio') && read.test('revenue_report') && !read.test('settle_checkout'));
   assert.ok(never.test('run_sql_query') && !never.test('check_in_reservation'));
 });
+
+test('a deposit saved offline appears in the deposits list until it uploads', () => {
+  const { rpcEffects } = require('../../offline/rpc');
+  const entry = { kind: 'rest', table: 'rpc', url: '/rest/v1/rpc/record_reservation_deposit', method: 'POST', body: '{}', createdAt: 'now',
+    effects: rpcEffects('record_reservation_deposit', { p_reservation: 'r1', p_amount: 150, p_method: 'Cash' }) };
+  const out = applyQueued([], 'reservation_deposits', '/rest/v1/reservation_deposits?select=reservation_id,amount', [entry]);
+  assert.deepEqual(out.map((d) => [d.reservation_id, d.amount]), [['r1', 150]]);
+});

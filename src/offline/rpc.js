@@ -13,6 +13,8 @@ const rpcEffects = (name, args = {}) => {
   switch (name) {
     case 'check_in_reservation':
       return [{ table: 'reservations', match: [['id', String(args.p_reservation)]], set: { status: 'Checked In' } }];
+    case 'record_reservation_deposit':
+      return [{ table: 'reservation_deposits', insert: { reservation_id: String(args.p_reservation), amount: Number(args.p_amount) || 0, method: args.p_method || 'cash' } }];
     case 'kitchen_advance':
       return [{ table: 'restaurant_order_items', match: [['id', String(args.p_item)]], set: { status: args.p_status } }];
     case 'settle_checkout':

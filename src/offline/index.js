@@ -94,7 +94,7 @@ export const readPersisted = async (url, headers) => {
     if (!hit) return null;
     const h = new Headers(hit.headers);
     h.set('x-hms-offline', '1');
-    const queued = table ? (await dbAll('queue')).filter((e) => e.uid === uid && e.table === table && e.kind === 'rest') : [];
+    const queued = table ? (await dbAll('queue')).filter((e) => e.uid === uid && e.kind === 'rest' && (e.table === table || (e.effects || []).some((f) => f.table === table))) : [];
     const wantsObject = /vnd\.pgrst\.object/.test(headers.get('accept') || '');
     const jsonBody = (h.get('content-type') || '').includes('json') && !/count=/.test(headers.get('prefer') || '');
     if (jsonBody && (queued.length || fallback)) {

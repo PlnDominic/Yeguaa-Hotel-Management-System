@@ -45,6 +45,7 @@ function applyQueued(rows, table, url, entries) {
     if (e.kind !== 'rest') continue;
     for (const fx of (e.effects || [])) {
       if (fx.table !== table) continue;
+      if (fx.insert) { out.push({ created_at: e.createdAt, ...fx.insert }); changed = true; continue; }
       out = out.map((r) => (matches(r, fx.match) ? (changed = true, { ...r, ...fx.set }) : r));
     }
     if (e.table !== table) continue;
