@@ -10,6 +10,7 @@ import ReceiptModal from '../ReceiptModal';
 import { issuerName } from '../../utils/tax';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
 import useCheckedInGuests from '../../hooks/useCheckedInGuests';
+import useMyDay from '../../hooks/useMyDay';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
@@ -32,6 +33,7 @@ const BarPOS = ({ activeBar }) => {
   const [cart, setCart] = useState([]);
   const [method, setMethod] = useState('cash');
   const { guests, reload: reloadGuests } = useCheckedInGuests(method === 'room');   // checked-in guests, for room charge
+  const { closed: dayClosed, reload: reloadDay } = useMyDay();   // a waiter who has closed their day cannot sell
   const [stock, setStock] = useState({});          // inventory_item_id -> units in this bar
   const [guestId, setGuestId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,6 +82,7 @@ const BarPOS = ({ activeBar }) => {
 
   const charge = async () => {
     if (!cart.length || busy) return;
+    if (dayClosed) { toast.error('You have closed your day - ask a manager to reopen it'); return; }
     const roomNumber = method === 'room' ? parseInt(guest?.room, 10) : null;
     if (method === 'room' && !Number.isInteger(roomNumber)) { toast.error('Choose a checked-in guest'); return; }
 
@@ -129,6 +132,7 @@ const BarPOS = ({ activeBar }) => {
         department_label: 'Bar',
         department: 'bar',
         issued_by: issuerName(currentUser),
+        waiter: order.server_name || issuerName(currentUser),
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);
@@ -140,6 +144,7 @@ const BarPOS = ({ activeBar }) => {
       if (orderId) await supabase.from('restaurant_orders').update({ status: 'cancelled' }).eq('id', orderId);
       toast.error(`Sale failed: ${e.message}`);
       if (/no checked-in guest/i.test(e.message || '')) reloadGuests();   // the list was out of date
+      if (/day is closed/i.test(e.message || '')) reloadDay();
     } finally {
       setBusy(false);
     }
@@ -253,8 +258,9 @@ const BarPOS = ({ activeBar }) => {
             </select>
           )}
 
-          <button type="button" onClick={charge} disabled={!cart.length || busy}
-            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
+          {dayClosed && <p className="text-sm text-red-600 mb-2">You have closed your day. A manager can reopen it.</p>}
+          <button type="button" onClick={charge} disabled={!cart.length || busy || dayClosed}
+            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy || dayClosed ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
             <FaReceipt className="mr-2" /> {busy ? 'Processing...' : 'Complete Sale'}
           </button>
         </div>

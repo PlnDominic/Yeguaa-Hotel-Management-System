@@ -287,6 +287,7 @@ const OrderManagement = ({ activeBar }) => {
             <div><strong>Type:</strong> ${escapePrintText(order.order_type.replace('-', ' '))}</div>
             <div><strong>Location:</strong> ${escapePrintText(order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A')}</div>
             <div><strong>Bar:</strong> ${escapePrintText(order.bar_location || 'N/A')}</div>
+            <div><strong>Waiter:</strong> ${escapePrintText(order.server_name || 'N/A')}</div>
             <div><strong>Status:</strong> ${escapePrintText(order.status.charAt(0).toUpperCase() + order.status.slice(1))}</div>
           </div>
           
@@ -547,6 +548,9 @@ const OrderManagement = ({ activeBar }) => {
                   Location
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                  Waiter
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Items
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
@@ -584,6 +588,10 @@ const OrderManagement = ({ activeBar }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     {order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {order.server_name || '—'}
+                    {order.carried_over && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800" title="Still open when the day closed">carried over</span>}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     {getTotalItems(order.restaurant_order_items)}

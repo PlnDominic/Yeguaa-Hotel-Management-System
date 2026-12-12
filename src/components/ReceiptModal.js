@@ -101,6 +101,12 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                                 <span>Payment Method</span>
                                 <span className="uppercase">{saleData.payment_method}</span>
                             </div>
+                            {saleData.waiter && (
+                                <div className="flex justify-between items-center text-sm text-gray-600 mt-1">
+                                    <span>Waiter</span>
+                                    <span>{saleData.waiter}</span>
+                                </div>
+                            )}
                             {saleData.issued_by && (
                                 <div className="flex justify-between items-center text-sm text-gray-600 mt-1">
                                     <span>Issued by</span>

@@ -137,6 +137,14 @@ Two roles sit between staff and hotel managers: `fb_manager` (F&B Manager) and `
 - Purchase orders, suppliers and supplier invoices stay manager/finance only.
 - Enforced in the database by `supabase/migrations/20261125_department_managers.sql` (run it on Supabase) and tested by `supabase/tests/department_managers.test.sql`.
 
+## Bar End of Day and waiter names
+
+- Every bar/restaurant order records the waiter (`server_id`, `server_name`) and its Ghana business date; a waiter cannot record a sale under another person's name. The Orders tab, printed orders and bar receipts show the waiter.
+- **Business day = Africa/Accra calendar day.** Each waiter closes only their own sales from the bar's **End of Day** tab (optional cash counted, giving over/short). A closed waiter cannot add sales that day.
+- **Midnight is a hard cut.** At 12:00 AM every unclosed waiter is closed automatically (`close_overdue_days()`; scheduled with pg_cron when the extension exists, and also run by the app whenever someone opens the bar, so nothing depends on cron). Orders still open at the cut (not served or not paid) are flagged *carried over* and stay editable; a room charge can still be settled at checkout.
+- Closed sales and their items are locked. Only a manager can reopen (`reopen_day`, reason required); a reopened past day stays open until a manager closes it again. Every close/reopen is in `day_close_log`.
+- Migration `20261126_end_of_day.sql`; test `supabase/tests/end_of_day.test.sql`. Days before the install date are not swept (`hotel_settings.eod_start`).
+
 ## Still to do for Yeguaa
 
 - Replace placeholder logos in `public/` and the hero photos (`public/hero1.jpg`, `public/1.jpg`, `src/assets/hero.jpg` are still Nhyiraba's).
