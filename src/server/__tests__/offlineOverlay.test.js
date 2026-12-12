@@ -56,6 +56,7 @@ test('which tables and server functions may be saved offline', () => {
   const never = new RegExp(/NEVER_OFFLINE_RPC = (\/.*\/);/.exec(src)[1].slice(1, -1));
   assert.ok(read.test('checkout_folio') && read.test('revenue_report') && !read.test('settle_checkout'));
   assert.ok(never.test('run_sql_query') && !never.test('check_in_reservation'));
+  assert.ok(never.test("payroll_decide") && never.test("payroll_pay") && !never.test("payroll_submit"));
 });
 
 test('a deposit saved offline appears in the deposits list until it uploads', () => {
