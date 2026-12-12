@@ -6,7 +6,7 @@ import supabase from '../supabaseClient';
 import { createAccessRequest } from '../api/accessRequestService';
 
 // Same look as the sign-in page
-const inputClass = 'block w-full px-3 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all';
+const inputClass = 'block w-full px-3 py-3 border-0 rounded-lg bg-white text-gray-900 placeholder-gray-400 shadow-[0_4px_14px_rgba(0,0,0,0.10)] focus:outline-none focus:ring-2 focus:ring-[#FA243C]/40 focus:shadow-[0_8px_22px_rgba(0,0,0,0.14)] transition-all';
 const labelClass = 'block text-sm font-semibold text-gray-700';
 const brand = { color: '#FA243C' };
 
@@ -227,7 +227,7 @@ const RequestAccessPage = () => {
           <div className="mb-6 flex justify-center">
             <HotelWordmark className="block h-auto w-full max-w-xs" />
           </div>
-          <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8 text-center">
+          <div className="bg-white shadow-[0_24px_70px_-12px_rgba(0,0,0,0.22)] rounded-2xl p-8 text-center">
             <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: '#FA243C' }}>
               <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -282,7 +282,7 @@ const RequestAccessPage = () => {
         )}
 
         {/* Form */}
-        <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8">
+        <div className="bg-white shadow-[0_24px_70px_-12px_rgba(0,0,0,0.22)] rounded-2xl p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             <Field name="full_name" label="Full Name" error={getFieldError('full_name')}>
               <input type="text" id="full_name" name="full_name" value={formData.full_name} onChange={handleChange} onBlur={handleBlur}
@@ -346,7 +346,7 @@ const RequestAccessPage = () => {
             </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-gray-200 text-center">
+          <div className="mt-6 pt-2 text-center">
             <p className="text-sm text-gray-600">
               Already have an account?{' '}
               <Link to="/login" className="font-semibold hover:underline" style={brand}>Sign In</Link>

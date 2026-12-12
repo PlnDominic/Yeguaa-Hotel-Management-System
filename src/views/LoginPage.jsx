@@ -129,7 +129,7 @@ const LoginPage = () => {
         )}
 
         {/* Login Form */}
-        <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8">
+        <div className="bg-white shadow-[0_24px_70px_-12px_rgba(0,0,0,0.22)] rounded-2xl p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email Field */}
             <div className="space-y-2">
@@ -149,7 +149,7 @@ const LoginPage = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all"
+                  className="block w-full pl-10 pr-3 py-3 border-0 rounded-lg bg-white text-gray-900 placeholder-gray-400 shadow-[0_4px_14px_rgba(0,0,0,0.10)] focus:outline-none focus:ring-2 focus:ring-[#FA243C]/40 focus:shadow-[0_8px_22px_rgba(0,0,0,0.14)] transition-all"
                   style={{ 
                     focusRingColor: '#FA243C',
                   }}
@@ -177,7 +177,7 @@ const LoginPage = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all"
+                  className="block w-full pl-10 pr-10 py-3 border-0 rounded-lg bg-white text-gray-900 placeholder-gray-400 shadow-[0_4px_14px_rgba(0,0,0,0.10)] focus:outline-none focus:ring-2 focus:ring-[#FA243C]/40 focus:shadow-[0_8px_22px_rgba(0,0,0,0.14)] transition-all"
                   style={{ 
                     focusRingColor: '#FA243C',
                   }}
@@ -252,7 +252,7 @@ const LoginPage = () => {
           </form>
 
           {/* Request Access Link */}
-          <div className="mt-6 pt-6 border-t border-gray-200 text-center">
+          <div className="mt-6 pt-2 text-center">
             <p className="text-sm text-gray-600">
               Don't have an account?{' '}
               <Link
