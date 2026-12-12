@@ -61,7 +61,7 @@ const ReservationsList = () => {
     console.log('ReservationsList - Current status filter:', statusFilter);
 
     // Apply filters to reservations
-    let filtered = [...reservations];
+    let filtered = reservations.filter(res => !/^checked[\s_-]*(in|out)$/i.test(String(res.status || '').trim()));
 
     // Apply status filter
     if (statusFilter === 'active') {
@@ -226,7 +226,7 @@ const ReservationsList = () => {
 
         if (!guestResult || !guestResult.success) {
           console.error('Failed to add guest to guest list:', guestResult?.error || 'Unknown error');
-          alert('Warning: Guest check-in succeeded but failed to add to guest directory. Please add manually.');
+          throw new Error(guestResult?.error || 'Could not add the guest to the Guest Directory.');
         } else {
           console.log('Successfully added guest to directory with ID:', guestResult.data?.id);
         }
@@ -1193,14 +1193,6 @@ const ReservationsList = () => {
             >
               <i className="fas fa-calendar-check"></i>
               <span>Reserved</span>
-            </button>
-
-            <button
-              className={`filter-btn ${statusFilter === 'Checked In' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('Checked In')}
-            >
-              <i className="fas fa-door-open"></i>
-              <span>Checked In</span>
             </button>
 
             <button
