@@ -222,3 +222,7 @@ Run `supabase/migrations/20261205_room_rates_stay_types.sql`. Managers set price
 - **Booking and check-in** have a Stay type selector; the price shown is the rate card's, and the database stamps the saved price itself, so a screen can no longer send its own price. Staff cannot edit a booking's price afterwards; a rate that is not on the card cannot be booked.
 - **Checkout** bills the rate and stay type agreed at booking, not the room's current price, so a later rate change does not reprice a guest already in the house. A day-use guest who stays past the hours, or a long-stay guest who leaves before the minimum nights, is billed at the overnight rate per night.
 - Every rate change is logged (old rate, new rate, who, when).
+
+## One Bookings page
+
+Reservations, in-house guests and guest profiles are now tabs of a single **Bookings** page (sidebar, Front Desk), so a front-desk user can take a reservation, check a guest in and look up their history without changing page. Each tab is still controlled by its own page permission (Reservations, Guests); a tab a user cannot open is hidden. The old `/reservations`, `/guests` and `/guest-profiles` links redirect to the matching tab, so bookmarks and notifications keep working. No database change.

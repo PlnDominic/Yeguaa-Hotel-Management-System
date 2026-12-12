@@ -40,7 +40,7 @@ import usePermission from '../hooks/usePermission';
 import { pageKeyForName } from '../lib/pageCatalog';
 import '../styles/Sidebar.css';
 
-const NAV_ALIAS = { '/guest-profiles': '/guests' };
+const NAV_ALIAS = { '/reservations': '/bookings', '/guests': '/bookings', '/guest-profiles': '/bookings' };
 
 const Sidebar = ({ isOpen, toggleSidebar }) => {
   const { pathname } = useLocation();
@@ -63,8 +63,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   // Define all possible sidebar links with their icons
   const allSidebarLinks = [
     { name: 'Dashboard', path: '/dashboard', icon: faHome },
-    { name: 'Reservations', path: '/reservations', icon: faCalendar },
-    { name: 'Guests', path: '/guests', icon: faUsers },
+    { name: 'Reservations', label: 'Bookings', path: '/bookings', icon: faCalendar },
     { name: 'Communications', path: '/communications', icon: faCommentSms, show: isAdmin || isManager },
     { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager },
     { name: 'HR & Payroll', path: '/hr', icon: faUser, show: isAdmin || isManager || isAccountant || ['hr', 'hr_manager'].includes(currentUser?.role) },
@@ -157,10 +156,10 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
               {isOpen && <li className="hotel-sidebar-heading" aria-hidden="true">{section}</li>}
               {links.map(link => (
                 <li key={link.path}>
-                  <Link to={link.path} onClick={closeMobileSidebar} title={isOpen ? undefined : link.name}
-                    aria-current={activePath === link.path ? 'page' : undefined} aria-label={link.name}>
+                  <Link to={link.path} onClick={closeMobileSidebar} title={isOpen ? undefined : (link.label || link.name)}
+                    aria-current={activePath === link.path ? 'page' : undefined} aria-label={link.label || link.name}>
                     <FontAwesomeIcon icon={link.icon} />
-                    {isOpen && <span>{link.name}</span>}
+                    {isOpen && <span>{link.label || link.name}</span>}
                   </Link>
                 </li>
               ))}

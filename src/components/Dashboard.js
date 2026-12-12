@@ -1835,10 +1835,10 @@ const Dashboard = () => {
         updateRoomStatus(roomId, 'Available');
         break;
       case 'reserve':
-        navigate('/reservations');
+        navigate('/bookings?tab=reservations');
         break;
       case 'details':
-        navigate('/reservations');
+        navigate('/bookings?tab=reservations');
         break;
       case 'invoice':
         // Handle invoice generation
@@ -2010,7 +2010,7 @@ const Dashboard = () => {
 
                 {deskTab === 'checkins' && (
                   <div className="mt-4 space-y-2">
-                    {todaysCheckIns.length ? todaysCheckIns.map(c => listRow(c.id, c.guest_name, `${c.room_number} · ${formatDate(c.check_in_date)}`, <i className="fas fa-check db-sub" />, () => navigate('/guests')))
+                    {todaysCheckIns.length ? todaysCheckIns.map(c => listRow(c.id, c.guest_name, `${c.room_number} · ${formatDate(c.check_in_date)}`, <i className="fas fa-check db-sub" />, () => navigate('/bookings?tab=guests')))
                       : empty('No check-ins scheduled for today')}
                   </div>
                 )}
@@ -2025,9 +2025,9 @@ const Dashboard = () => {
 
                 {deskTab === 'reservations' && (
                   <div className="mt-4 space-y-2">
-                    {recentReservations && recentReservations.length ? recentReservations.map(r => listRow(r.id, r.guest_name, `${formatDate(r.check_in_date)} – ${formatDate(r.check_out_date)}`, <span className="db-pill">{r.status}</span>, () => navigate('/reservations')))
+                    {recentReservations && recentReservations.length ? recentReservations.map(r => listRow(r.id, r.guest_name, `${formatDate(r.check_in_date)} – ${formatDate(r.check_out_date)}`, <span className="db-pill">{r.status}</span>, () => navigate('/bookings?tab=reservations')))
                       : empty('No recent reservations')}
-                    <button type="button" className="db-link" onClick={() => navigate('/reservations')}>View all reservations →</button>
+                    <button type="button" className="db-link" onClick={() => navigate('/bookings?tab=reservations')}>View all reservations →</button>
                   </div>
                 )}
               </div>

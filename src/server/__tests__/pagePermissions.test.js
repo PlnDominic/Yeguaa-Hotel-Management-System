@@ -14,6 +14,7 @@ test('catalog: paths and names resolve to page keys', () => {
   assert.strictEqual(catalog.pageKeyForPath('/restaurant'), 'bar');
   assert.strictEqual(catalog.pageKeyForPath('/offline/rooms'), 'rooms');
   assert.strictEqual(catalog.pageKeyForPath('/guest-profiles'), 'guests');
+  assert.strictEqual(catalog.pageKeyForPath('/bookings'), 'reservations');
   assert.strictEqual(catalog.pageKeyForPath('/'), 'dashboard');
   assert.strictEqual(catalog.pageKeyForPath('/time-attendance'), null);
   assert.strictEqual(catalog.pageKeyForName('Bar'), 'bar');

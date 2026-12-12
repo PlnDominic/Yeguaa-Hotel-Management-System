@@ -5,7 +5,7 @@ const ACTIONS = ['view', 'create', 'edit', 'delete'];
 
 const PAGES = [
   { key: 'dashboard', label: 'Dashboard', group: 'Front Desk', paths: ['', 'dashboard'], legacy: 'Dashboard' },
-  { key: 'reservations', label: 'Reservations', group: 'Front Desk', paths: ['reservations'], legacy: 'Reservations' },
+  { key: 'reservations', label: 'Reservations', group: 'Front Desk', paths: ['reservations', 'bookings'], legacy: 'Reservations' },
   { key: 'rooms', label: 'Rooms', group: 'Front Desk', paths: ['rooms'], legacy: 'Rooms' },
   { key: 'guests', label: 'Guests', group: 'Front Desk', paths: ['guests', 'guest-profiles'], legacy: 'Guests' },
   { key: 'communications', label: 'Communications', group: 'Front Desk', paths: ['communications'], legacy: 'Communications' },

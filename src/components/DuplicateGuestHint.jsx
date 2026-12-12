@@ -28,7 +28,7 @@ const DuplicateGuestHint = ({ name, phone, email }) => {
           {' '}— {profile.stayCount} previous stay{profile.stayCount === 1 ? '' : 's'}, last on {fmt(profile.lastStay.check_in)}
           <span className="ml-1 opacity-70">(matched by {reasons.join(' & ')})</span>
           {profile.inHouse && <span className="ml-1 font-semibold text-red-700">· currently in-house</span>}
-          <Link to={`/guest-profiles?key=${encodeURIComponent(profile.key)}`} className="ml-2 font-semibold underline">View profile</Link>
+          <Link to={`/bookings?tab=profiles&key=${encodeURIComponent(profile.key)}`} className="ml-2 font-semibold underline">View profile</Link>
         </div>
       ))}
     </div>

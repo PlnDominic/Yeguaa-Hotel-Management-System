@@ -4,10 +4,6 @@ import { useUser } from '../context/UserContext';
 
 // Pages that used to be separate sidebar entries now live under one entry as tabs.
 const GROUPS = {
-  guests: [
-    { label: 'Guests', path: '/guests' },
-    { label: 'Profiles', path: '/guest-profiles' },
-  ],
   billing: [
     { label: 'Invoices', path: '/billing' },
     { label: 'Revenue', path: '/revenue', managersOnly: true },

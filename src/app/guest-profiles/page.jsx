@@ -1,10 +1,7 @@
 'use client';
-import dynamic from 'next/dynamic';
-import ProtectedRoute from '@/components/ProtectedRoute';
+import { Navigate } from '@/lib/router-compat';
 
-// Loaded client-side only: the ported UI reads window/localStorage (Supabase session) at import time.
-const View = dynamic(() => import('@/components/GuestProfilesPage'), { ssr: false });
-
+// Reservations, guests and guest profiles now live on one Bookings page. Old links and bookmarks land here.
 export default function Page() {
-  return <ProtectedRoute><View /></ProtectedRoute>;
+  return <Navigate to="/bookings?tab=profiles" replace />;
 }

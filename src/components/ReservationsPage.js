@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import DashboardLayout from './DashboardLayout';
+import DashboardLayout from './PageShell';
 import { useTheme } from '../context/ThemeContext';
 import NewReservationModal from './NewReservationModal';
 import ReservationsList from './ReservationsList';

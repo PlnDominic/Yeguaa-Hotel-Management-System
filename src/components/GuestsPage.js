@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import DashboardLayout from './DashboardLayout';
+import DashboardLayout from './PageShell';
 import CheckInModal from './CheckInModal';
 import GuestViewModal from './GuestViewModal';
 import GuestEditModal from './GuestEditModal';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import RowActions from './RowActions';
-import SectionTabs from './SectionTabs';
 import { useGuests } from '../context/GuestContext';
 import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
@@ -355,7 +354,6 @@ const GuestsPage = () => {
     return (
         <DashboardLayout title="Guest Management" activeLink="Guests">
             <div className="space-y-6">
-                <SectionTabs group="guests" />
                 {/* Stats cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <Card
