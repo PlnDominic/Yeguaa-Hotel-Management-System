@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import supabase from '../supabaseClient';
-import { DEFAULT_COMPONENTS, DEFAULT_DEPARTMENTS, departmentTaxed, splitInclusive } from '../utils/tax';
+import { DEFAULT_COMPONENTS, DEFAULT_DEPARTMENTS, departmentTaxed, splitByDepartment, splitInclusive } from '../utils/tax';
 
 /**
  * The tax components and taxed departments from hotel_settings (falls back to the standard 21% set while loading
@@ -23,7 +23,8 @@ const useTaxSettings = () => {
   }, []);
 
   const split = (amount, department) => splitInclusive(amount, components, departmentTaxed(department, departments));
-  return { components, departments, split };
+  const splitParts = (parts) => splitByDepartment(parts, components, departments);
+  return { components, departments, split, splitParts };
 };
 
 export default useTaxSettings;

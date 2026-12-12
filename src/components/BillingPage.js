@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { escapePrintText } from '../utils/printText';
+import useTaxSettings from '../hooks/useTaxSettings';
+import { useUser } from '../context/UserContext';
+import { departmentForSource, issuerName, taxRowsHtml } from '../utils/tax';
 import DashboardLayout from './DashboardLayout';
 import SectionTabs from './SectionTabs';
 import { useTheme } from '../context/ThemeContext';
@@ -17,6 +20,8 @@ import usePermission from '../hooks/usePermission';
 const BillingPage = () => {
   const { can } = usePermission();
   const { theme } = useTheme();
+  const { splitParts } = useTaxSettings();
+  const { currentUser } = useUser();
   const isDarkMode = theme === 'dark';
   const { updateRevenueStats } = useRoomReservation();
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
@@ -312,6 +317,12 @@ const BillingPage = () => {
     const formatDateDisplay = formatDate;
 
     // Create receipt HTML
+    // Prices include the taxes and levies; show how much of the total each one is.
+    const invoiceTax = splitParts([
+      { department: 'rooms', amount: Number(invoice.roomTotal) || 0 },
+      ...(invoice.serviceItems || []).map((item) => ({ department: departmentForSource(item.source), amount: Number(item.price) || 0 })),
+    ]);
+
     const receiptHtml = `
       <!DOCTYPE html>
       <html>
@@ -464,8 +475,9 @@ const BillingPage = () => {
                 </tr>
               ` : ''}
               
+              ${taxRowsHtml(invoiceTax, { labelSpan: 2, format: (n) => `GH₵${n.toFixed(2)}` })}
               <tr class="total-row">
-                <td colspan="2" style="text-align: right;">Total:</td>
+                <td colspan="2" style="text-align: right;">Total (includes taxes and levies):</td>
                 <td>GH₵${invoice.amount.toFixed(2)}</td>
               </tr>
               <tr>
@@ -483,6 +495,8 @@ const BillingPage = () => {
             </tbody>
           </table>
           
+          ${issuerName(currentUser) ? `<div style="margin-top: 16px; font-size: 14px; color: #666;">Issued by: ${escapePrintText(issuerName(currentUser))}</div>` : ''}
+
           <div class="footer">
             Thank you for staying with us. We hope to see you again soon!
           </div>

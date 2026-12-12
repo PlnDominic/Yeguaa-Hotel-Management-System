@@ -5,13 +5,16 @@ import { calculateFolio } from '../services/operationsService';
 import { notifyBillingChanged } from '../services/stayBilling';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
+import useTaxSettings from '../hooks/useTaxSettings';
+import { useUser } from '../context/UserContext';
+import { departmentForSource, issuerName, taxRowsHtml } from '../utils/tax';
 
 const PAYMENT_METHODS = { Cash: 'cash', 'Mobile Money': 'mobile_money', Card: 'card', 'Bank Transfer': 'bank' };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Opens a print-ready receipt in its own window (prints only the folio, not the app).
-const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, lines, depositPaid, paymentReceived, paymentMethod }) => {
+const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, lines, depositPaid, paymentReceived, paymentMethod, tax, issuedBy }) => {
   const money = (n) => `GH₵${Number(n || 0).toFixed(2)}`;
   const day = (d) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const rows = [
@@ -26,11 +29,11 @@ const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, l
 .r{text-align:right}.total td{font-weight:700;border-bottom:2px solid #0A0A0A}.bal td{font-size:16px;font-weight:700;border:0}</style></head>
 <body><h1>Yeguaa Hotel</h1><div class="muted">Guest receipt</div>
 <p><strong>${escapeHtml(guestName)}</strong><br>Room ${escapeHtml(roomNumber)} · ${day(checkIn)} – ${day(checkOut)}</p>
-<table>${rows}<tr class="total"><td>Total</td><td class="r">${money(folio.totalDue)}</td></tr>
+<table>${rows}${taxRowsHtml(tax, { amountClass: 'r', format: money })}<tr class="total"><td>Total (includes taxes and levies)</td><td class="r">${money(folio.totalDue)}</td></tr>
 <tr><td>Previously paid (deposit and Billing)</td><td class="r">− ${money(depositPaid)}</td></tr>
 <tr><td>Paid at check-out${paymentMethod ? ` (${escapeHtml(paymentMethod)})` : ''}</td><td class="r">− ${money(paymentReceived)}</td></tr>
 <tr class="bal"><td>Balance</td><td class="r">${money(folio.balance)}</td></tr></table>
-<p class="muted">Issued ${new Date().toLocaleString()}. Thank you for staying with us.</p>
+<p class="muted">Issued ${new Date().toLocaleString()}${issuedBy ? ` by ${escapeHtml(issuedBy)}` : ''}. Thank you for staying with us.</p>
 <script>window.onload=function(){window.print()}</script></body></html>`);
   win.document.close();
 };
@@ -42,6 +45,8 @@ const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, l
  */
 const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
   const { theme } = useTheme();
+  const { splitParts } = useTaxSettings();
+  const { currentUser } = useUser();
   const dark = theme === 'dark';
   const [loading, setLoading] = useState(true);
   const [quote, setQuote] = useState(null);
@@ -96,6 +101,13 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
     checkIn, checkOut, roomRate: quote?.room_rate, roomTotal: quote?.room_total, nights: quote?.nights, lateCheckoutFee: lateFee,
     extras: allLines, depositPaid, paymentReceived: payment.amount
   });
+
+  // Room charge and late fee are 'rooms'; each extra is taxed by what it is (restaurant, bar, pool, other service).
+  const folioTax = splitParts([
+    { department: 'rooms', amount: folio.roomTotal },
+    ...(Number(lateFee) > 0 ? [{ department: 'rooms', amount: Number(lateFee) }] : []),
+    ...allLines.map((l) => ({ department: departmentForSource(l.source), amount: l.amount })),
+  ]);
 
   const receiptLines = () => [
     ...(Number(lateFee) > 0 ? [{ description: 'Late check-out', amount: Number(lateFee) }] : []),
@@ -189,7 +201,13 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
                 </div>
               ))}
               {extras.map((item, index) => <div key={`${item.description}-${index}`} className="flex justify-between"><dt>{item.description}</dt><dd>{money(item.amount)}</dd></div>)}
-              <div className="flex justify-between border-t pt-1 font-semibold"><dt>Total due</dt><dd>{money(folio.totalDue)}</dd></div>
+              {folioTax.components.length > 0 && (
+                <div className="border-t pt-1 text-xs opacity-80">
+                  <div className="flex justify-between"><dt>Net amount</dt><dd>{money(folioTax.net)}</dd></div>
+                  {folioTax.components.map((c) => <div key={c.code} className="flex justify-between"><dt>{c.name} ({c.rate}%)</dt><dd>{money(c.amount)}</dd></div>)}
+                </div>
+              )}
+              <div className="flex justify-between border-t pt-1 font-semibold"><dt>Total due{folioTax.components.length > 0 ? ' (includes taxes)' : ''}</dt><dd>{money(folio.totalDue)}</dd></div>
               <div className="flex justify-between"><dt>Previously paid (deposit and Billing)</dt><dd>− {money(depositPaid)}</dd></div>
               <div className="flex justify-between"><dt>Payment received now</dt><dd>− {money(payment.amount)}</dd></div>
               <div className={`flex justify-between border-t pt-1 text-base font-bold ${folio.balance > 0.009 ? 'text-red-600' : 'text-emerald-600'}`}><dt>Balance</dt><dd>{money(folio.balance)}</dd></div>
@@ -213,7 +231,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
             </div>
 
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => printReceipt({ guestName: guest?.name || 'Guest', roomNumber: room?.room_number ?? roomId, checkIn, checkOut, folio, room, lines: receiptLines(), depositPaid, paymentReceived: payment.amount, paymentMethod: Number(payment.amount) > 0 ? payment.method : null })} className="rounded-lg border px-4 py-2 text-sm">Print receipt</button>
+              <button type="button" onClick={() => printReceipt({ guestName: guest?.name || 'Guest', roomNumber: room?.room_number ?? roomId, checkIn, checkOut, folio, room, lines: receiptLines(), depositPaid, paymentReceived: payment.amount, paymentMethod: Number(payment.amount) > 0 ? payment.method : null, tax: folioTax, issuedBy: issuerName(currentUser) })} className="rounded-lg border px-4 py-2 text-sm">Print receipt</button>
               <button type="button" onClick={onCancel} className="rounded-lg border px-4 py-2 text-sm">Cancel</button>
               <button type="button" onClick={confirm} disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Settle & check out'}</button>
             </div>

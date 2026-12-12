@@ -37,4 +37,48 @@ const splitInclusive = (gross, components = DEFAULT_COMPONENTS, enabled = true) 
 /** Is tax charged on this department (rooms, restaurant, bar, pool, services)? */
 const departmentTaxed = (department, departments = DEFAULT_DEPARTMENTS) => Boolean((departments || {})[String(department || '').toLowerCase()]);
 
-module.exports = { DEFAULT_COMPONENTS, DEFAULT_DEPARTMENTS, splitInclusive, departmentTaxed, round2 };
+/** Which tax department a folio or invoice line belongs to (mirrors the database function tax_department). */
+const departmentForSource = (source) => {
+  const s = String(source || '').toLowerCase();
+  if (s === 'restaurant' || s === 'bar' || s === 'pool' || s === 'rooms') return s;
+  return 'services';
+};
+
+/**
+ * Tax breakdown for a document made of several parts, e.g. [{ department: 'rooms', amount }, { department: 'restaurant', amount }].
+ * Parts in the same department are added first and split once, exactly as the ledger does at check-out, then the
+ * components are merged by code so the document shows one line per tax.
+ */
+const splitByDepartment = (parts = [], components = DEFAULT_COMPONENTS, departments = DEFAULT_DEPARTMENTS) => {
+  const byDept = {};
+  parts.forEach((p) => { const d = String(p.department || 'services').toLowerCase(); byDept[d] = round2((byDept[d] || 0) + round2(p.amount)); });
+  const merged = {};
+  let gross = 0; let net = 0; let tax = 0;
+  Object.entries(byDept).forEach(([dept, amount]) => {
+    const r = splitInclusive(amount, components, departmentTaxed(dept, departments));
+    gross = round2(gross + r.gross); net = round2(net + r.net); tax = round2(tax + r.tax);
+    r.components.forEach((c) => { merged[c.code] = merged[c.code] ? { ...merged[c.code], amount: round2(merged[c.code].amount + c.amount) } : { ...c }; });
+  });
+  const list = (components || []).map((c) => merged[c.code]).filter(Boolean);
+  const ratePercent = round2((components || []).reduce((t, c) => t + Math.max(0, Number(c.rate) || 0), 0));
+  return { gross, net, tax, ratePercent, components: list };
+};
+
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * Table rows for a printed document: "Net amount" then one row per tax. `labelSpan` is how many columns the label covers
+ * (the amount goes in the last cell); `amountClass` is an optional class for the amount cell. Empty when nothing is taxed.
+ */
+const taxRowsHtml = (b, { labelSpan = 1, amountClass = '', format = (n) => Number(n).toFixed(2) } = {}) => {
+  if (!b || !b.components || b.components.length === 0) return '';
+  const label = labelSpan > 1 ? ` colspan="${labelSpan}" style="text-align: right;"` : '';
+  const cls = amountClass ? ` class="${amountClass}"` : '';
+  const row = (l, a) => `<tr><td${label}>${escapeHtml(l)}</td><td${cls}>${format(a)}</td></tr>`;
+  return [row('Net amount (before taxes and levies)', b.net), ...b.components.map((c) => row(`${c.name} (${c.rate}%)`, c.amount))].join('');
+};
+
+/** The name to print as issuer: the signed-in staff member's full name, else username, else email. */
+const issuerName = (user) => (user && (user.fullName || user.full_name || user.name || user.username || user.email)) || '';
+
+module.exports = { DEFAULT_COMPONENTS, DEFAULT_DEPARTMENTS, splitInclusive, departmentTaxed, departmentForSource, splitByDepartment, taxRowsHtml, issuerName, round2 };

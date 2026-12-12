@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { escapePrintText } from '../utils/printText';
+import useTaxSettings from '../hooks/useTaxSettings';
+import { useUser } from '../context/UserContext';
+import { departmentForSource, issuerName, taxRowsHtml } from '../utils/tax';
 import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import { useGuests } from '../context/GuestContext';
@@ -286,6 +289,8 @@ const ServiceSelectionModal = ({ isOpen, onClose, onAddService, isDarkMode, room
 
 const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   const { theme } = useTheme();
+  const { splitParts } = useTaxSettings();
+  const { currentUser } = useUser();
   const isDarkMode = theme === 'dark';
   const { reservations, rooms } = useRoomReservation();
   const { guestList } = useGuests();
@@ -1033,6 +1038,12 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
   }, [isOpen, isEditing]);
   
   // Generate a printable receipt
+  // Prices include the taxes and levies; this shows how much of the total each one is.
+  const invoiceTax = () => splitParts([
+    { department: 'rooms', amount: invoiceDetails.roomTotal },
+    ...(invoiceDetails.serviceItems || []).map((item) => ({ department: departmentForSource(item.source), amount: item.price })),
+  ]);
+
   const handlePrintReceipt = () => {
     const receiptWindow = window.open('', '_blank');
     if (!receiptWindow) {
@@ -1129,8 +1140,9 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                   <td>GH₵${item.price.toFixed(2)}</td>
                 </tr>
               `).join('')}
+              ${taxRowsHtml(invoiceTax(), { labelSpan: 2, format: (n) => `GH₵${n.toFixed(2)}` })}
               <tr class="total-row">
-                <td colspan="2">Total Amount</td>
+                <td colspan="2">Total Amount (includes taxes and levies)</td>
                 <td>GH₵${invoiceDetails.totalAmount.toFixed(2)}</td>
               </tr>
               <tr>
@@ -1140,6 +1152,8 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
             </tbody>
           </table>
           
+          ${issuerName(currentUser) ? `<div class="hotel-info" style="margin-top: 16px;">Issued by: ${escapePrintText(issuerName(currentUser))}</div>` : ''}
+
           <div class="footer">
             Thank you for staying with us. We hope to see you again soon!
           </div>
@@ -1502,6 +1516,17 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                   <span>Service Total:</span>
                   <span className="font-medium">GH₵{invoiceDetails.serviceTotal?.toFixed(2) || '0.00'}</span>
                 </div>
+                {(() => {
+                  const tax = invoiceTax();
+                  return tax.components.length > 0 && (
+                    <div className="border-t pt-2 mt-2 text-sm opacity-80 dark:border-gray-700">
+                      <div className="flex justify-between"><span>Net amount:</span><span>GH₵{tax.net.toFixed(2)}</span></div>
+                      {tax.components.map((c) => (
+                        <div key={c.code} className="flex justify-between"><span>{c.name} ({c.rate}%):</span><span>GH₵{c.amount.toFixed(2)}</span></div>
+                      ))}
+                    </div>
+                  );
+                })()}
                 <div className="border-t pt-2 mt-2 dark:border-gray-700">
                   <div className="flex justify-between font-bold">
                     <span>Final Total:</span>

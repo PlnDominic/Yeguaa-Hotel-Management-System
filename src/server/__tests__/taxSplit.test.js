@@ -45,3 +45,44 @@ test('rooms, restaurant and bar are taxed by default; pool, services and deposit
   assert.equal(departmentTaxed('pool'), false);
   assert.equal(departmentTaxed('deposit'), false);
 });
+
+const { splitByDepartment, taxRowsHtml, departmentForSource, issuerName } = require('../../utils/tax');
+
+test('a stay document taxes rooms and food but not untaxed services, and the lines add back to the total', () => {
+  const b = splitByDepartment([
+    { department: 'rooms', amount: 242 },        // room + late fee: 200 net + 42 tax
+    { department: 'rooms', amount: 0 },
+    { department: 'restaurant', amount: 121 },   // 100 net + 21 tax
+    { department: 'services', amount: 30 },      // not taxed by default
+  ]);
+  assert.equal(b.gross, 393);
+  assert.equal(b.tax, 63);
+  assert.equal(b.net, 330);
+  const by = Object.fromEntries(b.components.map((c) => [c.code, c.amount]));
+  assert.deepEqual(by, { vat: 45, nhil: 7.5, getfund: 7.5, tourism: 3 });
+});
+
+test('parts in the same department are added before splitting, so rounding matches the ledger', () => {
+  const together = splitByDepartment([{ department: 'rooms', amount: 33.33 }, { department: 'rooms', amount: 33.33 }, { department: 'rooms', amount: 33.34 }]);
+  const once = splitInclusive(100);
+  assert.equal(together.tax, once.tax);
+  assert.deepEqual(together.components.map((c) => c.amount), once.components.map((c) => c.amount));
+});
+
+test('nothing taxed gives no tax rows; taxed gives a net row and one row per tax, escaped', () => {
+  assert.equal(taxRowsHtml(splitByDepartment([{ department: 'services', amount: 40 }])), '');
+  const html = taxRowsHtml(splitByDepartment([{ department: 'rooms', amount: 121 }], [{ code: 'x', name: '<b>X</b>', rate: 21, account: '2110' }]), { labelSpan: 2 });
+  assert.match(html, /Net amount/);
+  assert.match(html, /&lt;b&gt;X&lt;\/b&gt; \(21%\)/);
+  assert.equal((html.match(/<tr>/g) || []).length, 2);
+});
+
+test('line sources map to tax departments, and the issuer is the staff member\'s full name', () => {
+  assert.equal(departmentForSource('restaurant'), 'restaurant');
+  assert.equal(departmentForSource('service'), 'services');
+  assert.equal(departmentForSource('manual'), 'services');
+  assert.equal(departmentForSource(null), 'services');
+  assert.equal(issuerName({ fullName: 'Ama Mensah', email: 'a@b.c' }), 'Ama Mensah');
+  assert.equal(issuerName({ email: 'a@b.c' }), 'a@b.c');
+  assert.equal(issuerName(null), '');
+});

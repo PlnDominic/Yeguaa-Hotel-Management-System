@@ -7,6 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import supabase from '../../supabaseClient';
 import ReceiptModal from '../ReceiptModal';
+import { issuerName } from '../../utils/tax';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
 
 const METHODS = [
@@ -127,7 +128,7 @@ const BarPOS = ({ activeBar }) => {
         payment_method: method === 'room' ? `Room ${roomNumber}` : method.replace('_', ' '),
         department_label: 'Bar',
         department: 'bar',
-        issued_by: currentUser?.full_name || currentUser?.name || currentUser?.email || '',
+        issued_by: issuerName(currentUser),
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);

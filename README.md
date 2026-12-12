@@ -55,7 +55,8 @@ Prices are **tax-inclusive**. Apply `supabase/migrations/20261122_tax_components
 - **Components**: VAT 15%, NHIL 2.5%, GETFund 2.5%, Tourism levy 1% (21% together). Net = price / 1.21; each component = net x its rate, rounded to the pesewa, with the net taking the remainder.
 - **Charged on**: rooms, restaurant and bar by default; pool, services and deposits are not taxed unless switched on.
 - **Ledger**: each component posts to its own payable account (2110 VAT, 2120 NHIL, 2130 GETFund, 2140 Tourism). The Taxes & levies tab shows what is owed to each authority for any period, less refunds. Changing rates affects new receipts only.
-- **Receipts** show the net and each component (`src/utils/tax.js`, the same arithmetic as the database function `tax_split`). Tests: `npm run test:server`, `supabase/tests/tax_components.test.sql`.
+- **Room stays**: `20261123_tax_on_stays.sql` splits the tax when a stay is settled at check-out (room charge and late fee as rooms; each extra by its source: restaurant, bar, pool or other service). Before this, the whole room bill posted to 4000 with no tax set aside.
+- **Documents**: the bar receipt, invoice (Billing and the invoice screen) and check-out receipt/folio show the net and each tax, and who issued them (`src/utils/tax.js`, the same arithmetic as the database function `tax_split`). Tests: `npm run test:server`, `supabase/tests/tax_components.test.sql`, `supabase/tests/tax_on_stays.test.sql`.
 
 ### Page permissions (Access Control)
 
