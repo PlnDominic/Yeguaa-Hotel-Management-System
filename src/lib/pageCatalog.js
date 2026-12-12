@@ -10,6 +10,7 @@ const PAGES = [
   { key: 'guests', label: 'Guests', group: 'Front Desk', paths: ['guests', 'guest-profiles'], legacy: 'Guests' },
   { key: 'communications', label: 'Communications', group: 'Front Desk', paths: ['communications'], legacy: 'Communications' },
   { key: 'staff', label: 'Staff', group: 'Team', paths: ['staff'], legacy: 'Staff' },
+  { key: 'hr', label: 'HR & Payroll', group: 'Team', paths: ['hr'], legacy: 'HR & Payroll' },
   { key: 'tasks', label: 'Tasks', group: 'Team', paths: ['tasks'], legacy: 'Tasks' },
   { key: 'billing', label: 'Billing', group: 'Money', paths: ['billing'], legacy: 'Billing' },
   { key: 'accounting', label: 'Accounting', group: 'Money', paths: ['accounting'], legacy: 'Accounting' },
@@ -62,12 +63,12 @@ const DEPARTMENT_PAGES = {
   housekeeping: ['rooms', 'tasks', 'inventory'],
   // Waiters and bar staff sell and take orders; stock, menu, purchasing and recipes belong to the F&B manager.
   food_beverage: ['bar', 'pool'],
-  management: ['dashboard', 'reservations', 'rooms', 'guests', 'staff', 'tasks', 'billing', 'services', 'inventory', 'bar', 'reports', 'pool'],
+  management: ['dashboard', 'reservations', 'rooms', 'guests', 'staff', 'hr', 'tasks', 'billing', 'services', 'inventory', 'bar', 'reports', 'pool'],
   maintenance: ['dashboard', 'tasks', 'services'],
-  hr: ['dashboard', 'staff', 'reports'],
-  human_resources: ['dashboard', 'staff', 'reports'],
+  hr: ['dashboard', 'staff', 'hr', 'reports'],
+  human_resources: ['dashboard', 'staff', 'hr', 'reports'],
 };
-const FINANCE_PAGES = ['accounting', 'reconciliation', 'procurement', 'recipes', 'revenue'];
+const FINANCE_PAGES = ['accounting', 'reconciliation', 'procurement', 'recipes', 'revenue', 'hr'];
 
 // Department managers: a role of their own, so they get their department's management pages without the hotel-wide
 // access of the 'manager' role. Their pages are added to whatever their department already gives them.
@@ -75,6 +76,9 @@ const ROLE_PAGES = {
   fb_manager: ['dashboard', 'bar', 'menu', 'inventory', 'recipes', 'pool', 'tasks'],
   housekeeping_manager: ['dashboard', 'rooms', 'tasks', 'services', 'inventory'],
 };
+// HR staff by role (as well as by department): the HR page, staff records and reports.
+const HR_ROLES = ['hr', 'hr_manager', 'human_resources'];
+const HR_ROLE_PAGES = ['dashboard', 'staff', 'hr', 'reports', 'tasks'];
 const DEPARTMENT_MANAGER_ROLES = Object.keys(ROLE_PAGES);
 // Pages Food & Beverage staff do not get by default. The F&B manager manages the menu, stock and recipes; purchasing stays with
 // the hotel's managers and finance until the procurement workflow (requisitions, goods received notes) is rebuilt.
@@ -90,6 +94,7 @@ const defaultAccess = (user, pageKey) => {
   if (isFullAccessRole(user?.role)) return { ...FULL_ACCESS };
   if (user?.role === 'accountant' && FINANCE_PAGES.includes(pageKey)) return { ...FULL_ACCESS };
   if (ROLE_PAGES[user?.role]?.includes(pageKey)) return { ...FULL_ACCESS };
+  if (HR_ROLES.includes(user?.role) && HR_ROLE_PAGES.includes(pageKey)) return { ...FULL_ACCESS };
   return DEPARTMENT_PAGES[normalizeDepartment(user?.department)]?.includes(pageKey) ? { ...FULL_ACCESS } : { ...NO_ACCESS };
 };
 

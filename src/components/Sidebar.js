@@ -67,6 +67,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     { name: 'Guests', path: '/guests', icon: faUsers },
     { name: 'Communications', path: '/communications', icon: faCommentSms, show: isAdmin || isManager },
     { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager },
+    { name: 'HR & Payroll', path: '/hr', icon: faUser, show: isAdmin || isManager || isAccountant || ['hr', 'hr_manager'].includes(currentUser?.role) },
     { name: 'Time & Attendance', path: '/time-attendance', icon: faClock },
     { name: 'Tasks', path: '/tasks', icon: faClipboardList },
     { name: 'Billing', path: '/billing', icon: faFileInvoiceDollar },
@@ -108,7 +109,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const SECTION_OF = {
     Dashboard: 'Front Desk',
     Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
-    Staff: 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
+    Staff: 'Team', 'HR & Payroll': 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
     Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
     Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Pool: 'Operations',
     'Control Centre': 'Admin', Owner: 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
