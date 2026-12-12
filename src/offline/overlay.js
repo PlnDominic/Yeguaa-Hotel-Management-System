@@ -42,7 +42,12 @@ function applyQueued(rows, table, url, entries) {
   let out = Array.isArray(rows) ? rows.map((r) => ({ ...r })) : [];
   let changed = false;
   for (const e of entries) {
-    if (e.kind !== 'rest' || e.table !== table) continue;
+    if (e.kind !== 'rest') continue;
+    for (const fx of (e.effects || [])) {
+      if (fx.table !== table) continue;
+      out = out.map((r) => (matches(r, fx.match) ? (changed = true, { ...r, ...fx.set }) : r));
+    }
+    if (e.table !== table) continue;
     let body = null;
     try { body = e.body ? JSON.parse(e.body) : null; } catch (err) { continue; }
     const target = eqFilters(e.url);

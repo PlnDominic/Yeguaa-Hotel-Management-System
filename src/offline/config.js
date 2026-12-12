@@ -8,14 +8,18 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 // server can validate again on upload. Everything else (payments, invoices, cash, accounting, reservations,
 // room status, users, permissions, stock movements and every RPC) needs a connection, on purpose, so that
 // two devices can never both sell the same room or settle the same bill.
-export const OFFLINE_WRITE_TABLES = [
-  'tasks', 'housekeeping_log', 'service_requests', 'notifications',
-  // Point of sale: a bar or restaurant sale is an order, its lines and the stock it uses. They upload in that order; the server
-  // re-checks everything (day closed, staff, stock) and anything it refuses lands in "need attention".
-  'restaurant_orders', 'restaurant_order_items', 'inventory_transactions',
-  // Bookings: the server's no-overlap rule decides on upload, so two devices can never both keep the same room and dates.
-  'reservations',
-];
+// Every table can be written offline except these: who a user is and what they may do, and approvals (a second person
+// must approve, so an approval cannot be made from a disconnected device). The server re-checks every upload; what it
+// refuses lands in "need attention".
+export const OFFLINE_DENY_TABLES = ['user_profiles', 'user_permissions', 'user_page_permissions', 'approval_requests', 'sessions', 'staff_credentials'];
+export const tableQueueable = (table) => !!table && table !== 'rpc' && !OFFLINE_DENY_TABLES.includes(table);
+
+// Server functions that only read are answered from the saved copy of their last result.
+export const READ_RPC = /^(get_|list_|detect_|my_day_summary$|my_staff_profile$|stock_|kitchen_queue$|kitchen_day_report$|waiter_day_orders$|checkout_folio$|owner_dashboard$|recon_daily$|recipe_costing$|gl_|revenue_report$|over_short_report$|petty_cash_balance$|housekeeping_daily_report$|payroll_prepare_preview$)/;
+// Server functions that must never run from the offline queue.
+export const NEVER_OFFLINE_RPC = /^(run_sql_query|reopen_period|reopen_day|permanently_delete_guest|release_alert_dispatch|send_notification_to_users)$/;
+export const rpcQueueable = (name) => !!name && !READ_RPC.test(name) && !NEVER_OFFLINE_RPC.test(name);
+
 // Rows made offline keep the time they were made, not the time they were uploaded.
 export const OFFLINE_STAMP_TABLES = ['restaurant_orders', 'restaurant_order_items', 'inventory_transactions'];
 

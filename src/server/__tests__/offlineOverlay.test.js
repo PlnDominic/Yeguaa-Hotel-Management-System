@@ -39,3 +39,21 @@ test('another read of the same table can stand in, filtered', () => {
   const rows = [{ id: '1', room: 'A' }, { id: '2', room: 'B' }];
   assert.deepEqual(fromTableCopy(rows, '/rest/v1/rooms?room=eq.B&select=*'), [{ id: '2', room: 'B' }]);
 });
+
+test('a saved server call (check-in) changes the booking on screen until it uploads', () => {
+  const { rpcEffects, optimisticRpc } = require('../../offline/rpc');
+  const entry = { kind: 'rest', table: 'rpc', url: '/rest/v1/rpc/check_in_reservation', method: 'POST', body: '{}', effects: rpcEffects('check_in_reservation', { p_reservation: 'r1' }) };
+  const out = applyQueued([{ id: 'r1', status: 'Reserved' }, { id: 'r2', status: 'Reserved' }], 'reservations', '/rest/v1/reservations?select=*', [entry]);
+  assert.deepEqual(out.map((r) => r.status), ['Checked In', 'Reserved']);
+  assert.equal(optimisticRpc('check_in_reservation', {}, () => 'x'), true);
+  assert.equal(typeof optimisticRpc('record_reservation_deposit', {}, () => 'new-id'), 'string');
+});
+
+test('which tables and server functions may be saved offline', () => {
+  // config.js is an ES module; check the rules through a tiny evaluation of its regexes
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../offline/config.js'), 'utf8');
+  const read = new RegExp(/READ_RPC = (\/.*\/);/.exec(src)[1].slice(1, -1));
+  const never = new RegExp(/NEVER_OFFLINE_RPC = (\/.*\/);/.exec(src)[1].slice(1, -1));
+  assert.ok(read.test('checkout_folio') && read.test('revenue_report') && !read.test('settle_checkout'));
+  assert.ok(never.test('run_sql_query') && !never.test('check_in_reservation'));
+});

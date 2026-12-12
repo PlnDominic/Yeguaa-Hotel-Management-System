@@ -1,10 +1,11 @@
 // Offline mode: persistent read cache + a queue for a short list of safe writes + SMS queue.
 // The Supabase client (src/supabaseClient.js) calls into this module; the UI reads status through
 // useOfflineStatus. No other module imports the Supabase client from here, to keep the import graph acyclic.
+import { optimisticRpc, rpcEffects } from './rpc';
 import { applyQueued, fromTableCopy, tableOf } from './overlay';
 import { dbAll, dbClear, dbCount, dbDelete, dbGet, dbKeys, dbPut } from './db';
 import {
-  API_BASE_URL, OFFLINE_STAMP_TABLES, OFFLINE_WRITE_TABLES, READ_CACHE_MAX_AGE_MS, READ_CACHE_MAX_BYTES,
+  API_BASE_URL, OFFLINE_STAMP_TABLES, rpcQueueable, tableQueueable, READ_CACHE_MAX_AGE_MS, READ_CACHE_MAX_BYTES,
   READ_CACHE_MAX_ENTRIES, SMS_MAX_AGE_MS,
 } from './config';
 
@@ -119,7 +120,7 @@ export const clearOfflineData = () => {
 };
 
 // ---------------------------------------------------------------- write queue
-export const isOfflineWritable = (table) => OFFLINE_WRITE_TABLES.includes(table);
+export const isOfflineWritable = (table) => tableQueueable(table);
 
 const uuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID()
   : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -142,29 +143,41 @@ const json = (status, body, extra = {}) => new Response(body === undefined ? nul
 // Queue a PostgREST write and answer as the server would, so the screen updates immediately.
 // Returns a Response, or null when this write must not be made offline.
 export const queueRestWrite = async (url, method, headers, rawBody) => {
-  const m = /\/rest\/v1\/([^/?]+)/.exec(url);
+  const m = /\/rest\/v1\/([^/?]+)(?:\/([^/?]+))?/.exec(url);
   const table = m && m[1];
+  const rpcName = table === 'rpc' ? m[2] : null;
   const uid = currentUid();
-  if (!table || !uid || !isOfflineWritable(table) || !['POST', 'PATCH', 'DELETE'].includes(method)) return null;
-  if (/[?&]on_conflict=/.test(url) || /resolution=/.test(headers.get('prefer') || '')) return null; // upserts need the server
+  if (!table || !uid || !['POST', 'PATCH', 'DELETE'].includes(method)) return null;
+  if (rpcName ? !rpcQueueable(rpcName) : !tableQueueable(table)) return null;
+  const nowIso = new Date().toISOString();
+  const keep = {};
+  ['apikey', 'content-type', 'prefer', 'accept', 'accept-profile', 'content-profile'].forEach((h) => { if (headers.get(h)) keep[h] = headers.get(h); });
 
   let body = null;
   if (rawBody !== undefined && rawBody !== null) {
     try { body = typeof rawBody === 'string' ? JSON.parse(rawBody) : null; } catch (e) { return null; }
     if (method !== 'DELETE' && body === null) return null;
   }
+
+  if (rpcName) {
+    await dbPut('queue', {
+      kind: 'rest', uid, url, method, table: 'rpc', rpc: rpcName, headers: keep, body: JSON.stringify(body || {}),
+      effects: rpcEffects(rpcName, body || {}), createdAt: nowIso, state: 'pending', error: null,
+    });
+    await refreshCounts();
+    return json(200, optimisticRpc(rpcName, body || {}, uuid));
+  }
+
+  const upsert = /[?&]on_conflict=/.test(url) || /resolution=/.test(headers.get('prefer') || '');
   // Give new rows their id now so the on-screen row and the uploaded row are the same record.
-  const nowIso = new Date().toISOString();
   let echo = body;
   if (method === 'POST') {
     const stamp = OFFLINE_STAMP_TABLES.includes(table);
-    const rows = (Array.isArray(body) ? body : [body]).map((r) => ({ ...(stamp ? { created_at: nowIso } : {}), ...r, id: r.id || uuid() }));
+    const rows = (Array.isArray(body) ? body : [body]).map((r) => ({ ...(stamp ? { created_at: nowIso } : {}), ...r, ...(upsert ? {} : { id: r.id || uuid() }) }));
     body = Array.isArray(body) ? rows : rows[0];
     echo = rows.map((r) => ({ created_at: nowIso, ...r }));
   }
 
-  const keep = {};
-  ['apikey', 'content-type', 'prefer', 'accept', 'accept-profile', 'content-profile'].forEach((h) => { if (headers.get(h)) keep[h] = headers.get(h); });
   await dbPut('queue', {
     kind: 'rest', uid, url, method, table, headers: keep, body: body === null ? null : JSON.stringify(body),
     createdAt: nowIso, state: 'pending', error: null,
@@ -266,7 +279,7 @@ export const flushQueue = async () => {
         res = await fetch(e.url, { method: e.method, headers: { ...e.headers, Authorization: `Bearer ${token}` }, body: e.body });
       } catch (err) { break; } // still offline
       // 409 on a POST: the row (same id) is already on the server from an earlier, interrupted upload.
-      if (res.ok || (e.method === 'POST' && res.status === 409)) { await dbDelete('queue', e.id); uploaded += 1; continue; }
+      if (res.ok || (e.method === 'POST' && res.status === 409 && e.table !== 'rpc')) { await dbDelete('queue', e.id); uploaded += 1; continue; }
       if (res.status === 401) { setStatus({ authRequired: true }); break; }
       if (res.status >= 500 || res.status === 429) break;
       await dbPut('queue', { ...e, state: 'attention', error: await errorText(res) });

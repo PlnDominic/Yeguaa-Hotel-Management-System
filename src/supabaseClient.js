@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { configureOffline, persistRead, queueRestWrite, readPersisted } from './offline';
+import { READ_RPC } from './offline/config';
 
 // Supabase URL and anon key come from NEXT_PUBLIC_* variables, which are inlined at BUILD time:
 // after adding or changing them, redeploy.
@@ -212,6 +213,23 @@ const cachingFetch = async (...args) => {
   const method = (opts?.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
   const isRest = url.includes('/rest/v1/');
   if (!isRest) return baseFetch(...args);
+  // Read-only server functions (reports, folios, queues): keep the last answer for each set of arguments for offline use.
+  const rpcName = method === 'POST' ? /\/rest\/v1\/rpc\/([^/?]+)/.exec(url)?.[1] : null;
+  if (rpcName && READ_RPC.test(rpcName)) {
+    const savedUrl = `${url}#${typeof opts?.body === 'string' ? opts.body : ''}`;
+    const rpcHeaders = new Headers(opts?.headers || {});
+    const fromDevice = async () => (await readPersisted(savedUrl, rpcHeaders))
+      || offlineError('Offline: this report has not been opened on this device yet. Open it once while online.');
+    if (isOffline()) return fromDevice();
+    try {
+      const res = await baseFetch(...args);
+      if (res.ok) persistRead(savedUrl, rpcHeaders, res);
+      return res;
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      return fromDevice();
+    }
+  }
   if (method !== 'GET') {
     // Older in-flight reads must not refill entries invalidated by a write.
     sessionCacheGeneration += 1;
