@@ -14,6 +14,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
     description: '',
     price: '',
     preparation_time: '',
+    station: 'bar',
     is_available: true
   });
 
@@ -28,6 +29,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
         description: menuItem.description || '',
         price: menuItem.price ? menuItem.price.toString() : '',
         preparation_time: menuItem.preparation_time ? menuItem.preparation_time.toString() : '',
+        station: menuItem.station || 'bar',
         is_available: menuItem.is_available !== false
       });
     } else {
@@ -37,6 +39,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
         description: '',
         price: '',
         preparation_time: '',
+        station: 'bar',
         is_available: true
       });
     }
@@ -228,6 +231,19 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
                     {errors.preparation_time && (
                       <p className="mt-1 text-sm text-red-500">{errors.preparation_time}</p>
                     )}
+                  </div>
+
+                  <div>
+                    <label className="block mb-1 font-medium">Served from</label>
+                    <select
+                      name="station"
+                      value={formData.station}
+                      onChange={handleChange}
+                      className={`w-full px-3 py-2 rounded-lg border ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'}`}
+                    >
+                      <option value="bar">Bar (served at once)</option>
+                      <option value="kitchen">Kitchen (goes to the kitchen page)</option>
+                    </select>
                   </div>
 
                   {/* Availability Option */}

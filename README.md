@@ -183,3 +183,12 @@ Run `supabase/migrations/20261129_finance_reports.sql` (finance roles only: admi
 - stock count differences, valued at cost (informational)
 
 Manual journals already go through manager approval (Accounting → Manual journal).
+
+## Kitchen page and End of Day by waiter (bar and kitchen)
+
+Run `supabase/migrations/20261130_kitchen.sql`.
+
+- **Menu Management:** each item has *Served from* Bar or Kitchen. Set your food items to Kitchen (everything is Bar until you do).
+- **Kitchen tab** (Bar & Restaurant): kitchen items from every sale appear as tickets with the waiter's name, then move New → Cooking → Ready → Delivered. Kitchen staff (role chef, cook, kitchen, `fb_manager`, managers, or the Kitchen department) cook; the waiter who took the order, or kitchen staff, mark it Delivered. Status can only change from this page. Bar items are served at once and never appear here.
+- **End of Day:** each waiter's close now shows Bar and Kitchen sales separately, and how many kitchen items were not yet served. The kitchen can still finish a ticket after the waiter has closed the day; the sale itself stays locked.
+- **Kitchen day report** (kitchen managers and finance): per waiter (tickets, items, value, unserved) and per cook (items cooked, average minutes to ready).

@@ -78,6 +78,8 @@ const EndOfDayPanel = ({ onChanged }) => {
             {Object.entries(summary.by_method || {}).map(([m, v]) => (
               <div key={m}><div className={`text-xs ${muted}`}>{label(m)}</div><div className="text-xl font-bold">{money(v)}</div></div>
             ))}
+            <div><div className={`text-xs ${muted}`}>Bar</div><div className="text-xl font-bold">{money(summary.bar_total)}</div></div>
+            <div><div className={`text-xs ${muted}`}>Kitchen</div><div className="text-xl font-bold">{money(summary.kitchen_total)}</div>{summary.kitchen_unserved > 0 && <div className="text-xs text-red-600">{summary.kitchen_unserved} not yet served</div>}</div>
             <div><div className={`text-xs ${muted}`}>Still open</div><div className="text-xl font-bold">{money(summary.open_amount)}</div><div className={`text-xs ${muted}`}>{summary.open_orders} carry over</div></div>
           </div>
         )}
@@ -114,14 +116,16 @@ const EndOfDayPanel = ({ onChanged }) => {
           <h3 className="font-bold mb-2">Waiter closes — last 7 days</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className={th}>Date</th><th className={th}>Waiter</th><th className={th}>Sales</th><th className={th}>Cash</th><th className={th}>Counted</th><th className={th}>Over / short</th><th className={th}>Carried over</th><th className={th}>How</th>{isManager && <th className={th} />}</tr></thead>
+              <thead><tr><th className={th}>Date</th><th className={th}>Waiter</th><th className={th}>Sales</th><th className={th}>Bar</th><th className={th}>Kitchen</th><th className={th}>Cash</th><th className={th}>Counted</th><th className={th}>Over / short</th><th className={th}>Carried over</th><th className={th}>How</th>{isManager && <th className={th} />}</tr></thead>
               <tbody>
-                {closes.length === 0 && <tr><td colSpan={9} className={`px-3 py-4 ${muted}`}>No closes yet.</td></tr>}
+                {closes.length === 0 && <tr><td colSpan={11} className={`px-3 py-4 ${muted}`}>No closes yet.</td></tr>}
                 {closes.map((r) => (
                   <tr key={r.id} className={`border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`}>
                     <td className="px-3 py-2">{r.business_date}</td>
                     <td className="px-3 py-2">{r.server_name || '—'}</td>
                     <td className="px-3 py-2">{money(r.gross_total)}</td>
+                    <td className="px-3 py-2">{money(r.bar_total)}</td>
+                    <td className="px-3 py-2">{money(r.kitchen_total)}{r.kitchen_unserved > 0 ? ` (${r.kitchen_unserved} unserved)` : ''}</td>
                     <td className="px-3 py-2">{money(r.by_method?.cash)}</td>
                     <td className="px-3 py-2">{r.cash_counted == null ? '—' : money(r.cash_counted)}</td>
                     <td className={`px-3 py-2 ${r.over_short < 0 ? 'text-red-600' : ''}`}>{r.over_short == null ? '—' : money(r.over_short)}</td>
