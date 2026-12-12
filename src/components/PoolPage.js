@@ -7,7 +7,9 @@ import supabase from '../supabaseClient';
 import { toast } from 'react-hot-toast';
 import QRCode from 'react-qr-code';
 
+import usePermission from '../hooks/usePermission';
 const PoolPage = () => {
+  const { can } = usePermission();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -186,7 +188,8 @@ const PoolPage = () => {
                             <FaQrcode />
                             <span>Generate QR</span>
                         </button>
-                        <button
+                        {can('pool', 'create') && (
+<button
                             onClick={() => {
                                 setSelectedRequest(null);
                                 setIsModalOpen(true);
@@ -196,6 +199,7 @@ const PoolPage = () => {
                             <FaPlus />
                             <span>New Entry</span>
                         </button>
+)}
                     </div>
                 </div>
 

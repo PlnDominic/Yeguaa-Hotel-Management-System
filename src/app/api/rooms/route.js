@@ -3,13 +3,13 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { limitRequest } from '@/server/rateLimit';
-import { authorize } from '@/server/auth';
+import { authorizePage } from '@/server/auth';
 
 export async function GET(request) {
   const limited = limitRequest(request, 'data-read', 120, 60000);
   if (limited) return limited;
   try {
-    const auth = await authorize(request.headers.get('authorization'));
+    const auth = await authorizePage(request.headers.get('authorization'), 'rooms', 'view');
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
 
     const q = new URL(request.url).searchParams;

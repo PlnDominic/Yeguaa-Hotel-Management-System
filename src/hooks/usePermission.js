@@ -1,4 +1,5 @@
 import { useUser } from '../context/UserContext';
+import { pageKeyForName, pageByKey } from '../lib/pageCatalog';
 
 const usePermission = () => {
   const { currentUser } = useUser();
@@ -48,12 +49,37 @@ const usePermission = () => {
     return permissions.every(p => checkPermissions(currentUser.permissions, p));
   };
 
+  // An administrator's saved decision for this page and action, or undefined when none is saved
+  // (then the older role/department rules apply). Administrators and managers are never restricted.
+  const pageDecision = (pageKey, action = 'view') => {
+    if (!currentUser || !pageKey) return undefined;
+    if (['admin', 'administrator', 'manager'].includes(currentUser.role)) return undefined;
+    const grant = currentUser.pagePermissions?.[pageKey];
+    return grant ? Boolean(grant[action]) : undefined;
+  };
+
+  // Can the user do `action` (view | create | edit | delete) on the page? Use this to hide buttons.
+  // Without a saved override, anyone who can open the page can use its actions, as before.
+  const can = (pageKey, action = 'view') => {
+    if (!currentUser) return false;
+    if (['admin', 'administrator', 'manager'].includes(currentUser.role)) return true;
+    const decided = pageDecision(pageKey, action);
+    if (decided !== undefined) return decided;
+    if (action !== 'view') return true;
+    const legacyName = pageByKey(pageKey)?.legacy;
+    return legacyName ? hasDepartmentAccess(legacyName) : true;
+  };
+
   // Check if user has access to a page based on their department
   const hasDepartmentAccess = (page) => {
     if (!currentUser) return false;
 
     // Admin and manager have access to all pages
     if (currentUser.role === 'admin' || currentUser.role === 'manager') return true;
+
+    // A saved page permission for this person wins over the department defaults
+    const saved = pageDecision(pageKeyForName(page), 'view');
+    if (saved !== undefined) return saved;
 
     // Universal pages everyone can access
     const universalPages = ['End Shift', 'Logout', 'Time & Attendance'];
@@ -108,6 +134,8 @@ const usePermission = () => {
 
   return {
     hasPermission,
+    can,
+    pageDecision,
     hasAnyPermission,
     hasAllPermissions,
     hasDepartmentAccess

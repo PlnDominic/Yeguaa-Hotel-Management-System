@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { authenticate, isAdmin, isManager, serviceKeyFromEnv } = require('./auth');
 
 const { passwordProblems } = require('./passwordRules');
+const { PAGE_KEYS, mapToRows, isFullAccessRole } = require('../lib/pageCatalog');
 
 const generateTempPassword = (length = 14) => {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -59,6 +60,41 @@ const handleSetPassword = async (authHeader, payload = {}, authenticateFn = auth
   if (error) return fail(500, error.message || 'Could not update the password');
 
   return { status: 200, body: { success: true, ...(generated ? { temporaryPassword: password } : {}) } };
+};
+
+// POST /api/admin/users/page-permissions  { userId, permissions }
+// permissions: { [pageKey]: { view, create, edit, delete } } replaces everything saved for the user;
+// null (or an empty object) removes the overrides so the role/department defaults apply again.
+// Administrators and managers always have full access, so they cannot be given overrides.
+const handleSetPagePermissions = async (authHeader, payload = {}, authenticateFn = authenticate) => {
+  const { response, auth } = await requireAdmin(authHeader, authenticateFn);
+  if (response) return response;
+
+  const { userId, permissions } = payload;
+  if (!userId) return fail(400, 'Missing user');
+  const target = await loadTarget(auth.supabase, userId);
+  if (!target) return fail(404, 'User not found');
+  const clearing = permissions === null || permissions === undefined || Object.keys(permissions).length === 0;
+  if (isFullAccessRole(target.role) && !clearing) {
+    return fail(400, 'Administrators and managers always have full access. Change their role first to restrict pages.');
+  }
+
+  let rows = [];
+  if (permissions !== null && permissions !== undefined) {
+    try { rows = mapToRows(userId, permissions, auth.user.id); } catch (e) { return fail(400, e.message); }
+  }
+
+  if (rows.length) {
+    const { error } = await auth.supabase.from('user_page_permissions').upsert(rows, { onConflict: 'user_id,page_key' });
+    if (error) return fail(500, error.message || 'Could not save page permissions');
+  }
+  // Drop any page the editor no longer sends, so what is saved is exactly what the administrator sees.
+  const keep = rows.map((r) => r.page_key);
+  const stale = auth.supabase.from('user_page_permissions').delete().eq('user_id', userId);
+  const { error: cleanupError } = await (keep.length ? stale.not('page_key', 'in', `(${keep.join(',')})`) : stale);
+  if (cleanupError) return fail(500, cleanupError.message || 'Could not clear old page permissions');
+
+  return { status: 200, body: { success: true, saved: keep.length, pages: PAGE_KEYS.length } };
 };
 
 // POST /api/admin/users/delete  { userId }
@@ -160,4 +196,4 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
   return { status: 200, body: { success: true, user: { ...created.user, profile }, message: `User account for ${email} created successfully` } };
 };
 
-module.exports = { handleSetPassword, handleDeleteUser, handleCreateUser, passwordProblems, generateTempPassword };
+module.exports = { handleSetPassword, handleDeleteUser, handleSetPagePermissions, handleCreateUser, passwordProblems, generateTempPassword };

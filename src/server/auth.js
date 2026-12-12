@@ -67,6 +67,37 @@ const authorize = async (authHeader, roles = null) => {
   return auth;
 };
 
+/**
+ * Page-level permission check (view / create / edit / delete) for one page.
+ * Administrators and managers always pass. Other users follow their saved override row for the page;
+ * with no row, the role rules above already decided (same rule as app_page_allows() in the database).
+ * If the table is not there yet (migration not applied) the older behaviour is kept.
+ */
+const pageAllows = async (auth, pageKey, action = 'view') => {
+  if (isManager(auth)) return true;
+  const client = auth.callerSupabase || auth.supabase;
+  const { data, error } = await client
+    .from('user_page_permissions')
+    .select('can_view, can_create, can_edit, can_delete')
+    .eq('user_id', auth.user.id)
+    .eq('page_key', pageKey)
+    .maybeSingle();
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') return true;
+    throw new Error('Could not load page permissions', { cause: error });
+  }
+  if (!data) return true;
+  return Boolean({ view: data.can_view, create: data.can_create, edit: data.can_edit, delete: data.can_delete }[action]);
+};
+
+/** Authenticate, then require a page permission. Returns the auth object, or { error } like authorize(). */
+const authorizePage = async (authHeader, pageKey, action = 'view') => {
+  const auth = await authenticate(authHeader);
+  if (auth.error) return auth;
+  if (!(await pageAllows(auth, pageKey, action))) return deny(403, 'You do not have permission to do this');
+  return auth;
+};
+
 /** Express middleware: req.auth is set on success. */
 const requireAuth = (roles = null) => async (req, res, next) => {
   try {
@@ -80,4 +111,4 @@ const requireAuth = (roles = null) => async (req, res, next) => {
   }
 };
 
-module.exports = { serviceKeyFromEnv, authenticate, authorize, requireAuth, isManager, isAdmin, MANAGER_ROLES, ADMIN_ROLES };
+module.exports = { serviceKeyFromEnv, authenticate, authorize, authorizePage, pageAllows, requireAuth, isManager, isAdmin, MANAGER_ROLES, ADMIN_ROLES };

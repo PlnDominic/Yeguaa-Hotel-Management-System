@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import usePermission from '../hooks/usePermission';
+import { pageKeyForPath } from '../lib/pageCatalog';
 import { toast } from 'react-hot-toast';
 
 /**
@@ -14,7 +15,7 @@ const accessCache = new Map();
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading: isLoading } = useUser();
   const location = useLocation();
-  const { hasDepartmentAccess } = usePermission();
+  const { hasDepartmentAccess, pageDecision } = usePermission();
   const cacheKey = `${currentUser?.id || ''}:${location.pathname}`;
   const cached = currentUser ? accessCache.get(cacheKey) : undefined;
   const [isCheckingAccess, setIsCheckingAccess] = useState(cached === undefined);
@@ -97,6 +98,14 @@ const ProtectedRoute = ({ children }) => {
         return;
       }
 
+      // An administrator's saved decision for this page (View on/off) beats every default below.
+      const savedDecision = pageDecision(pageKeyForPath(location.pathname), 'view');
+      if (savedDecision !== undefined) {
+        setHasAccess(savedDecision);
+        setIsCheckingAccess(false);
+        return;
+      }
+
       const pageName = getPageNameFromPath(location.pathname);
 
       // Skip access check for paths that don't require it
@@ -132,7 +141,7 @@ const ProtectedRoute = ({ children }) => {
     };
 
     checkAccess();
-  }, [currentUser, location.pathname, hasDepartmentAccess]);
+  }, [currentUser, location.pathname, hasDepartmentAccess, pageDecision]);
 
   useEffect(() => {
     if (currentUser && !isCheckingAccess) accessCache.set(cacheKey, hasAccess);

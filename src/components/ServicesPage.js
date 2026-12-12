@@ -7,7 +7,9 @@ import ServiceModal from './ServiceModal';
 import ServiceRequestModal from './ServiceRequestModal';
 import supabase from '../supabaseClient';
 
+import usePermission from '../hooks/usePermission';
 const ServicesPage = () => {
+  const { can } = usePermission();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
 
@@ -356,13 +358,15 @@ const ServicesPage = () => {
               <h3 className={`text-lg font-semibold bg-clip-text text-transparent bg-gradient-to-r ${isDarkMode ? 'from-blue-400 to-indigo-500' : 'from-blue-600 to-indigo-700'}`}>
                 Services Management
               </h3>
-              <button
+              {can('services', 'create') && (
+<button
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-200 transform hover:scale-105 flex items-center"
                 onClick={handleAddService}
               >
                 <FontAwesomeIcon icon={faPlus} className="mr-2" />
                 Add New Service
               </button>
+)}
             </div>
 
             {error && (
@@ -382,12 +386,14 @@ const ServicesPage = () => {
               <div className="text-center py-12">
                 <FontAwesomeIcon icon={faBellConcierge} className={`text-5xl mb-4 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`} />
                 <p className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} mb-4`}>No services available.</p>
-                <button
+                {can('services', 'create') && (
+<button
                   className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg transition-all duration-200"
                   onClick={handleAddService}
                 >
                   Create Your First Service
                 </button>
+)}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -429,7 +435,8 @@ const ServicesPage = () => {
                           GH₵{service.price}
                         </span>
                         <div className="flex space-x-2">
-                          <button
+                          {can('services', 'edit') && (
+<button
                             className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                               ${isDarkMode ? 'bg-indigo-900/30 text-indigo-400 hover:bg-indigo-900/50' : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'}`}
                             onClick={() => handleEditService(service)}
@@ -437,7 +444,9 @@ const ServicesPage = () => {
                           >
                             <FontAwesomeIcon icon={faEdit} size="sm" />
                           </button>
-                          <button
+)}
+                          {can('services', 'delete') && (
+<button
                             className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                               ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' : 'bg-red-100 text-red-600 hover:bg-red-200'}`}
                             onClick={() => handleDeleteService(service.id)}
@@ -445,6 +454,7 @@ const ServicesPage = () => {
                           >
                             <FontAwesomeIcon icon={faTrash} size="sm" />
                           </button>
+)}
                         </div>
                       </div>
                     </div>
@@ -465,25 +475,29 @@ const ServicesPage = () => {
               <h3 className={`text-lg font-semibold bg-clip-text text-transparent bg-gradient-to-r ${isDarkMode ? 'from-blue-400 to-indigo-500' : 'from-blue-600 to-indigo-700'}`}>
                 Service Requests
               </h3>
-              <button
+              {can('services', 'create') && (
+<button
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-200 transform hover:scale-105 flex items-center"
                 onClick={handleAddServiceRequest}
               >
                 <FontAwesomeIcon icon={faPlus} className="mr-2" />
                 Add New Request
               </button>
+)}
             </div>
 
             {serviceRequests.length === 0 ? (
               <div className="text-center py-12">
                 <FontAwesomeIcon icon={faClipboardCheck} className={`text-5xl mb-4 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`} />
                 <p className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} mb-4`}>No service requests available.</p>
-                <button
+                {can('services', 'create') && (
+<button
                   className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg transition-all duration-200"
                   onClick={handleAddServiceRequest}
                 >
                   Create Your First Request
                 </button>
+)}
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg">
@@ -548,7 +562,8 @@ const ServicesPage = () => {
                               <FontAwesomeIcon icon={faEye} size="sm" />
                             </button>
                           )}
-                          <button
+                          {can('services', 'delete') && (
+<button
                             className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                               ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' : 'bg-red-100 text-red-600 hover:bg-red-200'}`}
                             onClick={() => handleDeleteServiceRequest(request.id)}
@@ -556,6 +571,7 @@ const ServicesPage = () => {
                           >
                             <FontAwesomeIcon icon={faTrash} size="sm" />
                           </button>
+)}
                         </td>
                       </tr>
                     ))}

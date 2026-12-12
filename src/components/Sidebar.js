@@ -37,6 +37,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
 import { getOfflineState } from '../offline';
 import usePermission from '../hooks/usePermission';
+import { pageKeyForName } from '../lib/pageCatalog';
 import '../styles/Sidebar.css';
 
 const NAV_ALIAS = { '/guest-profiles': '/guests' };
@@ -46,7 +47,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const activePath = NAV_ALIAS[pathname] || pathname;
   const { theme, toggleTheme } = useTheme();
   const { user: currentUser, logoutUser } = useUser();
-  const { hasDepartmentAccess } = usePermission();
+  const { hasDepartmentAccess, pageDecision } = usePermission();
 
   useEffect(() => {
     document.documentElement.style.setProperty('--am-sidebar-w', isOpen ? '260px' : '80px');
@@ -95,6 +96,9 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
 
   // Filter links based on user's department access
   const sidebarLinks = allSidebarLinks.filter(link => {
+    // A page permission saved by an administrator decides first: it can hide a page or reveal one.
+    const saved = pageDecision(pageKeyForName(link.name), 'view');
+    if (saved !== undefined) return saved;
     if (link.show !== undefined) return link.show;
     return hasDepartmentAccess(link.name);
   });

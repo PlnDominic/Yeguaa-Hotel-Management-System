@@ -24,7 +24,9 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import DashboardLayout from './DashboardLayout';
 import { getPendingAccessRequests } from '../api/accessRequestService';
-import { createUserAccount, getAllUsers, updateUser, deleteUserAccount, setUserPassword } from '../services/userService';
+import { createUserAccount, getAllUsers, updateUser, deleteUserAccount, setUserPassword, savePagePermissions, getPagePermissions } from '../services/userService';
+import PagePermissionsEditor from './PagePermissionsEditor';
+import { isFullAccessRole } from '../lib/pageCatalog';
 import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
@@ -72,6 +74,10 @@ const AdminAccessControl = () => {
     permissions: []
   });
   const [isEditing, setIsEditing] = useState(false);
+  // Page access for the user being edited: null = role/department defaults, otherwise { [pageKey]: { view, create, edit, delete } }
+  const [editPagePerms, setEditPagePerms] = useState(null);
+  const [savedPagePerms, setSavedPagePerms] = useState(null);
+  const [pagePermsLoading, setPagePermsLoading] = useState(false);
   const [editError, setEditError] = useState('');
   const [editSuccess, setEditSuccess] = useState('');
 
@@ -406,7 +412,14 @@ const AdminAccessControl = () => {
     });
     setEditError('');
     setEditSuccess('');
+    setEditPagePerms(null);
+    setSavedPagePerms(null);
+    setPagePermsLoading(true);
     setIsEditing(true);
+    getPagePermissions(userItem.user_id).then((result) => {
+      if (result.success) { setEditPagePerms(result.data); setSavedPagePerms(result.data); }
+      else setEditError(`Could not load page permissions: ${result.error}`);
+    }).finally(() => setPagePermsLoading(false));
   };
 
   // Handle edit form changes
@@ -456,6 +469,16 @@ const AdminAccessControl = () => {
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to update user');
+      }
+
+      // Page access: administrators and managers always have full access, so their overrides are cleared.
+      const wantedPagePerms = isFullAccessRole(editFormData.role) ? null : editPagePerms;
+      if (!pagePermsLoading && JSON.stringify(wantedPagePerms) !== JSON.stringify(savedPagePerms)) {
+        const pageResult = await savePagePermissions(editingUser.user_id, wantedPagePerms);
+        if (!pageResult.success) {
+          throw new Error(`Profile saved, but page permissions were not: ${pageResult.error}`);
+        }
+        setSavedPagePerms(wantedPagePerms);
       }
 
       setEditSuccess('User updated successfully!');
@@ -1307,6 +1330,26 @@ const AdminAccessControl = () => {
                       <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
                         ⚠️ No permissions selected. User will have no access.
                       </p>
+                    )}
+                  </div>
+
+                  {/* Page access: which pages the person can open and what they can do on each */}
+                  <div>
+                    <label className="block text-sm font-semibold mb-3 flex items-center space-x-2">
+                      <FontAwesomeIcon icon={faUserShield} />
+                      <span>Page access</span>
+                      <span className="text-xs text-gray-500 font-normal">(what this person can open, and do, on each page)</span>
+                    </label>
+                    {pagePermsLoading ? (
+                      <p className="text-sm text-gray-500"><FontAwesomeIcon icon={faSpinner} className="fa-spin" /> Loading page access…</p>
+                    ) : (
+                      <PagePermissionsEditor
+                        value={editPagePerms}
+                        onChange={setEditPagePerms}
+                        subject={{ role: editFormData.role, department: editFormData.department }}
+                        disabled={isSubmitting}
+                        idPrefix="edit-page-perms"
+                      />
                     )}
                   </div>
 

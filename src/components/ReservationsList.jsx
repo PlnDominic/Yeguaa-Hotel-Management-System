@@ -15,7 +15,9 @@ import { sendReservationConfirmationEmail } from '../services/emailConfirmation'
 import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
+import usePermission from '../hooks/usePermission';
 const ReservationsList = () => {
+  const { can } = usePermission();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const {
@@ -1316,15 +1318,15 @@ const ReservationsList = () => {
                   </td>
                   <td data-label="Actions" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     <RowActions
-                      primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed')
+                      primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed') && can('reservations', 'edit')
                         ? { label: checkingInId === reservation.id ? 'Checking in…' : 'Check in', disabled: checkingInId !== null, onClick: () => handleCheckIn(reservation) }
                         : { label: 'View', onClick: () => handleViewReservation(reservation) }}
                       items={[
                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
-                        { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) },
+                        can('reservations', 'edit') ? { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) } : null,
                         reservation.status === 'Cancelled'
-                          ? (canDeleteCancelled ? { label: 'Delete permanently', icon: 'fa-trash', danger: true, onClick: () => handleDeleteCancelled(reservation) } : null)
-                          : { label: 'Cancel reservation', icon: 'fa-ban', danger: true, onClick: () => handleCancelReservation(reservation.id) },
+                          ? (canDeleteCancelled && can('reservations', 'delete') ? { label: 'Delete permanently', icon: 'fa-trash', danger: true, onClick: () => handleDeleteCancelled(reservation) } : null)
+                          : (can('reservations', 'edit') ? { label: 'Cancel reservation', icon: 'fa-ban', danger: true, onClick: () => handleCancelReservation(reservation.id) } : null),
                       ].filter(Boolean)}
                     />
                   </td>

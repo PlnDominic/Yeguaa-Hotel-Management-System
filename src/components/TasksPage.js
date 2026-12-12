@@ -12,7 +12,9 @@ import InventoryRequestModal from './InventoryRequestModal';
 
 import { useInventory } from '../context/InventoryContext';
 
+import usePermission from '../hooks/usePermission';
 const TasksPage = () => {
+  const { can } = usePermission();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
@@ -321,13 +323,15 @@ const TasksPage = () => {
                                         Completed
                                     </button>
                                 </div>
-                                <button
+                                {can('tasks', 'create') && (
+<button
                                     className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 rounded-lg shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center"
                                     onClick={handleAddTask}
                                 >
                                     <FontAwesomeIcon icon={faListCheck} className="mr-2" />
                                     Add New Task
                                 </button>
+)}
                             </div>
 
                             {error && (
@@ -391,20 +395,24 @@ const TasksPage = () => {
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="flex space-x-2">
-                                                            <button
+                                                            {can('tasks', 'edit') && (
+<button
                                                                 className={`p-1.5 rounded-full ${isDarkMode ? 'bg-blue-900/30 text-blue-400 hover:text-blue-300 hover:bg-blue-800/50' : 'bg-blue-100/80 text-blue-600 hover:text-blue-700 hover:bg-blue-200/70'} transition-colors`}
                                                                 onClick={() => handleEditTask(task)}
                                                                 title="Edit Task"
                                                             >
                                                                 <FontAwesomeIcon icon={faEdit} size={14} />
                                                             </button>
-                                                            <button
+)}
+                                                            {can('tasks', 'delete') && (
+<button
                                                                 className={`p-1.5 rounded-full ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:text-red-300 hover:bg-red-800/50' : 'bg-red-100/80 text-red-600 hover:text-red-700 hover:bg-red-200/70'} transition-colors`}
                                                                 onClick={() => handleDeleteTask(task.id)}
                                                                 title="Delete Task"
                                                             >
                                                                 <FontAwesomeIcon icon={faTrash} size={14} />
                                                             </button>
+)}
                                                         </div>
                                                     </td>
                                                 </tr>

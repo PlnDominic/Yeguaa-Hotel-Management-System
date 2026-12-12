@@ -3,14 +3,14 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { limitRequest } from '@/server/rateLimit';
-import { authorize, isManager } from '@/server/auth';
+import { authorizePage, isManager } from '@/server/auth';
 
 export async function GET(request, { params }) {
   const limited = limitRequest(request, 'rooms-get', 120, 60000);
   if (limited) return limited;
   try {
     const { id } = await params;
-    const auth = await authorize(request.headers.get('authorization'));
+    const auth = await authorizePage(request.headers.get('authorization'), 'rooms', 'view');
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
 
     const { data, error } = await auth.callerSupabase.from('rooms').select('*').eq('id', id).maybeSingle();
@@ -32,7 +32,7 @@ export async function PUT(request, { params }) {
   if (limited) return limited;
   try {
     const { id } = await params;
-    const auth = await authorize(request.headers.get('authorization'));
+    const auth = await authorizePage(request.headers.get('authorization'), 'rooms', 'edit');
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });
 
     const payload = await request.json().catch(() => null);
