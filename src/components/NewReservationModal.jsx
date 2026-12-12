@@ -4,7 +4,6 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import { StepModal, Step, Field, Counter, RoomCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { toast } from 'react-hot-toast';
-import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
 const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const { theme } = useTheme();
@@ -129,18 +128,6 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
 
       if (result.success) {
         onAddReservation(result.data);
-        if (reservationData.email) {
-          const nightsCount = Math.max(1, Math.ceil((new Date(checkOutDateStr) - new Date(checkInDateStr)) / 86400000) || 1);
-          sendReservationConfirmationEmail({
-            email: reservationData.email, guestName: formData.guestName, roomNumber: selectedRoom?.room_number || formData.roomNumber,
-            roomType: selectedRoom?.type, checkInDate: checkInDateStr, checkOutDate: checkOutDateStr, adults: formData.adults,
-            children: formData.children, roomPrice: reservationData.roomPrice, nights: nightsCount, reference: String(result.data?.id || '').slice(0, 8).toUpperCase(),
-          }).then((r) => {
-            if (r.skipped) toast('Reservation saved. Email is not configured, so no confirmation was sent.');
-            else if (r.success) toast.success('Confirmation email sent to ' + reservationData.email);
-            else toast.error('Reservation saved, but the confirmation email failed.');
-          });
-        }
         refreshData();
         handleModalClose();
       } else {

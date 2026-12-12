@@ -8,6 +8,8 @@ import {
 } from '../services/reservationService';
 import { findStaleRooms } from '../utils/roomReconcile';
 import { sendSmsNotification } from '../services/smsService';
+import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
+import toast from 'react-hot-toast';
 import {
   validateRoomAvailability,
   markReservationNoShow,
@@ -424,6 +426,16 @@ export const RoomReservationProvider = ({ children }) => {
       await refreshData(true);
 
       sendSmsNotification('reservation_created', data.id);
+      sendReservationConfirmationEmail({
+        email: reservationData.guest_email, guestName: reservationData.guest_name,
+        roomNumber: selectedRoom.room_number, roomType: selectedRoom.type,
+        checkInDate: reservationData.check_in_date, checkOutDate: reservationData.check_out_date,
+        adults: reservationData.adults, children: reservationData.children, roomPrice: reservationData.room_price,
+        nights: Math.max(1, Math.ceil((new Date(reservationData.check_out_date) - new Date(reservationData.check_in_date)) / 86400000) || 1),
+        reference: String(data.id).slice(0, 8).toUpperCase(),
+      }).then(result => {
+        if (!result.success) toast.error('Reservation saved, but one or more notification emails failed.');
+      });
 
       return { success: true, data };
     } catch (error) {

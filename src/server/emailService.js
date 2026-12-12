@@ -354,9 +354,29 @@ const sendReservationConfirmation = async ({ kind = 'reservation', email, guestN
   }
 };
 
+const sendStayNotifications = async (details, sendGuest = sendReservationConfirmation, sendHotel = sendAlertEmail) => {
+  const kind = details.kind || 'reservation';
+  const guestEmail = String(details.email || '').trim();
+  const hotelEmail = String(process.env.HOTEL_NOTIFICATION_EMAIL || process.env.EMAIL_USER || '').trim();
+  const guest = guestEmail ? await sendGuest(details) : { success: true, skipped: true };
+  let hotel = { success: true, skipped: true };
+  if (kind === 'reservation' || kind === 'checked_in') {
+    if (!hotelEmail) hotel = { success: false, skipped: true, error: 'Hotel notification email is not configured' };
+    else {
+      const label = kind === 'reservation' ? 'New reservation' : 'Guest checked in';
+      const text = [label, '', `Guest: ${details.guestName}`, `Room: ${details.roomNumber || 'Not assigned'}`,
+        `Check-in: ${fmtDay(details.checkInDate)}`, `Check-out: ${fmtDay(details.checkOutDate)}`,
+        `Reference: ${details.reference || 'Not provided'}`, `Guest email: ${guestEmail || 'Not provided'}`].join('\n');
+      hotel = await sendHotel({ to: hotelEmail, subject: `${label} - ${process.env.HOTEL_NAME || 'Yeguaa Hotel'}`, text });
+    }
+  }
+  return { guest, hotel };
+};
+
 module.exports = {
   sendApprovalEmail,
   sendAlertEmail,
   sendReservationConfirmation,
+  sendStayNotifications,
   testEmailConfig
 };

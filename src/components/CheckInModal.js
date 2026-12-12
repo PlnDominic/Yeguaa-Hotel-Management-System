@@ -6,6 +6,7 @@ import { StepModal, Step, Field, RoomCards, DateInput, ReviewList } from './ui/S
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
+import toast from 'react-hot-toast';
 
 const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
     const { theme } = useTheme();
@@ -121,20 +122,18 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                 if (result?.success === false) return; // not saved: no confirmation, keep the modal open
                 if (result?.data?.id) {
                     sendSmsNotification('checked_in', result.data.id, { source: 'guest' });
-                    if (email.trim()) {
                         sendReservationConfirmationEmail({
-                            kind: 'checked_in', email: email.trim(), guestName: trimmedName, roomNumber: guestInfo.room,
+                            kind: 'checked_in', email: email.trim(), guestName: trimmedName, roomNumber: rooms.find(room => String(room.id) === String(guestInfo.room))?.room_number || guestInfo.room,
                             checkInDate: guestInfo.checkIn, checkOutDate: guestInfo.checkOut, nights,
                             reference: String(result.data.id).slice(0, 8).toUpperCase(),
-                        });
-                    }
+                        }).then(result => { if (!result.success) toast.error('Guest checked in, but a notification email failed.'); });
                 }
                 onClose(); // Close the modal after adding the guest
             } catch (error) {
                 console.error('Error adding guest:', error);
             }
         }
-    }, [guestInfo, email, validate, onAddGuest, onClose]);
+    }, [guestInfo, email, validate, onAddGuest, onClose, rooms]);
 
     const money = (n) => `₵${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
     const priceOf = (room) => {

@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { limitRequest } from '@/server/rateLimit';
 import { authorize } from '@/server/auth';
-import { sendReservationConfirmation } from '@/server/emailService';
+import { sendStayNotifications } from '@/server/emailService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,7 +17,7 @@ export async function POST(request) {
 
     const d = await request.json().catch(() => ({}));
     const email = String(d.email || '').trim();
-    if (!EMAIL_RE.test(email) || email.length > 254) {
+    if (email && (!EMAIL_RE.test(email) || email.length > 254)) {
       return NextResponse.json({ success: false, error: 'A valid guest email is required' }, { status: 400 });
     }
     if (!d.guestName || !d.checkInDate || !d.checkOutDate) {
@@ -27,15 +27,15 @@ export async function POST(request) {
     if (d.kind && !['reservation', 'checked_in', 'checked_out'].includes(d.kind)) {
       return NextResponse.json({ success: false, error: 'Unknown email type' }, { status: 400 });
     }
-    const result = await sendReservationConfirmation({ ...d, email });
-    if (result.skipped) {
-      return NextResponse.json({ success: true, skipped: true, message: 'Email service not configured - email not sent' });
+    if (!email && d.kind === 'checked_out') return NextResponse.json({ success: true, skipped: true });
+    const result = await sendStayNotifications({ ...d, email });
+    if (!result.guest.success || !result.hotel.success) {
+      console.error('Stay notification delivery failed', { guest: result.guest.error, hotel: result.hotel.error });
+      return NextResponse.json({ success: false, error: 'One or more notification emails could not be sent',
+        guestSent: result.guest.success && !result.guest.skipped, hotelSent: result.hotel.success && !result.hotel.skipped }, { status: 502 });
     }
-    if (!result.success) {
-      console.error('Reservation confirmation email failed:', result.error);
-      return NextResponse.json({ success: false, error: 'Could not send the confirmation email' }, { status: 500 });
-    }
-    return NextResponse.json({ success: true, message: 'Confirmation email sent' });
+    return NextResponse.json({ success: true, message: 'Notification emails sent',
+      guestSent: !result.guest.skipped, hotelSent: !result.hotel.skipped });
   } catch (error) {
     console.error('Error in send-reservation-confirmation:', error);
     return NextResponse.json({ success: false, error: 'Failed to send confirmation email' }, { status: 500 });
