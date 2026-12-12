@@ -237,3 +237,7 @@ Run `supabase/migrations/20261206_stock_sheet_kitchen_alerts_clock_in.sql`.
 - **Kitchen page** redesigned: live board (updates the moment an order is placed), counters for new / cooking / ready / longest wait, coloured wait timers, the table or room and waiter on each ticket, sound on/off.
 - **Menu item cards** (menu management and the bar POS) are now elevated and borderless.
 - **Maintenance** is a new tab under Tasks: report a fault against a room (the room goes out of service), see open / in progress / resolved tickets, start work; the housekeeping manager (or a manager) resolves with a note, cancels or reopens.
+
+## Automatic cleaning tasks
+
+Run `supabase/migrations/20261207_auto_cleaning_tasks.sql`. When a guest checks out, the room becomes Dirty and a **Pending cleaning task** ("Clean Room 201 (Executive) - guest checked out") is created under Tasks automatically, and the housekeeping team is notified. The task is High priority and due in an hour if another guest is due in that room today, otherwise Medium and due in three hours. A room never gets two open cleaning tasks. Rooms already dirty when the migration runs get a task too. Staff send the finished task for checking; the housekeeping manager completes it as before.
