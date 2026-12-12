@@ -1,4 +1,5 @@
 import supabase from '../supabaseClient';
+import { clearOfflineData } from '../offline';
 
 /**
  * Service for handling guest-related operations with Supabase
@@ -426,6 +427,7 @@ export const deleteGuest = async (id) => {
 
     if (error) throw error;
     if (!data) throw new Error('Guest was not deleted. Only management can delete guests, and checked-in guests must be checked out first.');
+    await clearOfflineData();
 
     return { success: true, error: null };
   } catch (error) {

@@ -21,7 +21,7 @@ const deleteWith = (response) => {
       } }) };
     },
   };
-  return vm.runInNewContext(deletionSource.replace('export const deleteGuest =', 'const deleteGuest =') + '\ndeleteGuest;', { supabase, console: { error() {} } });
+  return vm.runInNewContext(deletionSource.replace('export const deleteGuest =', 'const deleteGuest =') + '\ndeleteGuest;', { supabase, clearOfflineData: async () => {}, console: { error() {} } });
 };
 
 test('guest deletion succeeds only after the database returns the deleted row', async () => {

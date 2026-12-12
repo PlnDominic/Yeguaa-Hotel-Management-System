@@ -81,7 +81,7 @@ export const readPersisted = async (url, headers) => {
   } catch (e) { return null; }
 };
 
-export const clearOfflineData = () => { dbClear('reads').catch(() => {}); };
+export const clearOfflineData = () => dbClear('reads').catch(() => {});
 
 // ---------------------------------------------------------------- write queue
 export const isOfflineWritable = (table) => OFFLINE_WRITE_TABLES.includes(table);
