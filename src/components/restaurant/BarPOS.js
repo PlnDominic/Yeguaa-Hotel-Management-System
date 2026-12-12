@@ -6,6 +6,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
 import supabase from '../../supabaseClient';
 import ReceiptModal from '../ReceiptModal';
+import { categoryHues, categoryTone } from '../../utils/categoryColors';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
@@ -21,6 +22,7 @@ const BarPOS = ({ activeBar }) => {
   const { theme } = useTheme();
   const dark = theme === 'dark';
 
+  const hues = useMemo(() => categoryHues(categories), [categories]);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [cart, setCart] = useState([]);
@@ -160,6 +162,7 @@ const BarPOS = ({ activeBar }) => {
               className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition-colors ${categoryId === c.id
                 ? 'bg-blue-600 border-blue-600 text-white'
                 : dark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}>
+              {c.id && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ background: categoryId === c.id ? '#fff' : categoryTone(hues, c.id, dark).accent }} />}
               {c.name}
             </button>
           ))}
@@ -176,10 +179,11 @@ const BarPOS = ({ activeBar }) => {
                 <div key={m.id} role="button" tabIndex={out ? -1 : 0} aria-disabled={out}
                   onClick={() => { if (!out) add(m); }}
                   onKeyDown={(e) => { if (!out && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); add(m); } }}
-                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl border transition-all select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'} ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-400 hover:shadow-sm'}`}>
+                  style={{ background: categoryTone(hues, m.category_id, dark).bg, borderColor: categoryTone(hues, m.category_id, dark).border }}
+                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl border transition-all select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:shadow-sm'}`}>
                   <h3 className={`font-medium text-sm leading-snug line-clamp-2 ${text}`}>{m.name}</h3>
                   <div className="mt-2 flex items-end justify-between gap-2">
-                    <span className="font-bold text-base tabular-nums text-blue-600 dark:text-blue-400">₵{Number(m.price).toFixed(2)}</span>
+                    <span className="font-bold text-base tabular-nums" style={{ color: categoryTone(hues, m.category_id, dark).accent }}>₵{Number(m.price).toFixed(2)}</span>
                     {left !== Infinity && (
                       <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full ${out ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{out ? 'Out' : left}</span>
                     )}

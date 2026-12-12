@@ -11,6 +11,7 @@ import BarPOS from './BarPOS';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
+import { categoryHues, categoryTone } from '../../utils/categoryColors';
 
 const RestaurantPage = () => {
   const { menuItems, categories, loading, error, fetchMenuItems, deleteMenuItem } = useRestaurant();
@@ -60,6 +61,7 @@ const RestaurantPage = () => {
     if (byId.has('')) ordered.push({ id: '', name: 'Uncategorised', items: byId.get('') });
     return ordered;
   }, [filteredMenuItems, categories]);
+  const hues = React.useMemo(() => categoryHues(categories), [categories]);
 
 
   // Refresh menu items when the component mounts, with proper dependency handling
@@ -211,6 +213,7 @@ const RestaurantPage = () => {
                     ? 'bg-blue-600 border-blue-600 text-white'
                     : dark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}>
                     <button type="button" onClick={() => setCategoryFilter(c.id)} className="px-3 py-1.5">
+                      {c.id && <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ background: active ? '#fff' : categoryTone(hues, c.id, dark).accent }} />}
                       {c.name} <span className={active ? 'opacity-80' : 'opacity-60'}>· {c.count}</span>
                     </button>
                     {active && c.id && (
@@ -249,6 +252,7 @@ const RestaurantPage = () => {
                   <section key={g.id || 'none'}>
                     {!categoryFilter && (
                       <div className="flex items-center gap-3 mb-3">
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ background: categoryTone(hues, g.id, dark).accent }} />
                         <h2 className={`text-base font-semibold ${dark ? 'text-gray-100' : 'text-gray-900'}`}>{g.name}</h2>
                         <span className={`text-xs px-2 py-0.5 rounded-full ${dark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>{g.items.length}</span>
                         <div className={`flex-1 h-px ${dark ? 'bg-gray-700' : 'bg-gray-200'}`} />
@@ -260,6 +264,7 @@ const RestaurantPage = () => {
                           key={`menu-item-card-${item.id}`}
                           item={item}
                           theme={theme}
+                          tone={categoryTone(hues, item.category_id, dark)}
                           openEditMenuItemModal={openEditMenuItemModal}
                           handleDeleteMenuItem={handleDeleteMenuItem}
                         />
@@ -315,7 +320,7 @@ const RestaurantPage = () => {
 };
 
 // Menu Item Card Component - memoized to prevent unnecessary re-renders
-const MenuItemCard = React.memo(function MenuItemCard({ item, theme, openEditMenuItemModal, handleDeleteMenuItem }) {
+const MenuItemCard = React.memo(function MenuItemCard({ item, theme, tone, openEditMenuItemModal, handleDeleteMenuItem }) {
   const dark = theme === 'dark';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
   const tones = {
@@ -330,7 +335,8 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, theme, openEditMen
   const unavailable = item.is_available === false;
 
   return (
-    <div className={`group relative flex flex-col rounded-2xl border p-3 sm:p-4 transition-all hover:shadow-md ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-400'} ${unavailable ? 'opacity-60' : ''}`}>
+    <div style={{ background: tone.bg, borderColor: tone.border }}
+      className={`group relative flex flex-col rounded-2xl border p-3 sm:p-4 transition-shadow hover:shadow-md ${unavailable ? 'opacity-60' : ''}`}>
       {item.image_url && (
         <img src={item.image_url} alt="" className="h-24 sm:h-28 w-full object-cover rounded-xl mb-3" loading="lazy" />
       )}
