@@ -190,8 +190,8 @@ const BarPOS = ({ activeBar }) => {
                 <div key={m.id} role="button" tabIndex={out ? -1 : 0} aria-disabled={out}
                   onClick={() => { if (!out) add(m); }}
                   onKeyDown={(e) => { if (!out && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); add(m); } }}
-                  style={{ background: categoryTone(hues, m.category_id, dark).bg, borderColor: categoryTone(hues, m.category_id, dark).border }}
-                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl border transition-all select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:shadow-sm'}`}>
+                  style={{ background: categoryTone(hues, m.category_id, dark).bg }}
+                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.06),0_5px_14px_rgba(16,24,40,0.10)] transition-all duration-150 select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_12px_24px_rgba(16,24,40,0.16)]'}`}>
                   <h3 className={`font-medium text-sm leading-snug line-clamp-2 ${text}`}>{m.name}</h3>
                   <div className="mt-2 flex items-end justify-between gap-2">
                     <span className="font-bold text-base tabular-nums" style={{ color: categoryTone(hues, m.category_id, dark).accent }}>₵{Number(m.price).toFixed(2)}</span>

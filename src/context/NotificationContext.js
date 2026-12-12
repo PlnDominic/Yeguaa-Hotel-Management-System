@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import notificationService from '../services/notificationService';
 import { useUser } from './UserContext';
+import toast from 'react-hot-toast';
+import { playChime } from '../utils/chime';
 
 const NotificationContext = createContext();
 
@@ -60,6 +62,12 @@ export const NotificationProvider = ({ children }) => {
       (newNotification) => {
         setNotifications(prev => [newNotification, ...prev]);
         setUnreadCount(prev => prev + 1);
+        // Kitchen alerts: an on-screen banner and a chime, so nobody has to walk over to ask.
+        const kind = newNotification?.data?.kind;
+        if (kind === 'kitchen_new' || kind === 'kitchen_ready') {
+          playChime(kind === 'kitchen_ready' ? 'ready' : 'new');
+          toast(`${newNotification.title}: ${newNotification.body}`, { icon: kind === 'kitchen_ready' ? '✅' : '🍳', duration: 8000, id: `kitchen-${newNotification.id}` });
+        }
       }
     );
 

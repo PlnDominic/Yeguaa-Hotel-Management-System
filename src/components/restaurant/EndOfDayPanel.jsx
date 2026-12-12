@@ -5,6 +5,7 @@ import supabase from '../../supabaseClient';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import useMyDay, { accraDate } from '../../hooks/useMyDay';
+import StockSheetPanel from './StockSheetPanel';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD_LABEL = { cash: 'Cash', card: 'Card', room_charge: 'Room charge', momo: 'Mobile money', unknown: 'Other' };
@@ -110,6 +111,8 @@ const EndOfDayPanel = ({ onChanged }) => {
         )}
         {!summary?.closed && summary?.open_orders > 0 && <p className={`text-xs mt-2 ${muted}`}>{summary.open_orders} unpaid order(s) will carry over to tomorrow and stay open.</p>}
       </div>
+
+      <StockSheetPanel dark={dark} />
 
       {canSeeAll && (
         <div className={card}>

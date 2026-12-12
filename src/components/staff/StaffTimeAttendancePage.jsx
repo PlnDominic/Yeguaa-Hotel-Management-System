@@ -10,12 +10,13 @@ import {
 import ThemeToggle from '../ThemeToggle';
 import { toast } from 'react-hot-toast';
 import { downloadXlsx } from '../../utils/exportXlsx';
+import supabase from '../../supabaseClient';
 
 const StaffTimeAttendancePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logoutUser } = useUser();
-  const { staff, timeEntries, loading, fetchStaff, fetchTimeEntries, recordTimeEntry, updateTimeEntries, addStaff } = useStaff();
+  const { staff, timeEntries, loading, fetchStaff, fetchTimeEntries, recordTimeEntry, updateTimeEntries } = useStaff();
 
   const [clockType, setClockType] = useState('in');
   const [note, setNote] = useState('');
@@ -91,19 +92,10 @@ const StaffTimeAttendancePage = () => {
     if (!staffIdToUse) {
       const toastId = toast.loading('Creating staff profile...');
 
-      const newStaffData = {
-        first_name: user.fullName ? user.fullName.split(' ')[0] : 'User',
-        last_name: user.fullName ? user.fullName.split(' ').slice(1).join(' ') : '',
-        email: user.email,
-        position: user.position || 'Staff',
-        department: user.department || 'General',
-        status: 'Active',
-        user_id: user.id, // Link to the user account
-        hire_date: format(new Date(), 'yyyy-MM-dd')
-      };
-
       try {
-        const result = await addStaff(newStaffData);
+        // The server creates (or links) the staff record for the signed-in user; staff cannot insert into the staff table themselves.
+        const { data: profile, error: profileError } = await supabase.rpc('my_staff_profile');
+        const result = profileError ? { success: false, error: profileError.message } : { success: true, data: profile };
         toast.dismiss(toastId);
 
         if (result.success && result.data) {
@@ -113,7 +105,7 @@ const StaffTimeAttendancePage = () => {
           // Refresh staff list to include the new member
           fetchStaff();
         } else {
-          toast.error('Failed to create staff profile. Please contact admin.');
+          toast.error(result.error ? `Could not set up your staff profile: ${result.error}` : 'Failed to create staff profile. Please contact admin.');
           console.error('Staff creation failed:', result.error);
           return;
         }

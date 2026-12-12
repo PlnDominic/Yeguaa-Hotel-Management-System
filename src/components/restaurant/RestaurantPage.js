@@ -368,8 +368,8 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, theme, tone, openE
   const unavailable = item.is_available === false;
 
   return (
-    <div style={{ background: tone.bg, borderColor: tone.border }}
-      className={`group relative flex flex-col rounded-2xl border p-3 sm:p-4 transition-shadow hover:shadow-md ${unavailable ? 'opacity-60' : ''}`}>
+    <div style={{ background: tone.bg }}
+      className={`group relative flex flex-col rounded-2xl p-3 sm:p-4 shadow-[0_1px_2px_rgba(16,24,40,0.06),0_6px_16px_rgba(16,24,40,0.10)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_14px_28px_rgba(16,24,40,0.16)] ${unavailable ? 'opacity-60' : ''}`}>
       {item.image_url && (
         <img src={item.image_url} alt="" className="h-24 sm:h-28 w-full object-cover rounded-xl mb-3" loading="lazy" />
       )}

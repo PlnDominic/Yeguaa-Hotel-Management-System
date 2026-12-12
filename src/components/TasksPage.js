@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBell, faEdit, faTrash, faListCheck, faCheckCircle, faClock, faExclamationTriangle, faTasks, faPlus, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faEdit, faTrash, faListCheck, faCheckCircle, faClock, faExclamationTriangle, faTasks, faPlus, faBoxOpen, faScrewdriverWrench } from '@fortawesome/free-solid-svg-icons';
 import DashboardLayout from './DashboardLayout';
 import { useTheme } from '../context/ThemeContext';
 import TaskModal from './TaskModal';
@@ -9,6 +9,7 @@ import Card from './ui/Card';
 import toast from 'react-hot-toast';
 import { Toaster } from 'react-hot-toast';
 import InventoryRequestModal from './InventoryRequestModal';
+import MaintenancePanel from './MaintenancePanel';
 
 import { useInventory } from '../context/InventoryContext';
 
@@ -219,6 +220,16 @@ const TasksPage = () => {
                         >
                             <FontAwesomeIcon icon={faTasks} className="mr-2" />
                             Housekeeping Inventory
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('maintenance')}
+                            className={`py-4 px-1 border-b-2 font-medium text-sm ${activeTab === 'maintenance'
+                                ? `border-blue-500 ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`
+                                : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
+                                }`}
+                        >
+                            <FontAwesomeIcon icon={faScrewdriverWrench} className="mr-2" />
+                            Maintenance
                         </button>
                     </nav>
                 </div>
@@ -455,6 +466,8 @@ const TasksPage = () => {
                             )}
                         </Card>
                     </>
+                ) : activeTab === 'maintenance' ? (
+                    <MaintenancePanel />
                 ) : (
                     <HousekeepingInventoryView />
                 )}

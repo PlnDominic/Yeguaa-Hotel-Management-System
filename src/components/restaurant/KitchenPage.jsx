@@ -1,14 +1,23 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { FaBell, FaBellSlash, FaFire, FaCheckCircle, FaClock, FaUtensils } from 'react-icons/fa';
 import supabase from '../../supabaseClient';
 import { useTheme } from '../../context/ThemeContext';
 import { accraDate } from '../../hooks/useMyDay';
+import { playChime } from '../../utils/chime';
+import '../../styles/Kitchen.css';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const NEXT = { pending: ['preparing', 'Start cooking'], preparing: ['ready', 'Mark ready'], ready: ['delivered', 'Delivered'] };
-const COLUMNS = [['pending', 'New'], ['preparing', 'Cooking'], ['ready', 'Ready to serve']];
+const COLUMNS = [
+  ['pending', 'New orders', FaBell, 'new'],
+  ['preparing', 'Cooking', FaFire, 'cooking'],
+  ['ready', 'Ready to serve', FaCheckCircle, 'ready'],
+];
+const urgency = (mins) => (mins >= 20 ? 'late' : mins >= 10 ? 'warn' : 'ok');
+const place = (t) => (t.room_number ? `Room ${t.room_number}` : t.table_number ? `Table ${t.table_number}` : String(t.order_type || 'order').replace('-', ' '));
 
-/** Kitchen tickets, grouped by status, with the waiter's name on each, plus the day's report per waiter and per cook. */
+/** The kitchen board: live tickets in three columns, newest alerts first, with sound; plus the day's report per waiter and per cook. */
 const KitchenPage = ({ canReport }) => {
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -16,11 +25,28 @@ const KitchenPage = ({ canReport }) => {
   const [busyId, setBusyId] = useState(null);
   const [date, setDate] = useState(accraDate());
   const [report, setReport] = useState(null);
+  const [sound, setSound] = useState(() => (typeof window === 'undefined' ? true : window.localStorage.getItem('kitchenSound') !== 'off'));
+  const [fresh, setFresh] = useState(() => new Set());
+  const seen = useRef(null);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('kitchen_queue');
-    if (error) { toast.error(error.message); return; }
-    setTickets(data || []);
+    if (error) { toast.error(error.message, { id: 'kitchen-load' }); return; }
+    const list = data || [];
+    const ids = new Set(list.map((t) => `${t.item_id}:${t.status}`));
+    if (seen.current) {
+      const arrivals = list.filter((t) => t.status === 'pending' && !seen.current.has(`${t.item_id}:pending`));
+      const ready = list.filter((t) => t.status === 'ready' && !seen.current.has(`${t.item_id}:ready`));
+      if (arrivals.length) {
+        setFresh((f) => new Set([...f, ...arrivals.map((t) => t.item_id)]));
+        if (soundRef.current) playChime('new');
+        setTimeout(() => setFresh((f) => { const n = new Set(f); arrivals.forEach((t) => n.delete(t.item_id)); return n; }), 12000);
+      } else if (ready.length && soundRef.current) playChime('ready');
+    }
+    seen.current = ids;
+    setTickets(list);
   }, []);
   const loadReport = useCallback(async () => {
     if (!canReport) return;
@@ -29,8 +55,23 @@ const KitchenPage = ({ canReport }) => {
     setReport(data);
   }, [canReport, date]);
 
-  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, [load]);
+  // Orders appear the moment they are placed (live updates), with a slower refresh as a safety net.
+  useEffect(() => {
+    load();
+    const poll = setInterval(load, 10000);
+    const channel = supabase.channel('kitchen-board')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_order_items' }, () => load())
+      .subscribe();
+    return () => { clearInterval(poll); supabase.removeChannel?.(channel); };
+  }, [load]);
   useEffect(() => { loadReport(); }, [loadReport]);
+
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    window.localStorage.setItem('kitchenSound', next ? 'on' : 'off');
+    if (next) playChime('new');
+  };
 
   const advance = async (t) => {
     setBusyId(t.item_id);
@@ -40,60 +81,87 @@ const KitchenPage = ({ canReport }) => {
     await load(); loadReport();
   };
 
-  const card = `rounded-xl shadow-sm p-4 ${dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'}`;
+  const counts = useMemo(() => {
+    const by = (s) => tickets.filter((t) => t.status === s);
+    const waits = tickets.filter((t) => t.status !== 'ready').map((t) => Number(t.minutes_waiting) || 0);
+    return { pending: by('pending').length, preparing: by('preparing').length, ready: by('ready').length, longest: waits.length ? Math.max(...waits) : 0 };
+  }, [tickets]);
+
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
   const th = `px-3 py-2 text-left text-xs uppercase tracking-wider ${muted}`;
+  const panel = `kt-panel ${dark ? 'kt-dark' : ''}`;
 
   return (
-    <div className="mt-4 space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        {COLUMNS.map(([status, title]) => {
+    <div className={`kt ${dark ? 'kt-dark' : ''} mt-4 space-y-5`}>
+      <div className="kt-hero">
+        <div className="kt-hero-title"><FaUtensils /> <span>Kitchen</span></div>
+        <div className="kt-stats">
+          <div className="kt-stat"><b>{counts.pending}</b><span>New</span></div>
+          <div className="kt-stat"><b>{counts.preparing}</b><span>Cooking</span></div>
+          <div className="kt-stat"><b>{counts.ready}</b><span>Ready</span></div>
+          <div className={`kt-stat ${counts.longest >= 20 ? 'kt-stat-late' : ''}`}><b>{counts.longest}<small>min</small></b><span>Longest wait</span></div>
+        </div>
+        <button type="button" className="kt-sound" onClick={toggleSound} aria-pressed={sound} title={sound ? 'Sound on' : 'Sound off'}>
+          {sound ? <FaBell /> : <FaBellSlash />} <span>{sound ? 'Sound on' : 'Sound off'}</span>
+        </button>
+      </div>
+
+      <div className="kt-board">
+        {COLUMNS.map(([status, title, Icon, tone]) => {
           const list = tickets.filter((t) => t.status === status);
           return (
-            <div key={status} className={card}>
-              <h3 className="font-bold mb-3">{title} <span className={`text-sm font-normal ${muted}`}>({list.length})</span></h3>
-              <div className="space-y-3">
-                {list.length === 0 && <p className={`text-sm ${muted}`}>Nothing here.</p>}
-                {list.map((t) => (
-                  <div key={t.item_id} className={`rounded-lg border p-3 ${dark ? 'border-gray-700' : 'border-gray-200'} ${Number(t.minutes_waiting) > 20 ? 'ring-1 ring-red-400' : ''}`}>
-                    <div className="flex justify-between gap-2">
-                      <div className="font-semibold">{t.quantity} × {t.name}</div>
-                      <div className={`text-xs ${muted}`}>#{t.order_ref}</div>
-                    </div>
-                    <div className={`text-xs mt-1 ${muted}`}>
-                      Waiter: <strong>{t.waiter_name || '—'}</strong>{t.room_number ? ` · Room ${t.room_number}` : ''} · {t.minutes_waiting} min ago
-                      {t.prepared_by_name ? ` · Cook: ${t.prepared_by_name}` : ''}
-                    </div>
-                    {t.note && <div className="text-sm mt-1 text-amber-600">Note: {t.note}</div>}
-                    <button type="button" disabled={busyId === t.item_id} onClick={() => advance(t)}
-                      className="mt-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50">{NEXT[t.status][1]}</button>
-                  </div>
-                ))}
+            <section key={status} className={`kt-col kt-col-${tone}`} aria-label={title}>
+              <header className="kt-col-head"><Icon /> <h3>{title}</h3><span className="kt-count">{list.length}</span></header>
+              <div className="kt-list">
+                {list.length === 0 && <p className="kt-empty">{status === 'pending' ? 'No new orders. New ones appear here with a chime.' : 'Nothing here.'}</p>}
+                {list.map((t) => {
+                  const mins = Number(t.minutes_waiting) || 0;
+                  return (
+                    <article key={t.item_id} className={`kt-ticket ${fresh.has(t.item_id) ? 'kt-new' : ''} kt-${urgency(mins)}`}>
+                      <div className="kt-ticket-top">
+                        <span className="kt-qty">{t.quantity}×</span>
+                        <span className="kt-name">{t.name}</span>
+                        <span className={`kt-timer kt-timer-${urgency(mins)}`}><FaClock /> {mins}m</span>
+                      </div>
+                      {t.note && <div className="kt-note">{t.note}</div>}
+                      <div className="kt-meta">
+                        <span className="kt-chip kt-chip-place">{place(t)}</span>
+                        <span className="kt-chip">Waiter: <b>{t.waiter_name || '—'}</b></span>
+                        {t.prepared_by_name && <span className="kt-chip">Cook: <b>{t.prepared_by_name}</b></span>}
+                        <span className="kt-ref">#{t.order_ref}</span>
+                      </div>
+                      <button type="button" disabled={busyId === t.item_id} onClick={() => advance(t)} className={`kt-action kt-action-${tone}`}>{NEXT[t.status][1]}</button>
+                    </article>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
-      <p className={`text-xs ${muted}`}>Cooking steps are for kitchen staff. A waiter can mark their own ready tickets Delivered. The list refreshes every 15 seconds.</p>
+      <p className={`text-xs ${muted}`}>Cooking steps are for kitchen staff. Waiters are alerted the moment a ticket is ready and can mark it Delivered. The board updates live.</p>
 
       {canReport && (
-        <div className={card}>
+        <div className={panel}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 className="font-bold">Kitchen day report</h3>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`rounded-lg border px-3 py-1.5 text-sm ${dark ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-300'}`} />
+            <h3 className="font-bold text-lg">Kitchen day report</h3>
+            <input type="date" value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} className={`kt-date ${dark ? 'kt-date-dark' : ''}`} />
           </div>
           {report && (
             <>
-              <p className="text-sm mb-3">{report.totals.tickets} tickets · {report.totals.items} items · {money(report.totals.value)} · {report.totals.unserved} not yet served</p>
-              <div className="grid gap-4 md:grid-cols-2 overflow-x-auto">
+              <div className="kt-report-stats">
+                <div><b>{report.totals.tickets}</b><span>Tickets</span></div><div><b>{report.totals.items}</b><span>Items</span></div>
+                <div><b>{money(report.totals.value)}</b><span>Kitchen sales</span></div><div className={report.totals.unserved ? 'kt-bad' : ''}><b>{report.totals.unserved}</b><span>Not yet served</span></div>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2 overflow-x-auto mt-4">
                 <table className="w-full text-sm">
                   <thead><tr><th className={th}>Waiter</th><th className={th}>Tickets</th><th className={th}>Items</th><th className={th}>Kitchen sales</th><th className={th}>Unserved</th><th className={th}>Day</th></tr></thead>
                   <tbody>
                     {report.waiters.length === 0 && <tr><td colSpan={6} className={`px-3 py-3 ${muted}`}>No kitchen sales.</td></tr>}
                     {report.waiters.map((w) => (
-                      <tr key={w.waiter_id} className={`border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`}>
+                      <tr key={w.waiter_id} className="kt-row">
                         <td className="px-3 py-2">{w.waiter_name}</td><td className="px-3 py-2">{w.tickets}</td><td className="px-3 py-2">{w.items}</td>
-                        <td className="px-3 py-2">{money(w.value)}</td><td className={`px-3 py-2 ${w.unserved ? 'text-red-600' : ''}`}>{w.unserved}</td>
+                        <td className="px-3 py-2">{money(w.value)}</td><td className={`px-3 py-2 ${w.unserved ? 'text-red-600 font-semibold' : ''}`}>{w.unserved}</td>
                         <td className="px-3 py-2">{w.closed ? 'Closed' : 'Open'}</td>
                       </tr>
                     ))}
@@ -104,7 +172,7 @@ const KitchenPage = ({ canReport }) => {
                   <tbody>
                     {report.cooks.length === 0 && <tr><td colSpan={3} className={`px-3 py-3 ${muted}`}>Nothing cooked.</td></tr>}
                     {report.cooks.map((c) => (
-                      <tr key={c.cook_id} className={`border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`}>
+                      <tr key={c.cook_id} className="kt-row">
                         <td className="px-3 py-2">{c.cook_name}</td><td className="px-3 py-2">{c.items}</td><td className="px-3 py-2">{c.avg_minutes_to_ready ?? '—'}</td>
                       </tr>
                     ))}

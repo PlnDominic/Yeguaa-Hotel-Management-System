@@ -226,3 +226,14 @@ Run `supabase/migrations/20261205_room_rates_stay_types.sql`. Managers set price
 ## One Bookings page
 
 Reservations, in-house guests and guest profiles are now tabs of a single **Bookings** page (sidebar, Front Desk), so a front-desk user can take a reservation, check a guest in and look up their history without changing page. Each tab is still controlled by its own page permission (Reservations, Guests); a tab a user cannot open is hidden. The old `/reservations`, `/guests` and `/guest-profiles` links redirect to the matching tab, so bookmarks and notifications keep working. No database change.
+
+## Stock sheet, kitchen alerts, maintenance and the clock-in fix
+
+Run `supabase/migrations/20261206_stock_sheet_kitchen_alerts_clock_in.sql`.
+
+- **Clock-in fix:** a staff member with no staff record used to hit "new row violates row-level security policy for table staff", because the screen tried to insert into the staff table, which only managers may do. The server now creates (or links, by email) the record for the signed-in user, once.
+- **End of Day stock sheet** (Restaurant → End of Day): pick a stock location (a bar, the supermarket...) and a day to see each item's opening stock, received, sold, moved out and remaining, then type the physical count. Variance = counted − remaining; negative is a shortage and is reported to management (red flags). Counts cannot be edited once saved; staff can count today or yesterday, a manager any earlier day. Past days are worked back from today's stock using the recorded sales and transfers. Note: items used through recipes come out of the Main Store, so they appear in the store stock count rather than on a bar's sheet.
+- **Kitchen alerts:** when a kitchen item is ordered, every kitchen user (chef, cook, kitchen department, F&B manager) gets a notification, a banner and a chime straight away; more lines on the same order join the same alert. When the kitchen marks a ticket ready, the waiter who took the order is alerted the same way (the F&B team if the order has no waiter). The alerts appear in the notification bell too.
+- **Kitchen page** redesigned: live board (updates the moment an order is placed), counters for new / cooking / ready / longest wait, coloured wait timers, the table or room and waiter on each ticket, sound on/off.
+- **Menu item cards** (menu management and the bar POS) are now elevated and borderless.
+- **Maintenance** is a new tab under Tasks: report a fault against a room (the room goes out of service), see open / in progress / resolved tickets, start work; the housekeeping manager (or a manager) resolves with a note, cancels or reopens.
