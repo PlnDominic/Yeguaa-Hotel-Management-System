@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import RowActions from './RowActions';
 import { format } from 'date-fns';
 import { useTheme } from '../context/ThemeContext';
@@ -12,8 +12,7 @@ import ReservationViewModal from './ReservationViewModal';
 import ReservationEditModal from './ReservationEditModal';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
-import { saveCheckInRecord } from '../services/operationsService';
-import CheckInValidationModal from './CheckInValidationModal';
+import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
 const ReservationsList = () => {
@@ -46,7 +45,8 @@ const ReservationsList = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedCancellation, setSelectedCancellation] = useState(null);
   const [selectedReservation, setSelectedReservation] = useState(null);
-  const [checkInTarget, setCheckInTarget] = useState(null);
+  const [checkingInId, setCheckingInId] = useState(null);
+  const checkInBusy = useRef(false);
   const [checkOutTarget, setCheckOutTarget] = useState(null);
 
   // Add animation state for list items
@@ -192,22 +192,21 @@ const ReservationsList = () => {
     }
   };
 
-  // Opens the validation modal; performCheckIn runs once every requirement is met
-  const handleCheckIn = (reservation) => setCheckInTarget(reservation);
-
-  const performCheckIn = async (reservation, form) => {
-    if (form) {
+  const handleCheckIn = async (reservation) => {
+    if (checkInBusy.current) return;
+    const room = rooms.find(item => String(item.id) === String(reservation.room_id));
+    if (!room || !isRoomReady(room) || room.status === 'Maintenance') {
+      setToastMessage({ text: 'This room is not ready for check-in.', type: 'error' });
+      return;
+    }
+    checkInBusy.current = true;
+    setCheckingInId(reservation.id);
       try {
-        const { error: recordError } = await saveCheckInRecord({ reservation, form });
-        if (recordError) {
-          console.warn('Could not save check-in record:', recordError.message);
-        }
-
         // Prepare guest data from reservation
         const guestData = {
           name: reservation.guest_name,
           email: reservation.guest_email || '',
-          phone: reservation.guest_phone || form.phone || '',
+          phone: reservation.guest_phone || '',
           room: reservation.room_id.toString(),
           checkInDate: new Date(),
           checkOutDate: reservation.check_out_date ? new Date(reservation.check_out_date) : new Date(Date.now() + 86400000 * 3),
@@ -237,7 +236,7 @@ const ReservationsList = () => {
           .from('reservations')
           .update({
             status: 'Checked In',
-            guest_phone: reservation.guest_phone || form.phone || null,
+            guest_phone: reservation.guest_phone || null,
             updated_at: new Date().toISOString()
           })
           .eq('id', reservation.id)
@@ -331,8 +330,10 @@ const ReservationsList = () => {
       } catch (error) {
         console.error('Error during check-in process:', error);
         alert(`Error during check-in: ${error.message || error}`);
+      } finally {
+        checkInBusy.current = false;
+        setCheckingInId(null);
       }
-    }
   };
 
   // Open the checkout folio for the active room.
@@ -1397,7 +1398,7 @@ const ReservationsList = () => {
                   <td data-label="Actions" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     <RowActions
                       primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed')
-                        ? { label: 'Check in', onClick: () => handleCheckIn(reservation) }
+                        ? { label: checkingInId === reservation.id ? 'Checking in…' : 'Check in', disabled: checkingInId !== null, onClick: () => handleCheckIn(reservation) }
                         : { label: 'View', onClick: () => handleViewReservation(reservation) }}
                       items={[
                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
@@ -1460,19 +1461,6 @@ const ReservationsList = () => {
             setCheckOutTarget(null);
             await refreshData(true);
             alert('Guest checked out successfully');
-          }}
-        />
-      )}
-
-      {checkInTarget && (
-        <CheckInValidationModal
-          reservation={checkInTarget}
-          room={rooms.find(room => String(room.id) === String(checkInTarget.room_id))}
-          onCancel={() => setCheckInTarget(null)}
-          onConfirm={async (form) => {
-            const target = checkInTarget;
-            setCheckInTarget(null);
-            await performCheckIn(target, form);
           }}
         />
       )}
