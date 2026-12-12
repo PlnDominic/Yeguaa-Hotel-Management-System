@@ -3,7 +3,7 @@ import { discardEntry, listNeedsAttention, retryEntry } from '../offline';
 import { applyUpdate } from '../offline/registerSW';
 import useOfflineStatus from '../offline/useOfflineStatus';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { isWarmFrame, warmDue, warmOffline } from '../offline/warm';
+import { isWarmFrame, prefetchFolios, warmDue, warmOffline } from '../offline/warm';
 import { readStoredAuthUser } from '../offline';
 
 const describe = (entry) => {
@@ -67,6 +67,14 @@ const SyncStatus = () => {
   const offline = status.forcedOffline || !status.online;
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // Keep the check-out bills of occupied rooms fresh on this device while online (every 20 minutes).
+  useEffect(() => {
+    if (isWarmFrame() || !status.online || !readStoredAuthUser()?.id) return undefined;
+    const first = setTimeout(prefetchFolios, 45000);
+    const again = setInterval(prefetchFolios, 20 * 60 * 1000);
+    return () => { clearTimeout(first); clearInterval(again); };
+  }, [status.online]);
 
   // Once signed in and online, save every screen's data on the device (at most every 12 hours).
   useEffect(() => {

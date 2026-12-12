@@ -3,6 +3,7 @@
 // The service worker keeps the screens, the read cache keeps the data each screen asks for.
 import { PAGES } from '../lib/pageCatalog';
 import { setStatus } from './index';
+import supabase from '../supabaseClient';
 
 const WARM_EVERY_MS = 24 * 60 * 60 * 1000;
 const PAGE_WAIT_MS = 3500;
@@ -31,9 +32,25 @@ export const warmOffline = async (uid, navigate, returnTo) => {
       await new Promise((r) => setTimeout(r, PAGE_WAIT_MS));
     }
     try { localStorage.setItem(keyFor(uid), String(Date.now())); } catch (e) { /* ignore */ }
+    await prefetchFolios();
   } finally {
     running = false;
     setStatus({ warming: null });
     navigate(returnTo || '/dashboard');
   }
+};
+
+/**
+ * Save the check-out bill of every occupied room, so a guest can be checked out with no connection.
+ * (The server works the bill out again when the check-out is uploaded; this copy only lets the screen open.)
+ */
+export const prefetchFolios = async () => {
+  if (typeof window === 'undefined' || isWarmFrame() || navigator.onLine === false) return;
+  try {
+    const { data: rooms } = await supabase.from('rooms').select('id').eq('status', 'Occupied').limit(300);
+    for (const r of rooms || []) {
+      if (navigator.onLine === false) return;
+      await supabase.rpc('checkout_folio', { p_room: r.id });
+    }
+  } catch (e) { /* best effort */ }
 };
