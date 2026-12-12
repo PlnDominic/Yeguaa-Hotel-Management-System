@@ -16,7 +16,9 @@ import { toast } from 'react-hot-toast';
 import Card from './ui/Card';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
+import usePermission from '../hooks/usePermission';
 const GuestsPage = () => {
+  const { can } = usePermission();
     const { currentUser } = useUser();
     const canPermanentlyDelete = ['admin', 'administrator'].includes(currentUser?.role);
     const { guestList, addGuestToList, viewGuest, editGuest, deleteGuest, refreshGuests, loading: guestsLoading, error: guestLoadError } = useGuests();
@@ -441,13 +443,15 @@ const GuestsPage = () => {
                             )}
                         </div>
 
-                        <button
+                        {can('guests', 'create') && (
+<button
                             className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 rounded-lg shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-200 ml-4 flex items-center"
                             onClick={() => setIsCheckInModalOpen(true)}
                         >
                             <FaUserPlus className="mr-2" />
                             Add Guest
                         </button>
+)}
                     </div>
 
                     <div className="overflow-x-auto px-2">
@@ -523,11 +527,11 @@ const GuestsPage = () => {
                                             </td>
                                             <td data-label="Actions" className="px-6 py-4 whitespace-nowrap">
                                                 <RowActions
-                                                    primary={{ label: 'Check out', disabled: guest.status === 'Checked Out', onClick: () => handleCheckOut(guest.id) }}
+                                                    primary={{ label: 'Check out', disabled: guest.status === 'Checked Out' || !can('guests', 'edit'), onClick: () => handleCheckOut(guest.id) }}
                                                     items={[
                                                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewGuest(guest.id) },
-                                                        { label: 'Edit guest', icon: 'fa-pen', onClick: () => handleEditGuest(guest.id) },
-                                                        ...(canPermanentlyDelete ? [{ label: 'Permanently delete guest', icon: 'fa-trash', danger: true, onClick: () => handleDeleteGuest(guest.id) }] : []),
+                                                        ...(can('guests', 'edit') ? [{ label: 'Edit guest', icon: 'fa-pen', onClick: () => handleEditGuest(guest.id) }] : []),
+                                                        ...(canPermanentlyDelete && can('guests', 'delete') ? [{ label: 'Permanently delete guest', icon: 'fa-trash', danger: true, onClick: () => handleDeleteGuest(guest.id) }] : []),
                                                     ]}
                                                 />
                                             </td>

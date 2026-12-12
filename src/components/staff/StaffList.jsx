@@ -1,7 +1,9 @@
 import React from 'react';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 
+import usePermission from '../../hooks/usePermission';
 const StaffList = ({ staff, onEdit, onDelete }) => {
+  const { can } = usePermission();
   const getStatusBadgeClass = (status) => {
     switch (status) {
       case 'active':
@@ -63,10 +65,14 @@ const StaffList = ({ staff, onEdit, onDelete }) => {
                   </span>
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-right">
-                  <button type="button" onClick={() => onEdit(member)} title="Edit" aria-label="Edit"
+                  {can('staff', 'edit') && (
+<button type="button" onClick={() => onEdit(member)} title="Edit" aria-label="Edit"
                     className="p-2 rounded-full text-blue-500 hover:bg-gray-500/10"><FaEdit size={16} /></button>
-                  <button type="button" onClick={() => onDelete(member.id)} title="Delete" aria-label="Delete"
+)}
+                  {can('staff', 'delete') && (
+<button type="button" onClick={() => onDelete(member.id)} title="Delete" aria-label="Delete"
                     className="p-2 rounded-full text-red-500 hover:bg-gray-500/10"><FaTrash size={16} /></button>
+)}
                 </td>
               </tr>
             ))}

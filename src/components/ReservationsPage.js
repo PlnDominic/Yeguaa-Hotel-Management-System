@@ -4,9 +4,11 @@ import { useTheme } from '../context/ThemeContext';
 import NewReservationModal from './NewReservationModal';
 import ReservationsList from './ReservationsList';
 import { useRoomReservation } from '../context/RoomReservationContext';
+import usePermission from '../hooks/usePermission';
 import '../styles/Reservations.css'; // Import new styles
 
 const ReservationsPage = () => {
+  const { can } = usePermission();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -32,7 +34,8 @@ const ReservationsPage = () => {
       <div className="reservations-backdrop h-full">
         <div className="reservations-glass-panel">
           <div className="reservations-header">
-            <button
+            {can('reservations', 'create') && (
+<button
               className="new-reservation-button"
               onClick={() => setIsModalOpen(true)}
             >
@@ -40,6 +43,7 @@ const ReservationsPage = () => {
               <i className="fas fa-plus-circle"></i>
               <span>New Reservation</span>
             </button>
+)}
           </div>
 
           <div className="reservations-list-container">

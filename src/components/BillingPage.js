@@ -13,7 +13,9 @@ import { formatDate } from '../utils/dateUtils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMoneyBillWave, faFileInvoiceDollar, faCreditCard, faReceipt, faTrash, faEdit, faEye, faUndo, faTimes, faCheck } from '@fortawesome/free-solid-svg-icons';
 
+import usePermission from '../hooks/usePermission';
 const BillingPage = () => {
+  const { can } = usePermission();
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const { updateRevenueStats } = useRoomReservation();
@@ -595,13 +597,15 @@ const BillingPage = () => {
               <h3 className={`text-lg font-semibold bg-clip-text text-transparent bg-gradient-to-r ${isDarkMode ? 'from-blue-400 to-indigo-500' : 'from-blue-600 to-indigo-700'}`}>
                 Billing Overview
               </h3>
-              <button
+              {can('billing', 'create') && (
+<button
                 onClick={() => setShowInvoiceModal(true)}
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/20 transition-all duration-200 transform hover:scale-105 flex items-center"
               >
                 <FontAwesomeIcon icon={faCreditCard} className="mr-2" />
                 Create Invoice
               </button>
+)}
             </div>
 
             {loading ? (
@@ -699,7 +703,8 @@ const BillingPage = () => {
                                   <FontAwesomeIcon icon={faEye} size="sm" />
                                 </button>
 
-                                <button
+                                {can('billing', 'edit') && (
+<button
                                   onClick={() => editInvoice(invoice)}
                                   disabled={Boolean(invoice.settlement_id)}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
@@ -708,8 +713,10 @@ const BillingPage = () => {
                                 >
                                   <FontAwesomeIcon icon={faEdit} size="sm" />
                                 </button>
+)}
 
-                                <button
+                                {can('billing', 'delete') && (
+<button
                                   onClick={() => handleDeleteInvoice(invoice.id)}
                                   disabled={Boolean(invoice.settlement_id) || invoice.amountPaid > 0}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
@@ -718,6 +725,7 @@ const BillingPage = () => {
                                 >
                                   <FontAwesomeIcon icon={faTrash} size="sm" />
                                 </button>
+)}
                               </div>
                             </td>
                           </tr>
@@ -750,12 +758,14 @@ const BillingPage = () => {
                           <div className="flex flex-col items-center">
                             <FontAwesomeIcon icon={faFileInvoiceDollar} className={`text-4xl mb-3 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`} />
                             <p>No invoices found</p>
-                            <button
+                            {can('billing', 'create') && (
+<button
                               onClick={() => setShowInvoiceModal(true)}
                               className="mt-3 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:shadow-lg transition-all duration-200"
                             >
                               Create Your First Invoice
                             </button>
+)}
                           </div>
                         </td>
                       </tr>

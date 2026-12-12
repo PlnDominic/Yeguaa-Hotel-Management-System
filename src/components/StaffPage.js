@@ -11,7 +11,9 @@ import StaffScheduler from './staff/StaffScheduler';
 
 import StaffModal from './staff/StaffModal';
 
+import usePermission from '../hooks/usePermission';
 const StaffPage = () => {
+  const { can } = usePermission();
   const { user } = useUser();
   const navigate = useNavigate();
   const {
@@ -145,10 +147,12 @@ const StaffPage = () => {
                   <input type="text" placeholder="Search by name, position or department..." value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)} className={`${s.input} pl-10`} />
                 </div>
-                <button type="button" onClick={handleAddStaff}
+                {can('staff', 'create') && (
+<button type="button" onClick={handleAddStaff}
                   className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 whitespace-nowrap">
                   <FaUserPlus /> Add Staff
                 </button>
+)}
               </div>
             )}
           </div>

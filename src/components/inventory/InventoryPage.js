@@ -32,7 +32,9 @@ import TransactionsHistory from './TransactionsHistory';
 import TransferStockModal from './TransferStockModal';
 import DashboardLayout from '../DashboardLayout';
 
+import usePermission from '../../hooks/usePermission';
 const InventoryPage = () => {
+  const { can } = usePermission();
   const {
     inventoryItems,
     categories,
@@ -183,7 +185,8 @@ const InventoryPage = () => {
             </motion.div>
 
             <div className="flex flex-wrap gap-2 sm:gap-3">
-              <motion.button
+              {can('inventory', 'create') && (
+<motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsAddModalOpen(true)}
@@ -195,6 +198,7 @@ const InventoryPage = () => {
                 <FaPlus className="mr-1 sm:mr-2" />
                 Add<span className="hidden sm:inline"> Item</span>
               </motion.button>
+)}
 
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -520,7 +524,8 @@ const InventoryPage = () => {
                         >
                           <FaEye className="text-lg" />
                         </button>
-                        <button
+                        {can('inventory', 'edit') && (
+<button
                           className={`p-2 rounded-lg ${theme === 'dark' ? 'text-green-400 hover:bg-green-900/30' : 'text-green-600 hover:bg-green-50'}`}
                           onClick={() => {
                             setSelectedItemId(item.id);
@@ -530,7 +535,9 @@ const InventoryPage = () => {
                         >
                           <FaExchangeAlt className="text-lg" />
                         </button>
-                        <button
+)}
+                        {can('inventory', 'edit') && (
+<button
                           className={`p-2 rounded-lg ${theme === 'dark' ? 'text-yellow-400 hover:bg-yellow-900/30' : 'text-yellow-600 hover:bg-yellow-50'}`}
                           onClick={() => {
                             setSelectedItem(item);
@@ -540,7 +547,9 @@ const InventoryPage = () => {
                         >
                           <FaEdit className="text-lg" />
                         </button>
-                        <button
+)}
+                        {can('inventory', 'delete') && (
+<button
                           className={`p-2 rounded-lg ${theme === 'dark' ? 'text-red-400 hover:bg-red-900/30' : 'text-red-600 hover:bg-red-50'}`}
                           onClick={() => {
                             setDeleteConfirmItem(item);
@@ -550,6 +559,7 @@ const InventoryPage = () => {
                         >
                           <FaTrash className="text-lg" />
                         </button>
+)}
                       </div>
                     </motion.div>
                   ))}
@@ -693,7 +703,8 @@ const InventoryPage = () => {
                           >
                             <FaEye />
                           </button>
-                          <button
+                          {can('inventory', 'edit') && (
+<button
                             className={theme === 'dark' ? 'text-green-400 hover:text-green-300' : 'text-green-600 hover:text-green-800'}
                             onClick={() => {
                               setSelectedItemId(item.id);
@@ -703,7 +714,9 @@ const InventoryPage = () => {
                           >
                             <FaExchangeAlt />
                           </button>
-                          <button
+)}
+                          {can('inventory', 'edit') && (
+<button
                             className={theme === 'dark' ? 'text-yellow-400 hover:text-yellow-300' : 'text-yellow-600 hover:text-yellow-800'}
                             onClick={() => {
                               setSelectedItem(item);
@@ -713,7 +726,9 @@ const InventoryPage = () => {
                           >
                             <FaEdit />
                           </button>
-                          <button
+)}
+                          {can('inventory', 'delete') && (
+<button
                             className={theme === 'dark' ? 'text-red-400 hover:text-red-300' : 'text-red-600 hover:text-red-800'}
                             onClick={() => {
                               setDeleteConfirmItem(item);
@@ -723,6 +738,7 @@ const InventoryPage = () => {
                           >
                             <FaTrash />
                           </button>
+)}
                         </div>
                       </td>
                     </motion.tr>
@@ -850,7 +866,8 @@ const InventoryPage = () => {
 
               <div className={`px-4 sm:px-6 py-3 sm:py-4 border-t ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
                 <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 sm:space-x-3">
-                  <button
+                  {can('inventory', 'edit') && (
+<button
                     onClick={() => {
                       setIsViewModalOpen(false);
                       setSelectedItemId(selectedItem.id);
@@ -864,7 +881,9 @@ const InventoryPage = () => {
                     <FaExchangeAlt className="mr-2" />
                     Add Transaction
                   </button>
-                  <button
+)}
+                  {can('inventory', 'edit') && (
+<button
                     onClick={() => {
                       setIsViewModalOpen(false);
                       setIsEditModalOpen(true);
@@ -877,6 +896,7 @@ const InventoryPage = () => {
                     <FaEdit className="mr-2" />
                     Edit Item
                   </button>
+)}
                   <button
                     onClick={closeAllModals}
                     className={`px-4 py-2 rounded-lg font-medium ${theme === 'dark'

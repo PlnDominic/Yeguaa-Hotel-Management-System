@@ -48,6 +48,16 @@ After one online visit the app opens and works without a connection (front desk 
 - Deploy the app after the database changes. Redeploy the legacy approval-email Edge function so it returns HTTP 410, or remove it from the hosted project. The administrator-only Next.js approval email route handles setup links.
 - At checkout, front-desk staff enter the payment and request manager confirmation when required. For an unpaid balance, request an approval from the checkout folio. Noncash payments require the provider reference. Pool QR check-ins appear as requests until a staff member records the visit and payment.
 
+### Page permissions (Access Control)
+
+Administrators can set, per staff member, which pages they can open and whether they can **view, create, edit and delete** on each (Access Control > Users > Edit > *Page access*). Apply `supabase/migrations/20261121_page_permissions.sql` before deploying; until someone is customised nothing changes for anyone.
+
+- **Model**: administrators and managers always have full access. Everyone else follows the role/department defaults until an administrator saves a per-page override (`user_page_permissions`). A saved page row replaces the default for that page. Actions imply View. "Use role & department defaults" removes the overrides.
+- **Enforcement**: the database adds RESTRICTIVE insert/update/delete policies on each page's tables (`app_page_allows(page, action)`), so a customised user is refused even if they call the API directly. View is enforced in the database for single-page tables (recipes, supplier invoices) and in `/api/rooms` and `/api/reservations`; elsewhere View hides the page (navigation and route guard) because several pages share tables. Saving goes through `/api/admin/users/page-permissions` (administrators only, validated against `src/lib/pageCatalog.js`).
+- **UI**: the sidebar, route guard and the Add/Edit/Delete buttons on Reservations, Guests, Tasks, Services, Staff, Billing, Inventory and Pool use `usePermission().can(page, action)`. A change takes effect the next time that person signs in or refreshes.
+- **Caveat**: a customised user who lacks a page can still be refused by a cross-page write (for example posting a bar order to an invoice without Billing > Edit). Grant the pages their workflow touches.
+- Tests: `npm run test:server` (catalog, save API, server check) and `supabase/tests/page_permissions.test.sql`.
+
 ### Scripts
 
 - `npm run dev` / `build` / `start`

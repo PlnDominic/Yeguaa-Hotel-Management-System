@@ -1,5 +1,6 @@
 import supabase from '../supabaseClient';
 import { API_BASE_URL } from '../offline/config';
+import { rowsToMap } from '../lib/pageCatalog';
 
 /**
  * Create a new user account with profile. Runs on the server so the caller's own
@@ -280,3 +281,24 @@ export const deleteUserAccount = (userId) => callAdminApi('delete', { userId });
  * choose a new password at next sign-in. Administrators only.
  */
 export const setUserPassword = (userId, password) => callAdminApi('password', { userId, ...(password ? { password } : {}) });
+
+/**
+ * Save which pages a staff member can open and what they can do on each (view/create/edit/delete).
+ * `permissions` is { [pageKey]: { view, create, edit, delete } }; pass null to go back to the
+ * role and department defaults. Administrators only; enforced by the server and the database.
+ */
+export const savePagePermissions = (userId, permissions) => callAdminApi('page-permissions', { userId, permissions });
+
+/** Read a user's saved page permissions as { [pageKey]: grant }; null when none are saved (defaults apply). */
+export const getPagePermissions = async (userId) => {
+  const { data, error } = await supabase
+    .from('user_page_permissions')
+    .select('page_key, can_view, can_create, can_edit, can_delete')
+    .eq('user_id', userId);
+  if (error) {
+    // The migration has not been applied yet: behave as if nothing is saved.
+    if (error.code === '42P01' || error.code === 'PGRST205') return { success: true, data: null, unavailable: true };
+    return { success: false, error: error.message };
+  }
+  return { success: true, data: data?.length ? rowsToMap(data) : null };
+};
