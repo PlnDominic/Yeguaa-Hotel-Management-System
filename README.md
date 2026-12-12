@@ -167,3 +167,19 @@ Two roles sit between staff and hotel managers: `fb_manager` (F&B Manager) and `
 - Set real hotel contact details (address, phone, e-mail, website) in the `HOTEL_CONFIG` blocks of `src/components/Reports.js`, `EnhancedReports*.js`, `BoardLevelReport.js`, and `HOTEL_NAME` / `CHECKOUT_TIME` env vars.
 - Offline mode (service worker + local write queue) from the original is **not** ported; `src/offline/*` are no-op stubs so call sites keep working.
 - Unit tests for the UI layer were not carried over (server tests were).
+
+## Finance reports and over-and-short
+
+Run `supabase/migrations/20261129_finance_reports.sql` (finance roles only: admin, manager, accountant).
+
+**Accounting → Revenue report** (any day or period, with a printable template):
+- net revenue by department, each tax and levy collected separately (payable to the authorities), gross revenue
+- receipts by payment method, room nights sold, occupancy, ADR and RevPAR
+- prepared, checked and approved signature lines
+
+**Accounting → Over & short** lists every difference in one place, by person:
+- cash-up variances (booked to *Cash over and short*, 6090)
+- cash declared by waiters at bar End of Day (informational, not booked, so it is never counted twice with the cash-up)
+- stock count differences, valued at cost (informational)
+
+Manual journals already go through manager approval (Accounting → Manual journal).
