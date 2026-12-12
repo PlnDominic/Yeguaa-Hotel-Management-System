@@ -23,7 +23,7 @@ const useLiveStock = (location) => {
   useEffect(() => {
     reload();
     const again = () => { clearTimeout(timer.current); timer.current = setTimeout(reload, 300); };
-    const channel = supabase.channel(`live-stock-${location}`)
+    const channel = supabase.channel(`live-stock-${location}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'department_stock' }, again)
       .subscribe();
     const poll = setInterval(reload, 20000);
