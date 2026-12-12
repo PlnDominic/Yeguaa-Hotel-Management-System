@@ -419,11 +419,11 @@ export const GuestProvider = ({ children }) => {
                 };
             }
 
-            const roomNumber = guest.room;
+            let deletedIds;
 
             // Process database deletion
             try {
-                const { error } = await deleteGuestService(guestId);
+                const { error, deletedGuestIds: removedIds } = await deleteGuestService(guestId);
                 if (error) {
                     console.error('Database error deleting guest:', error);
 
@@ -437,28 +437,16 @@ export const GuestProvider = ({ children }) => {
 
                     throw new Error(`Database error: ${errorMessage}`);
                 }
+                deletedIds = new Set(removedIds || [guestId]);
             } catch (dbError) {
                 console.error('Error during database deletion:', dbError);
 
                 throw dbError; // Re-throw to be caught by outer catch
             }
 
-            deletedGuestIds.current.add(guestId);
-            setGuestList(prevGuestList => prevGuestList.filter(g => g.id !== guestId));
-            setSelectedGuest(current => current?.id === guestId ? null : current);
-
-            // Add to recent activity
-            addToRecentActivity(`${guest.name} was removed from the system`);
-
-            // Update room status if applicable
-            if (roomNumber) {
-                try {
-                    await updateRoomStatus(roomNumber, 'Available');
-                    addToRecentActivity(`Room ${roomNumber} is now available after ${guest.name}'s departure`);
-                } catch (roomError) {
-                    console.warn('Failed to update room status, but guest was deleted:', roomError);
-                }
-            }
+            deletedIds.forEach(id => deletedGuestIds.current.add(id));
+            setGuestList(prevGuestList => prevGuestList.filter(g => !deletedIds.has(g.id)));
+            setSelectedGuest(current => deletedIds.has(current?.id) ? null : current);
 
             return { success: true };
         } catch (error) {

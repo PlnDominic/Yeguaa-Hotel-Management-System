@@ -7,6 +7,7 @@ import DeleteConfirmationModal from './DeleteConfirmationModal';
 import RowActions from './RowActions';
 import SectionTabs from './SectionTabs';
 import { useGuests } from '../context/GuestContext';
+import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
 import { format, formatDistance } from 'date-fns';
 import { FaEye, FaEdit, FaTrash, FaSignOutAlt, FaSearch, FaUserPlus, FaUserCheck, FaUserClock } from 'react-icons/fa';
@@ -16,6 +17,8 @@ import Card from './ui/Card';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 
 const GuestsPage = () => {
+    const { currentUser } = useUser();
+    const canPermanentlyDelete = ['admin', 'administrator'].includes(currentUser?.role);
     const { guestList, addGuestToList, viewGuest, editGuest, deleteGuest, refreshGuests, loading: guestsLoading, error: guestLoadError } = useGuests();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
@@ -199,16 +202,8 @@ const GuestsPage = () => {
                 return;
             }
 
-            // Add activity
-            addActivity(`Removed guest ${selectedGuest.name} from system`);
-
-            // Add dashboard notification
-            addDashboardNotification({
-                type: 'guest_removed',
-                title: 'Guest Removed',
-                message: `${selectedGuest.name} has been removed from the system.`,
-                time: new Date().toISOString()
-            });
+            await refreshData(true);
+            toast.success('Guest and linked records permanently deleted');
 
             // Trigger an event to update room status grid on dashboard
             const rooms = getRooms();
@@ -532,7 +527,7 @@ const GuestsPage = () => {
                                                     items={[
                                                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewGuest(guest.id) },
                                                         { label: 'Edit guest', icon: 'fa-pen', onClick: () => handleEditGuest(guest.id) },
-                                                        { label: 'Delete guest', icon: 'fa-trash', danger: true, onClick: () => handleDeleteGuest(guest.id) },
+                                                        ...(canPermanentlyDelete ? [{ label: 'Permanently delete guest', icon: 'fa-trash', danger: true, onClick: () => handleDeleteGuest(guest.id) }] : []),
                                                     ]}
                                                 />
                                             </td>

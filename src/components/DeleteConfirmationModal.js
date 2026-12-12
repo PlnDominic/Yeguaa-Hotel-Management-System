@@ -1,9 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
 const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, guestName }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
+  const [deleting, setDeleting] = useState(false);
+  const confirm = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try { await onConfirm(); } finally { setDeleting(false); }
+  };
 
   if (!isOpen) return null;
 
@@ -13,7 +19,7 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, guestName }) => {
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold">Confirm Deletion</h2>
           <button 
-            onClick={onClose}
+            onClick={onClose} disabled={deleting}
             className={`${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-800'} text-xl font-bold`}
           >
             ×
@@ -21,22 +27,22 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, guestName }) => {
         </div>
         
         <div className="mb-6">
-          <p>Are you sure you want to delete the guest record for <span className="font-semibold">{guestName}</span>?</p>
-          <p className="mt-2 text-sm text-red-500">This action cannot be undone.</p>
+          <p>Permanently delete <span className="font-semibold">{guestName}</span> and all linked stays, reservations, profiles, notes, invoices, payments, accounting entries and audit records?</p>
+          <p className="mt-2 text-sm text-red-500">Only an administrator can do this. It changes financial reports and cannot be undone.</p>
         </div>
         
         <div className="flex justify-end space-x-2">
           <button 
-            onClick={onClose}
+            onClick={onClose} disabled={deleting}
             className={`px-4 py-2 rounded ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-200 hover:bg-gray-300'}`}
           >
             Cancel
           </button>
           <button 
-            onClick={onConfirm}
+            onClick={confirm} disabled={deleting}
             className="px-4 py-2 rounded bg-red-500 text-white hover:bg-red-600"
           >
-            Delete
+            {deleting ? 'Deleting…' : 'Permanently delete'}
           </button>
         </div>
       </div>
@@ -44,4 +50,4 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, guestName }) => {
   );
 };
 
-export default DeleteConfirmationModal; 
+export default DeleteConfirmationModal;

@@ -1,4 +1,4 @@
-import supabase from '../supabaseClient';
+import supabase, { clearSessionReadCache } from '../supabaseClient';
 import { clearOfflineData } from '../offline';
 
 /**
@@ -418,18 +418,14 @@ export const updateGuest = async (id, updates) => {
 // Delete a guest
 export const deleteGuest = async (id) => {
   try {
-    const { data, error } = await supabase
-      .from('guests')
-      .delete()
-      .eq('id', id)
-      .select('id')
-      .maybeSingle();
+    const { data, error } = await supabase.rpc('permanently_delete_guest', { p_guest: id });
 
     if (error) throw error;
-    if (!data) throw new Error('Guest was not deleted. Only management can delete guests, and checked-in guests must be checked out first.');
+    if (!data?.success) throw new Error('Guest was not deleted. No records have been removed.');
+    clearSessionReadCache();
     await clearOfflineData();
 
-    return { success: true, error: null };
+    return { success: true, deletedGuestIds: data.deleted_guest_ids || [id], error: null };
   } catch (error) {
     console.error(`Error deleting guest with ID ${id}:`, error);
     return { success: false, error };

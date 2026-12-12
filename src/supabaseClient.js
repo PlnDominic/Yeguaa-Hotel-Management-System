@@ -236,9 +236,9 @@ const cachingFetch = async (...args) => {
   if (isOffline()) return (await readPersisted(url, reqHeaders)) || offlineError('Offline: this page has no saved data on this device yet. Open it once while online.');
   const refresh = () => baseFetch(...args).then(async (res) => {
     if (res.ok) {
-      persistRead(url, reqHeaders, res);
       const body = await res.clone().arrayBuffer();
       if (sessionCacheGeneration === cacheGeneration) {
+        persistRead(url, reqHeaders, res);
         readCache.set(key, { body, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], t: Date.now() });
       }
     }

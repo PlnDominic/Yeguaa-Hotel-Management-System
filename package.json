@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:server": "node --test src/server/__tests__/*.test.js"
+    "test:server": "node --test src/server/__tests__/*.test.js",
+    "test:guest-purge": "node --test supabase/tests/permanent_guest_deletion.test.cjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.7.2",
@@ -39,6 +40,7 @@
     "write-excel-file": "^4.1.10"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.29",

@@ -44,6 +44,7 @@ const currentUid = () => providers.getUserId() || readStoredAuthUser()?.id || nu
 const readKey = (uid, url, headers) => [uid, url, headers.get('accept') || '', headers.get('prefer') || '', headers.get('range') || ''].join('|');
 
 let writesSincePrune = 0;
+let readGeneration = 0;
 const prune = async () => {
   try {
     const all = await dbAll('reads');
@@ -55,11 +56,12 @@ const prune = async () => {
 };
 
 export const persistRead = async (url, headers, response) => {
+  const generation = readGeneration;
   const uid = currentUid();
   if (!uid || !isBrowser) return;
   try {
     const body = await response.clone().arrayBuffer();
-    if (body.byteLength > READ_CACHE_MAX_BYTES) return;
+    if (generation !== readGeneration || body.byteLength > READ_CACHE_MAX_BYTES) return;
     await dbPut('reads', {
       key: readKey(uid, url, headers), uid, url, body,
       status: response.status, headers: [...response.headers.entries()], t: Date.now(),
@@ -81,7 +83,10 @@ export const readPersisted = async (url, headers) => {
   } catch (e) { return null; }
 };
 
-export const clearOfflineData = () => dbClear('reads').catch(() => {});
+export const clearOfflineData = () => {
+  readGeneration += 1;
+  return dbClear('reads').catch(() => {});
+};
 
 // ---------------------------------------------------------------- write queue
 export const isOfflineWritable = (table) => OFFLINE_WRITE_TABLES.includes(table);

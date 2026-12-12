@@ -65,7 +65,7 @@ Migrations `20261101`–`20261105` (all included in `yeguaa_full_setup.sql`):
 
 | Area | What it does |
 | --- | --- |
-| Controls (`/controls`) | Audit trail nobody can edit, approval requests (a different manager must approve), red flags with 20+ detection rules, and alert recipients. |
+| Controls (`/controls`) | Protected audit trail (administrator guest purges also remove linked audit records), approval requests (a different manager must approve), red flags with 20+ detection rules, and alert recipients. |
 | Ledger (`/accounting`) | Double-entry ledger fed automatically by payments, deposits, check-outs, stock use and supplier invoices. Trial balance, profit & loss, balance sheet, manual journals (reason + approval), reversals, month close. |
 | Cash (`/cash`) | Blind daily cash-up per cashier, petty-cash floats with numbered vouchers and shift counts, expenses that need a receipt and respect budgets. |
 | Reconciliation (`/reconciliation`) | Import a bank or mobile-money statement (CSV) and match it to recorded payments; unmatched money either way is flagged. |
@@ -80,6 +80,16 @@ Set these on the server to turn alerts on: `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SE
 After running the SQL, a one-time setup is needed: create the bank / mobile-money accounts (Reconciliation), set up petty-cash floats (Cash), have the accountant review the chart of accounts, and give the accountant the `accountant` role (set it in `user_profiles.role`; the Access Control screen does not offer it yet).
 
 Known gaps: pool tickets/headcount are not built; backups, session lock and failed-login alerts are not built; mobile-money payments taken in the restaurant and pool screens carry no transaction reference unless the cashier records one through `record_payment`.
+
+## Permanent guest deletion
+
+Apply `supabase/migrations/20261118_permanent_guest_deletion.sql` in the hosted Supabase SQL editor before deploying the updated Guests page. The migration creates the purge operation; applying it does not delete any guests.
+
+An active administrator can permanently delete a guest and linked stays, reservations, profiles, notes, invoices, payments, journals, SMS records and audit entries. Matching phone numbers/emails link stays, as on Guest Profiles. Legacy invoices are matched by name, room and check-in date. Unrelated guests and shared configuration are preserved. The confirmation explicitly warns that financial reports change. A missing dependency or constraint failure rolls back the entire operation; the page reports success only after commit. Normal audit and ledger protections are restored before the operation returns. Direct guest-table deletion by staff is revoked.
+
+This erases linked records in the live application database. Supabase backups, exported files, previously delivered emails/SMS and copies cached on other offline devices are outside this operation. No deletion can retract those copies.
+
+Run `npm run test:guest-purge` for the isolated PostgreSQL tests (PGlite, no hosted credentials needed) and `npm run test:server` for client/service regressions. Tests cover administrator checks, rollback on a blocked dependency, complete linked journal removal, trigger restoration and preservation of another guest.
 
 ## Still to do for Yeguaa
 
