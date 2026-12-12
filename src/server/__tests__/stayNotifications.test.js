@@ -35,3 +35,19 @@ test('checkout remains a guest-only message', async () => {
   const result = await sendStayNotifications({ ...details, kind: 'checked_out' }, async () => ({ success: true }), async () => { throw Error('unexpected'); });
   assert.equal(result.hotel.skipped, true);
 });
+
+test('hotel check-in email uses the reservation design and escapes guest details', async () => {
+  const previous = process.env.HOTEL_NOTIFICATION_EMAIL;
+  process.env.HOTEL_NOTIFICATION_EMAIL = 'hotel@example.invalid';
+  try {
+    await sendStayNotifications({ ...details, guestName: '<script>Guest</script>', kind: 'checked_in' },
+      async () => ({ success: true }), async message => {
+        assert.match(message.html, /background:#FA243C/);
+        assert.match(message.html, /Guest checked in/);
+        assert.match(message.html, /&lt;script&gt;Guest&lt;\/script&gt;/);
+        assert.doesNotMatch(message.html, /<script>Guest<\/script>/);
+        assert.match(message.text, /Room: 223/);
+        return { success: true };
+      });
+  } finally { if (previous === undefined) delete process.env.HOTEL_NOTIFICATION_EMAIL; else process.env.HOTEL_NOTIFICATION_EMAIL = previous; }
+});

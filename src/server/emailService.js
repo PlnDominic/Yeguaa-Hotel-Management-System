@@ -272,13 +272,13 @@ const testEmailConfig = async () => {
 };
 
 /** Plain alert email (red-flag digest). Returns { success, skipped?, error? } and never throws. */
-const sendAlertEmail = async ({ to, subject, text }) => {
+const sendAlertEmail = async ({ to, subject, text, html }) => {
   try {
     const transporter = createTransporter();
     if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
     const info = await transporter.sendMail({
       from: `"Yeguaa Hotel Management System" <${process.env.EMAIL_USER}>`,
-      to, subject, text,
+      to, subject, text, ...(html ? { html } : {}),
     });
     return { success: true, messageId: info.messageId };
   } catch (error) {
@@ -367,7 +367,19 @@ const sendStayNotifications = async (details, sendGuest = sendReservationConfirm
       const text = [label, '', `Guest: ${details.guestName}`, `Room: ${details.roomNumber || 'Not assigned'}`,
         `Check-in: ${fmtDay(details.checkInDate)}`, `Check-out: ${fmtDay(details.checkOutDate)}`,
         `Reference: ${details.reference || 'Not provided'}`, `Guest email: ${guestEmail || 'Not provided'}`].join('\n');
-      hotel = await sendHotel({ to: hotelEmail, subject: `${label} - ${process.env.HOTEL_NAME || 'Yeguaa Hotel'}`, text });
+      const hotelName = process.env.HOTEL_NAME || 'Yeguaa Hotel';
+      const rows = [
+        ['Guest', details.guestName], ['Room', details.roomNumber || 'Not assigned'],
+        ['Check-in', fmtDay(details.checkInDate)], ['Check-out', fmtDay(details.checkOutDate)],
+        ['Reference', details.reference || 'Not provided'], ['Guest email', guestEmail || 'Not provided'],
+      ];
+      const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1c1c1e">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">
+<div style="background:#FA243C;color:#fff;padding:28px 30px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">${esc(hotelName)}</div><h1 style="margin:6px 0 0;font-size:24px">${esc(label)}</h1></div>
+<div style="padding:28px 30px"><p style="margin:0 0 20px">${kind === 'checked_in' ? 'A guest has checked in. Here are the stay details.' : 'A new reservation has been made. Here are the booking details.'}</p>
+<table style="width:100%;border-collapse:collapse">${rows.map(([key, value]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;color:#6b6b70;width:38%">${esc(key)}</td><td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600">${esc(value)}</td></tr>`).join('')}</table></div>
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotelName)}</div></div></body></html>`;
+      hotel = await sendHotel({ to: hotelEmail, subject: `${label} - ${hotelName}`, text, html });
     }
   }
   return { guest, hotel };
