@@ -152,9 +152,7 @@ export const updateMaintenanceTicket = async (id, updates) => {
     .eq('id', id)
     .select()
     .single();
-  if (!error && updates.status === 'Resolved' && data?.room_id) {
-    await supabase.from('rooms').update({ status: 'Available', updated_at: new Date().toISOString() }).eq('id', data.room_id);
-  }
+  // Resolving or cancelling the last open ticket returns the room to Available (awaiting inspection): the database does it.
   return { data, error };
 };
 
@@ -212,7 +210,9 @@ const currentUserId = async () => {
 // ---------------------------------------------------------------------------
 // Housekeeping lifecycle (#6)
 // ---------------------------------------------------------------------------
-export const HOUSEKEEPING_STATUSES = ['Clean', 'Dirty', 'Inspected', 'Out of Service'];
+export const HOUSEKEEPING_STATUSES = ['Clean', 'Dirty', 'Awaiting Inspection', 'Inspected', 'Out of Service'];
+// Housekeepers can only report a room dirty or send it for inspection; the housekeeping manager does the rest.
+export const HOUSEKEEPER_STATUSES = ['Dirty', 'Awaiting Inspection'];
 export const ROOM_READY_STATUSES = ['Clean', 'Inspected'];
 
 export const isRoomReady = (room) => ROOM_READY_STATUSES.includes(room?.housekeeping_status || 'Clean');

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
+import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faTasks, faCalendarAlt, faUser, faClipboardList } from '@fortawesome/free-solid-svg-icons';
 
 const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
+  const isAuthority = useHousekeepingAuthority();   // only the housekeeping manager can mark a task Completed
   
   const [formData, setFormData] = useState({
     room: '',
@@ -225,7 +227,8 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
               >
                 <option value="Pending">Pending</option>
                 <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
+                <option value="Awaiting Check">Awaiting Check (done, needs sign-off)</option>
+                {(isAuthority || formData.status === 'Completed') && <option value="Completed" disabled={!isAuthority}>Completed</option>}
               </select>
             </div>
           </div>

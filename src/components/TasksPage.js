@@ -13,8 +13,10 @@ import InventoryRequestModal from './InventoryRequestModal';
 import { useInventory } from '../context/InventoryContext';
 
 import usePermission from '../hooks/usePermission';
+import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
 const TasksPage = () => {
   const { can } = usePermission();
+    const isAuthority = useHousekeepingAuthority();
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
@@ -116,6 +118,14 @@ const TasksPage = () => {
         }
     };
 
+    // Staff send finished work for checking; the housekeeping manager approves it (Completed) or sends it back.
+    const changeTaskStatus = async (task, status) => {
+        const { error } = await supabase.from('tasks').update({ status }).eq('id', task.id);
+        if (error) { toast.error(error.message); return; }
+        toast.success(status === 'Awaiting Check' ? 'Sent for checking' : status === 'Completed' ? 'Task approved' : 'Task sent back');
+        fetchTasks();
+    };
+
     // Handle saving a task (from modal)
     const handleSaveTask = (taskData) => {
         fetchTasks(); // Refetch all tasks to ensure we have the latest data
@@ -154,6 +164,10 @@ const TasksPage = () => {
                 return isDarkMode
                     ? 'bg-blue-900/30 text-blue-300 border-blue-700/50'
                     : 'bg-blue-100 text-blue-800 border-blue-200';
+            case 'Awaiting Check':
+                return isDarkMode
+                    ? 'bg-sky-900/30 text-sky-300 border-sky-700/50'
+                    : 'bg-sky-100 text-sky-800 border-sky-200';
             case 'Completed':
                 return isDarkMode
                     ? 'bg-green-900/30 text-green-300 border-green-700/50'
@@ -310,6 +324,17 @@ const TasksPage = () => {
                                         In Progress
                                     </button>
                                     <button
+                                        onClick={() => setSelectedFilter('awaiting check')}
+                                        className={`px-3 py-1.5 rounded-full text-sm transition-all duration-200 ${selectedFilter === 'awaiting check'
+                                            ? 'bg-sky-600 text-white shadow-md'
+                                            : isDarkMode
+                                                ? 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                            }`}
+                                    >
+                                        Awaiting Check ({tasks.filter(t => t.status === 'Awaiting Check').length})
+                                    </button>
+                                    <button
                                         onClick={() => setSelectedFilter('completed')}
                                         className={`px-3 py-1.5 rounded-full text-sm transition-all duration-200 ${selectedFilter === 'completed'
                                             ? isDarkMode
@@ -395,6 +420,13 @@ const TasksPage = () => {
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="flex space-x-2">
+                                                            {can('tasks', 'edit') && ['Pending', 'In Progress'].includes(task.status) && (
+                                                                <button className="px-2 py-1 text-xs rounded-md bg-sky-600 text-white hover:bg-sky-700" onClick={() => changeTaskStatus(task, 'Awaiting Check')} title="Work is done - send to the housekeeping manager to check">Done</button>
+                                                            )}
+                                                            {isAuthority && task.status === 'Awaiting Check' && (<>
+                                                                <button className="px-2 py-1 text-xs rounded-md bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => changeTaskStatus(task, 'Completed')}>Approve</button>
+                                                                <button className="px-2 py-1 text-xs rounded-md bg-amber-600 text-white hover:bg-amber-700" onClick={() => changeTaskStatus(task, 'In Progress')}>Send back</button>
+                                                            </>)}
                                                             {can('tasks', 'edit') && (
 <button
                                                                 className={`p-1.5 rounded-full ${isDarkMode ? 'bg-blue-900/30 text-blue-400 hover:text-blue-300 hover:bg-blue-800/50' : 'bg-blue-100/80 text-blue-600 hover:text-blue-700 hover:bg-blue-200/70'} transition-colors`}

@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
+import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
+import supabase from '../supabaseClient';
 import {
   HOUSEKEEPING_STATUSES,
+  HOUSEKEEPER_STATUSES,
   addWaitlistEntry,
   getAvailableRooms,
   getWaitlist,
@@ -123,6 +126,7 @@ const STATUS_STYLES = {
   Clean: 'bg-emerald-100 text-emerald-800',
   Inspected: 'bg-blue-100 text-blue-800',
   Dirty: 'bg-amber-100 text-amber-800',
+  'Awaiting Inspection': 'bg-sky-100 text-sky-800',
   'Out of Service': 'bg-red-100 text-red-800'
 };
 
@@ -130,6 +134,12 @@ export const HousekeepingPanel = ({ onNotice }) => {
   const { panel, input } = useStyles();
   const { rooms, refreshData } = useRoomReservation();
   const [filter, setFilter] = useState('all');
+  const isAuthority = useHousekeepingAuthority();
+  const [report, setReport] = useState(null);
+  useEffect(() => {
+    if (!isAuthority) return;
+    supabase.rpc('housekeeping_daily_report').then(({ data }) => setReport(data || null));
+  }, [isAuthority, rooms]);
   const visible = rooms.filter((room) => filter === 'all' || (room.housekeeping_status || 'Clean') === filter);
 
   const change = async (room, status) => {
@@ -144,13 +154,21 @@ export const HousekeepingPanel = ({ onNotice }) => {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Housekeeping</h2>
-          <p className="text-sm opacity-70">Rooms must be Clean or Inspected before check-in. Check-out marks a room Dirty.</p>
+          <p className="text-sm opacity-70">Rooms must be Clean or Inspected before check-in. Check-out marks a room Dirty. Housekeepers send a cleaned room for inspection; the housekeeping manager approves it.</p>
         </div>
         <select aria-label="Filter housekeeping status" value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} !w-auto`}>
           <option value="all">All rooms</option>
           {HOUSEKEEPING_STATUSES.map((status) => <option key={status}>{status}</option>)}
         </select>
       </div>
+      {isAuthority && report && (
+        <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border p-3 text-sm sm:grid-cols-4" aria-label="Housekeeping daily report">
+          <div><div className="text-xs opacity-70">Awaiting inspection</div><div className="text-xl font-bold">{report.rooms_by_status?.['Awaiting Inspection'] || 0}</div></div>
+          <div><div className="text-xs opacity-70">Dirty rooms</div><div className="text-xl font-bold">{report.rooms_by_status?.Dirty || 0}</div></div>
+          <div><div className="text-xs opacity-70">Tasks awaiting check</div><div className="text-xl font-bold">{report.tasks_awaiting_check}</div><div className="text-xs opacity-70">{report.tasks_completed} completed today</div></div>
+          <div><div className="text-xs opacity-70">Open maintenance</div><div className="text-xl font-bold">{report.tickets_open}</div><div className="text-xs opacity-70">{report.tickets_resolved} resolved today · {report.rooms_in_maintenance} rooms down</div></div>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {visible.map((room) => {
           const status = room.housekeeping_status || 'Clean';
@@ -158,8 +176,14 @@ export const HousekeepingPanel = ({ onNotice }) => {
             <div key={room.id} className="rounded-xl border p-3 text-sm">
               <div className="flex items-center justify-between"><strong>Room {room.room_number}</strong><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[status]}`}>{status}</span></div>
               <div className="mt-1 text-xs opacity-70">{room.status}{room.housekeeping_updated_at ? ` · updated ${new Date(room.housekeeping_updated_at).toLocaleString()}` : ''}</div>
+              {isAuthority && status === 'Awaiting Inspection' && (
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={() => change(room, 'Inspected')} className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white">Approve</button>
+                  <button type="button" onClick={() => change(room, 'Dirty')} className="flex-1 rounded-md bg-amber-600 px-2 py-1.5 text-xs font-semibold text-white">Send back</button>
+                </div>
+              )}
               <select aria-label={`Set housekeeping status for room ${room.room_number}`} value={status} onChange={(event) => change(room, event.target.value)} className={`${input} mt-2`}>
-                {HOUSEKEEPING_STATUSES.map((option) => <option key={option}>{option}</option>)}
+                {(isAuthority ? HOUSEKEEPING_STATUSES : [...new Set([status, ...HOUSEKEEPER_STATUSES])]).map((option) => <option key={option}>{option}</option>)}
               </select>
             </div>
           );

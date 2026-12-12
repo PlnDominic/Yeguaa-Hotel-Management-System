@@ -4,6 +4,7 @@ import { HousekeepingPanel, WaitlistPanel } from './OperationsExtras';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
+import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
 import {
   calculateCancellationFee,
   createMaintenanceTicket,
@@ -24,6 +25,7 @@ const panelClass = (isDarkMode) => `rounded-2xl border p-5 shadow-sm ${isDarkMod
 
 const ReservationOperationsPage = () => {
   const { theme } = useTheme();
+  const isHkAuthority = useHousekeepingAuthority();
   const isDarkMode = theme === 'dark';
   const {
     rooms,
@@ -131,11 +133,18 @@ const ReservationOperationsPage = () => {
     await refreshData(true);
   };
 
+  const startTicket = async (ticket) => {
+    const result = await updateMaintenanceTicket(ticket.id, { status: 'In Progress' });
+    if (result.error) return showNotice(result.error.message, 'error');
+    setMaintenance((current) => current.map((item) => item.id === ticket.id ? { ...item, ...result.data } : item));
+    showNotice('Ticket marked In Progress.');
+  };
+
   const resolveTicket = async (ticket) => {
     const result = await updateMaintenanceTicket(ticket.id, { status: 'Resolved', resolved_at: new Date().toISOString() });
     if (result.error) return showNotice(result.error.message, 'error');
     setMaintenance((current) => current.map((item) => item.id === ticket.id ? { ...item, ...result.data } : item));
-    showNotice('Ticket resolved and room returned to available inventory.');
+    showNotice('Ticket resolved. The room returns to inventory once it passes inspection.');
     await refreshData(true);
   };
 
@@ -191,7 +200,7 @@ const ReservationOperationsPage = () => {
         <section className={panelClass(isDarkMode)}><h2 className="mb-4 text-lg font-semibold">Room assignment and reassignment</h2>{selectedReservation ? <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-800"><div className="mb-3 flex items-center justify-between"><div><strong>{selectedReservation.guest_name}</strong><div>Current room: {selectedReservation.room_number || selectedReservation.room_id}</div></div><button onClick={() => setSelectedReservation(null)} className="text-blue-700">Close</button></div><select defaultValue="" onChange={(event) => handleReassign(selectedReservation, event.target.value)} className="w-full rounded-lg border border-blue-200 bg-white px-3 py-2"><option value="">Choose an available room for these dates</option>{rooms.filter((room) => room.status !== 'Maintenance' && String(room.id) !== String(selectedReservation.room_id)).map((room) => <option key={room.id} value={room.id}>Room {room.room_number} · {room.type} · GH₵{room.price}</option>)}</select></div> : <p className="text-sm opacity-60">Select Reassign from an overdue arrival to move it safely. Date-overlap validation runs before saving.</p>}</section>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <section className={panelClass(isDarkMode)}><h2 className="mb-4 text-lg font-semibold">Maintenance tickets</h2><form onSubmit={submitTicket} className="grid grid-cols-1 gap-3 md:grid-cols-2"><select value={ticketForm.room_id} onChange={(event) => setTicketForm({ ...ticketForm, room_id: event.target.value })} className={inputClass(isDarkMode)}><option value="">Select room</option>{rooms.map((room) => <option key={room.id} value={room.id}>Room {room.room_number} · {room.status}</option>)}</select><input placeholder="Issue title" value={ticketForm.title} onChange={(event) => setTicketForm({ ...ticketForm, title: event.target.value })} className={inputClass(isDarkMode)} /><select value={ticketForm.priority} onChange={(event) => setTicketForm({ ...ticketForm, priority: event.target.value })} className={inputClass(isDarkMode)}><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select><input placeholder="Description" value={ticketForm.description} onChange={(event) => setTicketForm({ ...ticketForm, description: event.target.value })} className={inputClass(isDarkMode)} /><button className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white md:col-span-2">Open maintenance ticket</button></form><div className="mt-4 space-y-2">{maintenance.slice(0, 6).map((ticket) => <div key={ticket.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{ticket.title}</strong><div className="text-xs opacity-70">Room {ticket.rooms?.room_number || ticket.room_id} · {ticket.priority} · {ticket.status}</div></div>{ticket.status !== 'Resolved' && <button onClick={() => resolveTicket(ticket)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Resolve</button>}</div>)}</div></section>
+          <section className={panelClass(isDarkMode)}><h2 className="mb-4 text-lg font-semibold">Maintenance tickets</h2><form onSubmit={submitTicket} className="grid grid-cols-1 gap-3 md:grid-cols-2"><select value={ticketForm.room_id} onChange={(event) => setTicketForm({ ...ticketForm, room_id: event.target.value })} className={inputClass(isDarkMode)}><option value="">Select room</option>{rooms.map((room) => <option key={room.id} value={room.id}>Room {room.room_number} · {room.status}</option>)}</select><input placeholder="Issue title" value={ticketForm.title} onChange={(event) => setTicketForm({ ...ticketForm, title: event.target.value })} className={inputClass(isDarkMode)} /><select value={ticketForm.priority} onChange={(event) => setTicketForm({ ...ticketForm, priority: event.target.value })} className={inputClass(isDarkMode)}><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select><input placeholder="Description" value={ticketForm.description} onChange={(event) => setTicketForm({ ...ticketForm, description: event.target.value })} className={inputClass(isDarkMode)} /><button className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white md:col-span-2">Open maintenance ticket</button></form><div className="mt-4 space-y-2">{maintenance.slice(0, 6).map((ticket) => <div key={ticket.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{ticket.title}</strong><div className="text-xs opacity-70">Room {ticket.rooms?.room_number || ticket.room_id} · {ticket.priority} · {ticket.status}</div></div>{ticket.status === 'Open' && <button onClick={() => startTicket(ticket)} className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">Start work</button>}{isHkAuthority && ['Open', 'In Progress'].includes(ticket.status) && <button onClick={() => resolveTicket(ticket)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Resolve</button>}</div>)}</div></section>
 
           <section className={panelClass(isDarkMode)}><h2 className="mb-4 text-lg font-semibold">Rate-plan management</h2><form onSubmit={submitRatePlan} className="grid grid-cols-1 gap-3 md:grid-cols-2"><input placeholder="Plan name" value={rateForm.name} onChange={(event) => setRateForm({ ...rateForm, name: event.target.value })} className={inputClass(isDarkMode)} /><input type="number" min="0" placeholder="Base rate" value={rateForm.base_rate} onChange={(event) => setRateForm({ ...rateForm, base_rate: event.target.value })} className={inputClass(isDarkMode)} /><select value={rateForm.meal_plan} onChange={(event) => setRateForm({ ...rateForm, meal_plan: event.target.value })} className={inputClass(isDarkMode)}><option>Room Only</option><option>Breakfast</option><option>Half Board</option><option>Full Board</option></select><input placeholder="Description" value={rateForm.description} onChange={(event) => setRateForm({ ...rateForm, description: event.target.value })} className={inputClass(isDarkMode)} /><button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white md:col-span-2">Save rate plan</button></form><div className="mt-4 space-y-2">{ratePlans.map((plan) => <div key={plan.id} className="flex items-center justify-between rounded-lg border p-3 text-sm"><span><strong>{plan.name}</strong><span className="ml-2 opacity-70">{plan.meal_plan}</span></span><strong>GH₵{Number(plan.base_rate).toFixed(2)}</strong></div>)}</div></section>
         </div>

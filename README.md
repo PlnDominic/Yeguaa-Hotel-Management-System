@@ -145,6 +145,14 @@ Two roles sit between staff and hotel managers: `fb_manager` (F&B Manager) and `
 - Closed sales and their items are locked. Only a manager can reopen (`reopen_day`, reason required); a reopened past day stays open until a manager closes it again. Every close/reopen is in `day_close_log`.
 - Migration `20261126_end_of_day.sql`; test `supabase/tests/end_of_day.test.sql`. Days before the install date are not swept (`hotel_settings.eod_start`).
 
+## Housekeeping and maintenance sign-off
+
+- **Tasks:** staff mark finished work *Done*, which moves it to **Awaiting Check**. Only the housekeeping manager (or a manager/admin) can set **Completed**, send a task back, or reopen one. The database records who submitted and who approved.
+- **Rooms:** housekeepers set a room *Dirty* or *Awaiting Inspection*. *Clean*, *Inspected* and *Out of Service* are the housekeeping manager's. A room awaiting inspection is not ready for check-in.
+- **Maintenance tickets:** anyone can open a ticket and mark it *In Progress*; only the housekeeping manager resolves or cancels it. When the last open ticket on a room closes the room returns to Available, *awaiting inspection*.
+- The Housekeeping panel shows the manager a daily report (rooms awaiting inspection, tasks awaiting check/completed today, open and resolved tickets).
+- Migration `20261127_housekeeping_workflow.sql`; test `supabase/tests/housekeeping_workflow.test.sql`. Supplies requisition for housekeeping comes with the store requisition step.
+
 ## Still to do for Yeguaa
 
 - Replace placeholder logos in `public/` and the hero photos (`public/hero1.jpg`, `public/1.jpg`, `src/assets/hero.jpg` are still Nhyiraba's).
