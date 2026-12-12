@@ -248,3 +248,6 @@ Run `supabase/migrations/20261208_end_of_day_orders_bar_stock.sql`.
 
 - **My orders:** End of Day now lists every order the waiter took that day: time, order number, table or room, items, payment method, status and amount. Click an order for its item lines (price, total, served from bar or kitchen, status). Cancelled orders stay listed, struck through. Under **Waiter closes**, managers, the F&B manager and the accountant click **Orders** on any close to see that waiter's orders for that day. A waiter cannot read a colleague's orders.
 - **Stock sheet is bar and restaurant only:** only stock locations whose name contains bar, pub, restaurant, kitchen, lounge or grill are offered (e.g. "VIP pub"). The supermarket, housekeeping, pool and main store are excluded, and the database refuses a sheet or count for them. To include another location, add its name to the `restaurant_stock_locations` list in hotel settings (a JSON array of names).
+
+## Deposit / Total / Balance on bookings
+The Reservations tab has Deposit, Total and Balance columns, and each reservation under a guest's profile shows the same three figures. Total = agreed room rate × nights (one charge for flat stay types; only the cancellation fee for cancelled reservations). Deposit = what was taken at check-in. Once a stay is checked out, the settled figures are shown. No SQL migration is needed.

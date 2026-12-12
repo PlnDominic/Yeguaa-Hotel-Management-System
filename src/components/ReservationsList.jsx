@@ -14,6 +14,8 @@ import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
+import useStayRates from '../hooks/useStayRates';
+import { reservationMoney } from '../utils/reservationMoney';
 
 import usePermission from '../hooks/usePermission';
 const ReservationsList = () => {
@@ -34,6 +36,20 @@ const ReservationsList = () => {
   const { user: currentUser } = useUser();
   const canDeleteCancelled = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const [filteredReservations, setFilteredReservations] = useState([]);
+  const { allStayTypes } = useStayRates();
+  const [moneyRows, setMoneyRows] = useState({ checkins: [], settlements: [] });
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const [c, s] = await Promise.all([
+        supabase.from('checkin_records').select('reservation_id, deposit_amount'),
+        supabase.from('checkout_settlements').select('reservation_id, total_due, deposit_paid, balance'),
+      ]);
+      if (live) setMoneyRows({ checkins: c.data || [], settlements: s.data || [] });
+    })();
+    return () => { live = false; };
+  }, [reservations]);
+  const ghs = (v) => `GH₵${Number(v || 0).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [showDebug, setShowDebug] = useState(false); // Hidden by default
@@ -1207,6 +1223,9 @@ const ReservationsList = () => {
                 <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: 12, fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Payment
                 </th>
+                <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: 12, fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Deposit</th>
+                <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: 12, fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</th>
+                <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: 12, fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Balance</th>
                 <th style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: 12, fontWeight: '500', color: isDarkMode ? '#d1d5db' : '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Actions
                 </th>
@@ -1316,6 +1335,9 @@ const ReservationsList = () => {
                       </span>
                     </div>
                   </td>
+                  <td data-label="Deposit" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: 14, color: isDarkMode ? '#d1d5db' : '#48484A' }}>{ghs(reservationMoney(reservation, { ...moneyRows, stayTypes: allStayTypes }).deposit)}</td>
+                  <td data-label="Total" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: 14, color: isDarkMode ? '#d1d5db' : '#48484A' }}>{ghs(reservationMoney(reservation, { ...moneyRows, stayTypes: allStayTypes }).total)}</td>
+                  <td data-label="Balance" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap', fontSize: 14, color: isDarkMode ? '#d1d5db' : '#48484A', fontWeight: 600 }}>{ghs(reservationMoney(reservation, { ...moneyRows, stayTypes: allStayTypes }).balance)}</td>
                   <td data-label="Actions" style={{ padding: '1rem 1.5rem', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     <RowActions
                       primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed') && can('reservations', 'edit')
