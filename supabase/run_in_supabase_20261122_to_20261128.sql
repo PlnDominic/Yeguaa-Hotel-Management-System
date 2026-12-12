@@ -1,0 +1,1141 @@
+
+-- ===================== 20261122_tax_components.sql =====================
+-- =====================================================================================
+-- Tax components: VAT, NHIL, GETFund levy and Tourism levy kept apart so each can be paid to its authority.
+--   * Prices are tax-INCLUSIVE:  net = gross / (1 + sum of rates / 100);  component = net x rate.
+--   * hotel_settings.tax_components   the components, their rates and the payable account each posts to
+--   * hotel_settings.tax_departments  which departments are taxed (rooms, restaurant, bar by default)
+--   * accounts 2110 VAT, 2120 NHIL, 2130 GETFund, 2140 Tourism levy payable (2100 stays for history)
+--   * payments_post() credits each component to its own account instead of one lump on 2100
+--   * tax_split() / tax_remittance(): the split for one amount, and what is owed per authority for a period
+-- Replaces hotel_settings.tax_rates, which held one percentage per department and was never set.
+-- Safe to run more than once. Needs 20261102 (accounting ledger).
+-- =====================================================================================
+
+INSERT INTO public.gl_accounts (code, name, type, is_system) VALUES
+  ('2110', 'VAT payable', 'liability', true),
+  ('2120', 'NHIL payable', 'liability', true),
+  ('2130', 'GETFund levy payable', 'liability', true),
+  ('2140', 'Tourism levy payable', 'liability', true)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO public.hotel_settings (key, value) VALUES
+  ('tax_components', '[
+    {"code": "vat",     "name": "VAT",          "rate": 15,  "account": "2110"},
+    {"code": "nhil",    "name": "NHIL",         "rate": 2.5, "account": "2120"},
+    {"code": "getfund", "name": "GETFund Levy", "rate": 2.5, "account": "2130"},
+    {"code": "tourism", "name": "Tourism Levy", "rate": 1,   "account": "2140"}
+  ]'::jsonb),
+  ('tax_departments', '{"rooms": true, "restaurant": true, "bar": true, "pool": false, "services": false}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+-- Keep the settings well-formed: a bad rate or a missing payable account would break every receipt posting.
+CREATE OR REPLACE FUNCTION public.tax_settings_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE c JSONB;
+BEGIN
+  IF NEW.key = 'tax_components' THEN
+    IF jsonb_typeof(NEW.value) <> 'array' THEN RAISE EXCEPTION 'tax_components must be a list' USING ERRCODE = '22023'; END IF;
+    FOR c IN SELECT * FROM jsonb_array_elements(NEW.value) LOOP
+      IF COALESCE(c ->> 'code', '') = '' OR COALESCE(c ->> 'name', '') = '' THEN
+        RAISE EXCEPTION 'Every tax component needs a code and a name' USING ERRCODE = '22023';
+      END IF;
+      IF (c ->> 'rate') IS NULL OR (c ->> 'rate')::NUMERIC < 0 OR (c ->> 'rate')::NUMERIC > 50 THEN
+        RAISE EXCEPTION 'Tax rate for % must be between 0 and 50', c ->> 'name' USING ERRCODE = '22023';
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM public.gl_accounts WHERE code = c ->> 'account' AND type = 'liability') THEN
+        RAISE EXCEPTION 'Tax component % needs an existing liability account', c ->> 'name' USING ERRCODE = '22023';
+      END IF;
+    END LOOP;
+    IF (SELECT COALESCE(SUM((e ->> 'rate')::NUMERIC), 0) FROM jsonb_array_elements(NEW.value) e) > 60 THEN
+      RAISE EXCEPTION 'Tax rates add up to more than 60%%' USING ERRCODE = '22023';
+    END IF;
+  ELSIF NEW.key = 'tax_departments' THEN
+    IF jsonb_typeof(NEW.value) <> 'object' THEN RAISE EXCEPTION 'tax_departments must be an object' USING ERRCODE = '22023'; END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS hotel_settings_tax_guard ON public.hotel_settings;
+CREATE TRIGGER hotel_settings_tax_guard BEFORE INSERT OR UPDATE ON public.hotel_settings
+  FOR EACH ROW EXECUTE FUNCTION public.tax_settings_guard();
+
+-- Split a tax-inclusive amount: {net, tax, components: [{code, name, rate, account, amount}]}.
+-- Each component is rounded to the pesewa and the net takes the remainder, so the parts add up to the amount.
+CREATE OR REPLACE FUNCTION public.tax_split(p_amount NUMERIC, p_dept TEXT) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  comps JSONB; depts JSONB; c JSONB;
+  total NUMERIC := ROUND(COALESCE(p_amount, 0), 2);
+  s NUMERIC := 0; net_exact NUMERIC; amt NUMERIC; tax NUMERIC := 0; parts JSONB := '[]'::jsonb;
+BEGIN
+  SELECT value INTO comps FROM public.hotel_settings WHERE key = 'tax_components';
+  SELECT value INTO depts FROM public.hotel_settings WHERE key = 'tax_departments';
+  IF comps IS NULL OR total <= 0 OR COALESCE((depts ->> lower(p_dept))::BOOLEAN, false) = false THEN
+    RETURN jsonb_build_object('net', total, 'tax', 0, 'components', '[]'::jsonb);
+  END IF;
+  FOR c IN SELECT * FROM jsonb_array_elements(comps) LOOP s := s + GREATEST(COALESCE((c ->> 'rate')::NUMERIC, 0), 0); END LOOP;
+  IF s <= 0 THEN RETURN jsonb_build_object('net', total, 'tax', 0, 'components', '[]'::jsonb); END IF;
+  net_exact := total / (1 + s / 100);
+  FOR c IN SELECT * FROM jsonb_array_elements(comps) LOOP
+    amt := ROUND(net_exact * GREATEST(COALESCE((c ->> 'rate')::NUMERIC, 0), 0) / 100, 2);
+    tax := tax + amt;
+    parts := parts || jsonb_build_array(jsonb_build_object(
+      'code', c ->> 'code', 'name', c ->> 'name', 'rate', (c ->> 'rate')::NUMERIC, 'account', c ->> 'account', 'amount', amt));
+  END LOOP;
+  RETURN jsonb_build_object('net', total - tax, 'tax', tax, 'components', parts);
+END $$;
+REVOKE ALL ON FUNCTION public.tax_split(NUMERIC, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.tax_split(NUMERIC, TEXT) TO authenticated;
+
+-- Post a receipt: Dr cash/momo/bank/card, Cr revenue (net of tax), Cr each tax component's own payable account.
+CREATE OR REPLACE FUNCTION public.payments_post() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE split JSONB; comp JSONB; lines JSONB;
+BEGIN
+  IF NOT NEW.post_ledger THEN RETURN NEW; END IF;
+  split := public.tax_split(NEW.amount, NEW.department);
+  lines := jsonb_build_array(
+    jsonb_build_object('code', public.method_account(NEW.method), 'debit', NEW.amount),
+    jsonb_build_object('code', public.department_account(NEW.department), 'credit', (split ->> 'net')::NUMERIC));
+  FOR comp IN SELECT * FROM jsonb_array_elements(split -> 'components') LOOP
+    IF (comp ->> 'amount')::NUMERIC > 0 THEN
+      lines := lines || jsonb_build_array(jsonb_build_object('code', comp ->> 'account', 'credit', (comp ->> 'amount')::NUMERIC));
+    END IF;
+  END LOOP;
+  PERFORM public.gl_post(NEW.business_date, format('%s receipt (%s)', initcap(NEW.department), NEW.method),
+                         'payments', NEW.id::TEXT, lines);
+  RETURN NEW;
+END $$;
+
+-- What is owed to each authority for a period: credits less debits (refunds) on each tax payable account.
+CREATE OR REPLACE FUNCTION public.tax_remittance(p_from DATE, p_to DATE)
+RETURNS TABLE (account_code TEXT, account_name TEXT, collected NUMERIC)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.app_is_finance() THEN RAISE EXCEPTION 'Only managers and accountants can see tax figures' USING ERRCODE = '42501'; END IF;
+  RETURN QUERY
+  SELECT a.code, a.name, COALESCE(m.net, 0)::NUMERIC
+  FROM public.gl_accounts a
+  LEFT JOIN (
+    SELECT l.account_id, SUM(l.credit - l.debit) AS net
+    FROM public.gl_lines l JOIN public.gl_journals j ON j.id = l.journal_id
+    WHERE j.entry_date BETWEEN p_from AND p_to
+    GROUP BY l.account_id
+  ) m ON m.account_id = a.id
+  WHERE a.code IN ('2110', '2120', '2130', '2140', '2100')
+  ORDER BY a.code;
+END $$;
+REVOKE ALL ON FUNCTION public.tax_remittance(DATE, DATE) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.tax_remittance(DATE, DATE) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ===================== 20261123_tax_on_stays.sql =====================
+-- =====================================================================================
+-- Tax on room stays: split VAT, NHIL, GETFund and Tourism levy when a stay is settled at check-out.
+-- Before this, checkout_settlement_post() credited the whole room bill to 4000 and every extra to 4400, so the tax
+-- on the hotel's biggest source of revenue was never set aside for the authorities. Now:
+--   * room charge + late-check-out fee are split as the 'rooms' department
+--   * each extra is split by what it is (restaurant / bar / pool / other service) using the rates in hotel_settings
+--   * the net still posts to 4000 (rooms) and 4400 (extras); each tax component posts to its own payable account
+--   * the journal still balances: net + tax = the amount credited before
+-- Payments, deposits and the 2200 / 1100 handling are unchanged. Needs 20261113 and 20261122.
+-- Safe to run more than once.
+-- =====================================================================================
+
+-- Which tax department a folio line belongs to.
+CREATE OR REPLACE FUNCTION public.tax_department(p_source TEXT) RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE lower(coalesce(p_source, '')) WHEN 'restaurant' THEN 'restaurant' WHEN 'bar' THEN 'bar'
+                                            WHEN 'pool' THEN 'pool' WHEN 'rooms' THEN 'rooms' ELSE 'services' END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.checkout_settlement_post() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  m TEXT := public.normalize_method(NEW.payment_method); lines JSONB := '[]'::jsonb; rev NUMERIC;
+  ex NUMERIC := COALESCE(NEW.extras_total, 0); refund NUMERIC := 0;
+  split JSONB; comp JSONB; grp RECORD; ex_net NUMERIC := 0; ex_listed NUMERIC := 0;
+BEGIN
+  IF m = 'room_charge' THEN m := 'cash'; END IF;
+  rev := COALESCE(NEW.room_total, 0) + COALESCE(NEW.late_checkout_fee, 0);
+  IF COALESCE(NEW.payment_received, 0) > 0 THEN
+    -- recorded as a payment so the day's cash-up and reconciliation see it; the journal below posts it
+    INSERT INTO public.payments (department, method, amount, reference, payer, source_table, source_id, received_by, post_ledger, business_date)
+    VALUES ('rooms', m, NEW.payment_received, NEW.payment_reference, NEW.guest_name, 'checkout_settlements', NEW.id::TEXT, COALESCE(NEW.settled_by, auth.uid()), false, current_date);
+    lines := lines || jsonb_build_array(jsonb_build_object('code', public.method_account(m), 'debit', NEW.payment_received));
+  END IF;
+  IF COALESCE(NEW.deposit_paid, 0) > 0 THEN lines := lines || jsonb_build_array(jsonb_build_object('code', '2200', 'debit', NEW.deposit_paid)); END IF;
+  IF NEW.balance > 0.009 THEN lines := lines || jsonb_build_array(jsonb_build_object('code', '1100', 'debit', NEW.balance)); END IF;
+
+  -- Rooms: net to 4000, each tax to its own payable account.
+  IF rev > 0 THEN
+    split := public.tax_split(rev, 'rooms');
+    lines := lines || jsonb_build_array(jsonb_build_object('code', '4000', 'credit', (split ->> 'net')::NUMERIC));
+    FOR comp IN SELECT * FROM jsonb_array_elements(split -> 'components') LOOP
+      IF (comp ->> 'amount')::NUMERIC > 0 THEN
+        lines := lines || jsonb_build_array(jsonb_build_object('code', comp ->> 'account', 'credit', (comp ->> 'amount')::NUMERIC));
+      END IF;
+    END LOOP;
+  END IF;
+
+  -- Extras: add up each tax department's lines, split each once; the net of all of them goes to 4400.
+  IF ex > 0 THEN
+    FOR grp IN
+      SELECT public.tax_department(x ->> 'source') AS dept, SUM(COALESCE((x ->> 'amount')::NUMERIC, 0)) AS amount
+      FROM jsonb_array_elements(COALESCE(NEW.extras, '[]'::jsonb)) x GROUP BY 1
+    LOOP
+      ex_listed := ex_listed + grp.amount;
+      split := public.tax_split(grp.amount, grp.dept);
+      ex_net := ex_net + (split ->> 'net')::NUMERIC;
+      FOR comp IN SELECT * FROM jsonb_array_elements(split -> 'components') LOOP
+        IF (comp ->> 'amount')::NUMERIC > 0 THEN
+          lines := lines || jsonb_build_array(jsonb_build_object('code', comp ->> 'account', 'credit', (comp ->> 'amount')::NUMERIC));
+        END IF;
+      END LOOP;
+    END LOOP;
+    ex_net := ex_net + (ex - ex_listed);   -- anything not itemised stays untaxed so the journal still balances
+    IF ex_net > 0 THEN lines := lines || jsonb_build_array(jsonb_build_object('code', '4400', 'credit', ex_net)); END IF;
+  END IF;
+
+  IF NEW.balance < -0.009 THEN
+    refund := -NEW.balance;   -- deposit larger than the bill: the excess goes back to the guest
+    lines := lines || jsonb_build_array(jsonb_build_object('code', '1000', 'credit', refund));
+  END IF;
+  IF jsonb_array_length(lines) >= 2 THEN
+    PERFORM public.gl_post(COALESCE(NEW.check_out_date::DATE, current_date), 'Check-out settlement: ' || NEW.guest_name, 'checkout_settlements', NEW.id::TEXT, lines);
+  END IF;
+  RETURN NEW;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ===================== 20261124_room_posting_checked_in_only.sql =====================
+-- =====================================================================================
+-- Charges can only be posted to a room that has a checked-in guest.
+-- The bar, restaurant and service screens already list only checked-in guests, but nothing stopped a stale list,
+-- a typed room number or a direct API call from putting a charge on a vacant or checked-out room, where it would be
+-- stranded (check-out only collects charges made during the current stay).
+--   * room_has_checked_in_guest(room)  true when a guest (or reservation) in that room is currently 'Checked In'
+--   * restaurant_orders: a room-service order needs a checked-in room (checked on insert, or when the room changes)
+--   * service_requests: a request for a priced service needs a checked-in room. Free requests (housekeeping,
+--     maintenance, a vacant room being cleaned) are not charges and stay unrestricted.
+-- Existing rows are not touched, and an order or request already on a room can still be completed, paid or
+-- cancelled after the guest leaves: only creating or moving a charge is checked.
+-- Safe to run more than once. Needs 20261113 (checkout security).
+-- =====================================================================================
+
+-- p_room may be a room id, a room number, or text such as 'Room 201'.
+CREATE OR REPLACE FUNCTION public.room_has_checked_in_guest(p_room TEXT) RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  WITH k AS (SELECT regexp_replace(lower(btrim(coalesce(p_room, ''))), '^room[[:space:]]*', '') AS key)
+  SELECT EXISTS (
+    SELECT 1 FROM public.rooms r, k
+    WHERE k.key <> '' AND (r.id::TEXT = k.key OR r.room_number::TEXT = k.key)
+      AND (
+        EXISTS (SELECT 1 FROM public.guests g
+                 WHERE g.room IN (r.id::TEXT, r.room_number::TEXT)
+                   AND lower(replace(coalesce(g.status, ''), '_', ' ')) = 'checked in')
+        OR EXISTS (SELECT 1 FROM public.reservations x WHERE x.room_id = r.id AND x.status = 'Checked In')
+      )
+  );
+$$;
+REVOKE ALL ON FUNCTION public.room_has_checked_in_guest(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.room_has_checked_in_guest(TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.room_service_order_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.order_type = 'room-service' AND COALESCE(NEW.status, '') <> 'cancelled'
+     AND (TG_OP = 'INSERT' OR NEW.room_number IS DISTINCT FROM OLD.room_number OR NEW.order_type IS DISTINCT FROM OLD.order_type)
+     AND NOT public.room_has_checked_in_guest(NEW.room_number::TEXT) THEN
+    RAISE EXCEPTION 'Room % has no checked-in guest. Charges can only be posted to rooms with a checked-in guest.', COALESCE(NEW.room_number::TEXT, '(none)')
+      USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS restaurant_orders_room_guard ON public.restaurant_orders;
+CREATE TRIGGER restaurant_orders_room_guard BEFORE INSERT OR UPDATE OF room_number, order_type ON public.restaurant_orders
+  FOR EACH ROW EXECUTE FUNCTION public.room_service_order_guard();
+
+CREATE OR REPLACE FUNCTION public.service_request_room_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE priced BOOLEAN;
+BEGIN
+  IF COALESCE(NEW.status, '') = 'Cancelled' THEN RETURN NEW; END IF;
+  IF TG_OP = 'UPDATE' AND NEW.room IS NOT DISTINCT FROM OLD.room AND NEW.service_id IS NOT DISTINCT FROM OLD.service_id THEN RETURN NEW; END IF;
+  SELECT COALESCE(s.price, 0) > 0 INTO priced FROM public.services s WHERE s.id = NEW.service_id;
+  IF COALESCE(priced, false) AND NOT public.room_has_checked_in_guest(NEW.room) THEN
+    RAISE EXCEPTION '% has no checked-in guest. A charged service can only be posted to a room with a checked-in guest.', NEW.room
+      USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS service_requests_room_guard ON public.service_requests;
+CREATE TRIGGER service_requests_room_guard BEFORE INSERT OR UPDATE OF room, service_id ON public.service_requests
+  FOR EACH ROW EXECUTE FUNCTION public.service_request_room_guard();
+
+NOTIFY pgrst, 'reload schema';
+
+-- ===================== 20261125_department_managers.sql =====================
+-- =====================================================================================
+-- Department managers and Food & Beverage permissions.
+--   * New roles 'fb_manager' and 'housekeeping_manager'. They are NOT hotel managers: app_is_manager() (reports, approvals,
+--     deleting financial records, ...) still means admin / administrator / manager only.
+--   * Menu management is its own page ('menu'): the menu categories and items moved off the 'bar' page, so a waiter can
+--     sell and take orders without being able to add, re-price or remove menu items.
+--   * Food & Beverage staff (anyone in that department who is not the F&B manager or a hotel manager) can no longer
+--     change stock, the menu, purchasing or recipes. This applies by default, with no per-user override needed, and is
+--     enforced here, not just hidden in the screens.
+--   * The two roles are also added to the database policies for the tables they manage (see the end of this file).
+--   * Selling still deducts stock: a bar or restaurant sale writes an inventory_transactions row of type 'sale', which stays
+--     open to every staff member. Receiving, adjusting, consuming or transferring stock needs Inventory access.
+-- A saved per-user override (Access Control > Page access) still wins over these defaults, in either direction.
+-- Safe to run more than once. Needs 20261121 (page permissions) and 20261022 (authorization).
+-- =====================================================================================
+
+-- The signed-in user's department as a plain key: 'Food & Beverage' and 'food_beverage' both give 'food_beverage'.
+CREATE OR REPLACE FUNCTION public.app_dept_key() RETURNS TEXT
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT regexp_replace(lower(btrim(coalesce(department, ''))), '[^a-z]+', '_', 'g')
+  FROM public.user_profiles WHERE user_id = auth.uid() LIMIT 1;
+$$;
+GRANT EXECUTE ON FUNCTION public.app_dept_key() TO authenticated;
+
+-- What a user may do on a page when nobody has saved an override for them.
+CREATE OR REPLACE FUNCTION public.app_default_allows(p_page TEXT) RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT NOT (
+    p_page IN ('menu', 'inventory', 'procurement', 'recipes')
+    AND coalesce(public.app_dept_key(), '') = 'food_beverage'
+    AND coalesce(public.app_role(), '') NOT IN ('fb_manager', 'admin', 'administrator', 'manager', 'accountant')
+  );
+$$;
+GRANT EXECUTE ON FUNCTION public.app_default_allows(TEXT) TO authenticated;
+
+-- Same check as before; the only change is what happens when the user has no row for the page.
+CREATE OR REPLACE FUNCTION public.app_page_allows(p_page TEXT, p_action TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE r public.user_page_permissions;
+BEGIN
+  IF auth.uid() IS NULL OR public.app_is_manager() THEN RETURN true; END IF;
+  SELECT * INTO r FROM public.user_page_permissions WHERE user_id = auth.uid() AND page_key = p_page;
+  IF NOT FOUND THEN RETURN public.app_default_allows(p_page); END IF;
+  RETURN CASE p_action
+    WHEN 'view' THEN r.can_view
+    WHEN 'create' THEN r.can_create
+    WHEN 'edit' THEN r.can_edit
+    WHEN 'delete' THEN r.can_delete
+    ELSE false
+  END;
+END $$;
+GRANT EXECUTE ON FUNCTION public.app_page_allows(TEXT, TEXT) TO authenticated;
+
+-- Menu categories and items belong to the 'menu' page, not 'bar'.
+DO $$
+DECLARE tbl TEXT; cmd TEXT; act TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY['restaurant_categories', 'restaurant_menu_items'] LOOP
+    IF to_regclass('public.' || tbl) IS NULL THEN CONTINUE; END IF;
+    FOREACH cmd IN ARRAY ARRAY['INSERT', 'UPDATE', 'DELETE'] LOOP
+      act := CASE cmd WHEN 'INSERT' THEN 'create' WHEN 'UPDATE' THEN 'edit' ELSE 'delete' END;
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'pageperm_' || lower(cmd), tbl);
+      EXECUTE format('CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR %s %s (public.app_page_allows(%L, %L))',
+        'pageperm_' || lower(cmd), tbl, cmd, CASE WHEN cmd = 'INSERT' THEN 'WITH CHECK' ELSE 'USING' END, 'menu', act);
+    END LOOP;
+  END LOOP;
+
+  -- Stock movements: a sale (what the bar and restaurant record) is open to all staff; everything else is Inventory.
+  IF to_regclass('public.inventory_transactions') IS NOT NULL THEN
+    DROP POLICY IF EXISTS pageperm_insert ON public.inventory_transactions;
+    CREATE POLICY pageperm_insert ON public.inventory_transactions AS RESTRICTIVE FOR INSERT
+      WITH CHECK (transaction_type = 'sale' OR public.app_page_allows('inventory', 'create'));
+    DROP POLICY IF EXISTS pageperm_update ON public.inventory_transactions;
+    CREATE POLICY pageperm_update ON public.inventory_transactions AS RESTRICTIVE FOR UPDATE
+      USING (public.app_page_allows('inventory', 'edit'));
+    DROP POLICY IF EXISTS pageperm_delete ON public.inventory_transactions;
+    CREATE POLICY pageperm_delete ON public.inventory_transactions AS RESTRICTIVE FOR DELETE
+      USING (public.app_page_allows('inventory', 'delete'));
+  END IF;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Database access for the two new roles.
+-- Older policies name roles one by one ('admin', 'manager', 'staff'), so a new role would be refused the very tables it
+-- manages. These add the department managers to exactly those tables. The page-permission policies above still apply to them.
+--   F&B manager:          menu, orders and tables, stock items and categories, recipes
+--   Housekeeping manager: stock items and categories (linen and cleaning supplies)
+-- Purchase orders, suppliers and supplier invoices stay with the hotel's managers and finance for now.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY['restaurant_categories', 'restaurant_menu_items', 'restaurant_orders', 'restaurant_order_items',
+                             'restaurant_reservations', 'restaurant_tables', 'recipes', 'recipe_ingredients'] LOOP
+    IF to_regclass('public.' || tbl) IS NULL THEN CONTINUE; END IF;
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'fb_manager_manage', tbl);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (public.app_role() = %L) WITH CHECK (public.app_role() = %L)',
+      'fb_manager_manage', tbl, 'fb_manager', 'fb_manager');
+  END LOOP;
+  FOREACH tbl IN ARRAY ARRAY['inventory_items', 'inventory_categories'] LOOP
+    IF to_regclass('public.' || tbl) IS NULL THEN CONTINUE; END IF;
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'dept_managers_manage', tbl);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (public.app_role() IN (%L, %L)) WITH CHECK (public.app_role() IN (%L, %L))',
+      'dept_managers_manage', tbl, 'fb_manager', 'housekeeping_manager', 'fb_manager', 'housekeeping_manager');
+  END LOOP;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ===================== 20261126_end_of_day.sql =====================
+-- Bar End of Day and waiter names.
+--
+--   * Every restaurant/bar order records WHO sold it: server_id (forced to the signed-in user for non-managers) and server_name.
+--   * Business day = Ghana calendar day (Africa/Accra, UTC+0, no daylight saving). It closes at 12:00 AM.
+--   * A waiter closes ONLY their own sales (close_my_day). Midnight is a hard cut: close_overdue_days() closes every earlier
+--     day for everybody; it is run by pg_cron when available and also by the app whenever someone opens the bar.
+--   * Orders still open at the cut (not served/paid) are flagged carried_over and stay editable; everything else on a closed
+--     day is locked. Only a manager can reopen a day (reopen_day), and every close and reopen is written to day_close_log.
+--   * A waiter who has closed cannot ring up new sales that day.
+
+ALTER TABLE public.restaurant_orders
+  ADD COLUMN IF NOT EXISTS server_name   TEXT,
+  ADD COLUMN IF NOT EXISTS business_date DATE,
+  ADD COLUMN IF NOT EXISTS carried_over  BOOLEAN NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.app_business_date(ts timestamptz DEFAULT now()) RETURNS date
+LANGUAGE sql STABLE AS $$ SELECT (ts AT TIME ZONE 'Africa/Accra')::date $$;
+
+UPDATE public.restaurant_orders SET business_date = public.app_business_date(created_at) WHERE business_date IS NULL;
+UPDATE public.restaurant_orders o SET server_name = p.full_name
+  FROM public.user_profiles p WHERE p.user_id = o.server_id AND o.server_name IS NULL;
+CREATE INDEX IF NOT EXISTS restaurant_orders_day_server_idx ON public.restaurant_orders (business_date, server_id);
+
+-- ---------------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.waiter_day_closes (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_date DATE NOT NULL,
+  server_id     UUID NOT NULL,
+  server_name   TEXT,
+  close_type    TEXT NOT NULL CHECK (close_type IN ('manual', 'auto')),
+  orders_count  INTEGER NOT NULL DEFAULT 0,
+  gross_total   NUMERIC(12,2) NOT NULL DEFAULT 0,
+  by_method     JSONB NOT NULL DEFAULT '{}'::jsonb,   -- {"cash": 120.00, "card": 40.00, "room_charge": 15.00}
+  open_orders   INTEGER NOT NULL DEFAULT 0,           -- carried over to the next day
+  open_amount   NUMERIC(12,2) NOT NULL DEFAULT 0,
+  cash_counted  NUMERIC(12,2),                        -- what the waiter handed in (optional)
+  over_short    NUMERIC(12,2),                        -- cash_counted - cash sales; negative = short
+  closed_by     UUID,
+  closed_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (business_date, server_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.business_days (
+  business_date DATE PRIMARY KEY,
+  close_type    TEXT NOT NULL CHECK (close_type IN ('manual', 'auto')),
+  closed_by     UUID,
+  closed_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.day_close_log (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  business_date DATE NOT NULL,
+  server_id     UUID,                                  -- null = the whole business day
+  action        TEXT NOT NULL CHECK (action IN ('close', 'auto_close', 'reopen')),
+  reason        TEXT,
+  actor         UUID,
+  at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.waiter_day_closes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.business_days     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.day_close_log     ENABLE ROW LEVEL SECURITY;
+
+-- Everything is written through the functions below; the app only reads.
+DROP POLICY IF EXISTS waiter_closes_read ON public.waiter_day_closes;
+CREATE POLICY waiter_closes_read ON public.waiter_day_closes FOR SELECT TO authenticated
+  USING (server_id = auth.uid() OR public.app_is_manager() OR public.app_role() IN ('fb_manager', 'accountant'));
+DROP POLICY IF EXISTS business_days_read ON public.business_days;
+CREATE POLICY business_days_read ON public.business_days FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS close_log_read ON public.day_close_log;
+CREATE POLICY close_log_read ON public.day_close_log FOR SELECT TO authenticated
+  USING (public.app_is_manager() OR public.app_role() IN ('fb_manager', 'accountant'));
+REVOKE INSERT, UPDATE, DELETE ON public.waiter_day_closes, public.business_days, public.day_close_log FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Helpers
+-- ---------------------------------------------------------------------------
+-- An order is "open" while it still needs work: not finished, or finished but not yet paid (a room charge settles at checkout).
+CREATE OR REPLACE FUNCTION public.order_is_open(status TEXT, payment_status TEXT, payment_method TEXT) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT coalesce(status, '') NOT IN ('completed', 'cancelled')
+      OR (coalesce(status, '') <> 'cancelled' AND coalesce(payment_status, 'unpaid') = 'unpaid' AND coalesce(payment_method, '') <> 'room_charge')
+$$;
+
+CREATE OR REPLACE FUNCTION public.day_is_closed(p_date date, p_server uuid DEFAULT NULL) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.business_days WHERE business_date = p_date)
+      OR (p_server IS NOT NULL AND EXISTS (SELECT 1 FROM public.waiter_day_closes WHERE business_date = p_date AND server_id = p_server));
+$$;
+
+-- Totals for one waiter and day, as JSON. Open orders are listed apart and are not part of the sales total.
+CREATE OR REPLACE FUNCTION public.waiter_day_totals(p_date date, p_server uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH o AS (
+    SELECT * FROM public.restaurant_orders
+    WHERE business_date = p_date AND server_id = p_server AND status <> 'cancelled'
+  ), m AS (
+    SELECT coalesce(nullif(payment_method, ''), 'unknown') AS method, sum(total_amount) AS amount
+    FROM o WHERE NOT public.order_is_open(status, payment_status, payment_method) GROUP BY 1
+  )
+  SELECT jsonb_build_object(
+    'orders_count', (SELECT count(*) FROM o WHERE NOT public.order_is_open(status, payment_status, payment_method)),
+    'gross_total',  coalesce((SELECT sum(amount) FROM m), 0),
+    'by_method',    coalesce((SELECT jsonb_object_agg(method, round(amount, 2)) FROM m), '{}'::jsonb),
+    'open_orders',  (SELECT count(*) FROM o WHERE public.order_is_open(status, payment_status, payment_method)),
+    'open_amount',  coalesce((SELECT sum(total_amount) FROM o WHERE public.order_is_open(status, payment_status, payment_method)), 0)
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.waiter_name_of(p_user uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(nullif(trim(p.full_name), ''), (SELECT email FROM auth.users u WHERE u.id = p_user)) FROM (SELECT p_user) x
+  LEFT JOIN public.user_profiles p ON p.user_id = x.p_user;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Orders: stamp the waiter and the business date; refuse sales after the waiter or the day has closed; lock closed sales
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.restaurant_orders_waiter() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- A waiter's sales are theirs: only managers may record a sale under someone else's name.
+    IF auth.uid() IS NOT NULL AND NOT public.app_is_manager() THEN NEW.server_id := auth.uid();
+    ELSE NEW.server_id := coalesce(NEW.server_id, auth.uid());
+    END IF;
+    NEW.business_date := public.app_business_date();
+    IF NEW.server_id IS NOT NULL AND (NEW.server_name IS NULL OR trim(NEW.server_name) = '') THEN
+      NEW.server_name := public.waiter_name_of(NEW.server_id);
+    END IF;
+    IF public.day_is_closed(NEW.business_date, NEW.server_id) THEN
+      RAISE EXCEPTION 'Your day is closed - no new sales can be added for % until a manager reopens it', NEW.business_date USING ERRCODE = '22023';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- UPDATE: waiter, date and carry flag are not editable by hand
+  NEW.server_id := OLD.server_id; NEW.server_name := OLD.server_name; NEW.business_date := OLD.business_date;
+  IF coalesce(current_setting('app.eod_internal', true), '') <> '1' THEN NEW.carried_over := OLD.carried_over; END IF;
+  RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.restaurant_orders_lock() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  -- A room charge is settled at the guest's checkout, long after the day closed: that one change is always allowed.
+  IF TG_OP = 'UPDATE' AND OLD.payment_method = 'room_charge' AND coalesce(OLD.payment_status, 'unpaid') = 'unpaid'
+     AND NEW.total_amount IS NOT DISTINCT FROM OLD.total_amount AND NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    RETURN NEW;
+  END IF;
+  IF OLD.business_date IS NOT NULL AND public.day_is_closed(OLD.business_date, OLD.server_id)
+     AND NOT public.order_is_open(OLD.status, OLD.payment_status, OLD.payment_method) THEN
+    RAISE EXCEPTION 'This sale belongs to the closed day %. A manager must reopen the day first.', OLD.business_date USING ERRCODE = '22023';
+  END IF;
+  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END $$;
+
+DROP TRIGGER IF EXISTS restaurant_orders_waiter_trg ON public.restaurant_orders;
+CREATE TRIGGER restaurant_orders_waiter_trg BEFORE INSERT OR UPDATE ON public.restaurant_orders
+  FOR EACH ROW EXECUTE FUNCTION public.restaurant_orders_waiter();
+DROP TRIGGER IF EXISTS restaurant_orders_lock_trg ON public.restaurant_orders;
+CREATE TRIGGER restaurant_orders_lock_trg BEFORE UPDATE OR DELETE ON public.restaurant_orders
+  FOR EACH ROW EXECUTE FUNCTION public.restaurant_orders_lock();
+
+CREATE OR REPLACE FUNCTION public.restaurant_order_items_lock() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE o public.restaurant_orders;
+BEGIN
+  SELECT * INTO o FROM public.restaurant_orders WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.order_id ELSE NEW.order_id END;
+  IF FOUND AND o.business_date IS NOT NULL AND public.day_is_closed(o.business_date, o.server_id)
+     AND NOT public.order_is_open(o.status, o.payment_status, o.payment_method) THEN
+    RAISE EXCEPTION 'This sale belongs to the closed day %. A manager must reopen the day first.', o.business_date USING ERRCODE = '22023';
+  END IF;
+  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END $$;
+
+DROP TRIGGER IF EXISTS restaurant_order_items_lock_trg ON public.restaurant_order_items;
+CREATE TRIGGER restaurant_order_items_lock_trg BEFORE UPDATE OR DELETE ON public.restaurant_order_items
+  FOR EACH ROW EXECUTE FUNCTION public.restaurant_order_items_lock();
+
+-- ---------------------------------------------------------------------------
+-- Closing
+-- ---------------------------------------------------------------------------
+-- Writes one waiter's close row, flags their open orders as carried over, logs it. Internal.
+CREATE OR REPLACE FUNCTION public.waiter_close_internal(p_date date, p_server uuid, p_type text, p_actor uuid, p_cash_counted numeric)
+RETURNS public.waiter_day_closes LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE t jsonb; cash numeric; r public.waiter_day_closes;
+BEGIN
+  t := public.waiter_day_totals(p_date, p_server);
+  cash := coalesce((t -> 'by_method' ->> 'cash')::numeric, 0);
+  INSERT INTO public.waiter_day_closes (business_date, server_id, server_name, close_type, orders_count, gross_total, by_method,
+                                        open_orders, open_amount, cash_counted, over_short, closed_by)
+  VALUES (p_date, p_server, public.waiter_name_of(p_server), p_type, (t ->> 'orders_count')::int, (t ->> 'gross_total')::numeric,
+          t -> 'by_method', (t ->> 'open_orders')::int, (t ->> 'open_amount')::numeric, p_cash_counted,
+          CASE WHEN p_cash_counted IS NULL THEN NULL ELSE round(p_cash_counted - cash, 2) END, p_actor)
+  RETURNING * INTO r;
+  -- Open orders are never locked, so they can be flagged after the close row exists.
+  PERFORM set_config('app.eod_internal', '1', true);
+  UPDATE public.restaurant_orders SET carried_over = true
+   WHERE business_date = p_date AND server_id = p_server AND status <> 'cancelled'
+     AND public.order_is_open(status, payment_status, payment_method);
+  PERFORM set_config('app.eod_internal', '', true);
+  INSERT INTO public.day_close_log (business_date, server_id, action, actor)
+  VALUES (p_date, p_server, CASE WHEN p_type = 'auto' THEN 'auto_close' ELSE 'close' END, p_actor);
+  RETURN r;
+END $$;
+REVOKE ALL ON FUNCTION public.waiter_close_internal(date, uuid, text, uuid, numeric) FROM PUBLIC, anon, authenticated;
+
+-- Preview of the waiter's own day (managers may look at anyone's).
+CREATE OR REPLACE FUNCTION public.my_day_summary(p_server uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE sid uuid := coalesce(p_server, auth.uid()); d date := public.app_business_date();
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in first' USING ERRCODE = '42501'; END IF;
+  IF sid <> auth.uid() AND NOT public.app_is_manager() THEN
+    RAISE EXCEPTION 'You can only see your own sales' USING ERRCODE = '42501';
+  END IF;
+  RETURN public.waiter_day_totals(d, sid) || jsonb_build_object(
+    'business_date', d, 'server_id', sid, 'server_name', public.waiter_name_of(sid), 'closed', public.day_is_closed(d, sid));
+END $$;
+
+-- A waiter's own manual close. Cannot touch anybody else's sales.
+CREATE OR REPLACE FUNCTION public.close_my_day(p_cash_counted numeric DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE d date := public.app_business_date(); r public.waiter_day_closes;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in first' USING ERRCODE = '42501'; END IF;
+  IF p_cash_counted IS NOT NULL AND p_cash_counted < 0 THEN RAISE EXCEPTION 'Cash counted cannot be negative' USING ERRCODE = '22023'; END IF;
+  IF public.day_is_closed(d, auth.uid()) THEN RAISE EXCEPTION 'Your day is already closed' USING ERRCODE = '22023'; END IF;
+  r := public.waiter_close_internal(d, auth.uid(), 'manual', auth.uid(), p_cash_counted);
+  RETURN to_jsonb(r);
+END $$;
+
+-- The midnight cut for one earlier day: closes every waiter who sold that day and had not closed, then the day itself.
+CREATE OR REPLACE FUNCTION public.close_business_day(p_date date) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE s uuid; n integer := 0;
+BEGIN
+  IF p_date >= public.app_business_date() THEN RAISE EXCEPTION 'Only a finished day can be closed' USING ERRCODE = '22023'; END IF;
+  IF EXISTS (SELECT 1 FROM public.business_days WHERE business_date = p_date) THEN RETURN 0; END IF;
+  FOR s IN SELECT DISTINCT server_id FROM public.restaurant_orders
+           WHERE business_date = p_date AND server_id IS NOT NULL
+             AND NOT EXISTS (SELECT 1 FROM public.waiter_day_closes c WHERE c.business_date = p_date AND c.server_id = restaurant_orders.server_id)
+  LOOP
+    PERFORM public.waiter_close_internal(p_date, s, 'auto', NULL, NULL);
+    n := n + 1;
+  END LOOP;
+  INSERT INTO public.business_days (business_date, close_type, closed_by) VALUES (p_date, 'auto', NULL) ON CONFLICT DO NOTHING;
+  INSERT INTO public.day_close_log (business_date, server_id, action) VALUES (p_date, NULL, 'auto_close');
+  RETURN n;
+END $$;
+REVOKE ALL ON FUNCTION public.close_business_day(date) FROM PUBLIC, anon, authenticated;
+
+-- Closes every finished day not closed yet, starting from the day this feature was installed. Safe for anyone to call:
+-- it can only do what midnight does anyway. Run by pg_cron at 00:00 and by the app as a catch-up.
+INSERT INTO public.hotel_settings (key, value) VALUES ('eod_start', to_jsonb(public.app_business_date()::text))
+ON CONFLICT (key) DO NOTHING;
+
+GRANT EXECUTE ON FUNCTION public.my_day_summary(uuid), public.close_my_day(numeric) TO authenticated;
+
+-- Manager-only. Reopens one waiter's day (p_server given) or the whole business day (null), with a mandatory reason.
+CREATE OR REPLACE FUNCTION public.reopen_day(p_date date, p_server uuid, p_reason text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.app_is_manager() THEN RAISE EXCEPTION 'Only a manager can reopen a day' USING ERRCODE = '42501'; END IF;
+  IF p_reason IS NULL OR length(trim(p_reason)) < 5 THEN RAISE EXCEPTION 'Give a reason for reopening' USING ERRCODE = '22023'; END IF;
+  IF p_server IS NULL THEN
+    DELETE FROM public.business_days WHERE business_date = p_date;
+    DELETE FROM public.waiter_day_closes WHERE business_date = p_date;
+  ELSE
+    DELETE FROM public.waiter_day_closes WHERE business_date = p_date AND server_id = p_server;
+    -- one waiter reopened: the day as a whole is open again too, or his sales would stay locked
+    DELETE FROM public.business_days WHERE business_date = p_date;
+  END IF;
+  INSERT INTO public.day_close_log (business_date, server_id, action, reason, actor) VALUES (p_date, p_server, 'reopen', trim(p_reason), auth.uid());
+END $$;
+GRANT EXECUTE ON FUNCTION public.reopen_day(date, uuid, text) TO authenticated;
+
+-- A reopened day stays open until a manager closes it again (close_day); the midnight sweep leaves it alone.
+CREATE OR REPLACE FUNCTION public.close_overdue_days_guard(d date) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT NOT EXISTS (
+    SELECT 1 FROM public.day_close_log r
+    WHERE r.business_date = d AND r.action = 'reopen'
+      AND NOT EXISTS (SELECT 1 FROM public.day_close_log c WHERE c.business_date = d AND c.server_id IS NULL AND c.action <> 'reopen' AND c.id > r.id));
+$$;
+
+CREATE OR REPLACE FUNCTION public.close_day(p_date date) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.app_is_manager() THEN RAISE EXCEPTION 'Only a manager can close a past day' USING ERRCODE = '42501'; END IF;
+  RETURN public.close_business_day(p_date);
+END $$;
+GRANT EXECUTE ON FUNCTION public.close_day(date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.close_overdue_days() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE start_d date; d date; n integer := 0;
+BEGIN
+  SELECT (value #>> '{}')::date INTO start_d FROM public.hotel_settings WHERE key = 'eod_start';
+  start_d := coalesce(start_d, public.app_business_date());
+  FOR d IN SELECT g::date FROM generate_series(start_d, public.app_business_date() - 1, interval '1 day') g
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM public.business_days WHERE business_date = d) AND public.close_overdue_days_guard(d) THEN
+      PERFORM public.close_business_day(d);
+      n := n + 1;
+    END IF;
+  END LOOP;
+  RETURN n;
+END $$;
+GRANT EXECUTE ON FUNCTION public.close_overdue_days() TO authenticated;
+
+-- Midnight, Ghana time (UTC+0 all year). Skipped quietly where pg_cron is not installed; the app's catch-up covers it.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    PERFORM cron.schedule('bar-end-of-day', '0 0 * * *', 'SELECT public.close_overdue_days()');
+  END IF;
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'pg_cron schedule skipped: %', SQLERRM;
+END $$;
+
+-- ===================== 20261127_housekeeping_workflow.sql =====================
+-- Housekeeping and maintenance workflow: staff do the work, the housekeeping manager signs it off.
+--
+--   * Tasks: staff move a task to 'Awaiting Check' when the work is done. Only the housekeeping manager (or a hotel manager
+--     / admin) can set 'Completed' or take a task back out of it. Who submitted and who approved is recorded.
+--   * Room cleaning: housekeepers can set a room to 'Dirty' or 'Awaiting Inspection' (new). 'Clean', 'Inspected' and
+--     'Out of Service' are set by the housekeeping manager. A room waiting for inspection is not ready for check-in
+--     (the existing check-in gates only accept Clean / Inspected).
+--   * Maintenance tickets: staff open them and mark them 'In Progress'; only the housekeeping manager resolves or cancels.
+--     Resolving puts the room back to Available but 'Awaiting Inspection', and only when no other ticket is still open on it.
+--   * housekeeping_daily_report(date): the manager's end-of-day picture.
+
+CREATE OR REPLACE FUNCTION public.app_is_housekeeping_authority() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(public.app_role() IN ('admin', 'administrator', 'manager', 'housekeeping_manager'), false);
+$$;
+GRANT EXECUTE ON FUNCTION public.app_is_housekeeping_authority() TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Tasks
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN SELECT conname FROM pg_constraint WHERE conrelid = 'public.tasks'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) ILIKE '%status%' LOOP
+    EXECUTE format('ALTER TABLE public.tasks DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+ALTER TABLE public.tasks
+  ADD CONSTRAINT tasks_status_check CHECK (status IN ('Pending', 'In Progress', 'Awaiting Check', 'Completed', 'Cancelled')),
+  ADD COLUMN IF NOT EXISTS submitted_by UUID,
+  ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS completed_by UUID,
+  ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+
+CREATE OR REPLACE FUNCTION public.tasks_signoff_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE old_status text := CASE WHEN TG_OP = 'UPDATE' THEN OLD.status END;
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.app_is_housekeeping_authority() THEN
+    IF NEW.status = 'Completed' AND old_status IS DISTINCT FROM 'Completed' THEN
+      RAISE EXCEPTION 'Only the housekeeping manager can mark a task Completed - send it for checking instead' USING ERRCODE = '42501';
+    END IF;
+    IF old_status = 'Completed' AND NEW.status <> 'Completed' THEN
+      RAISE EXCEPTION 'Only the housekeeping manager can reopen a completed task' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  IF NEW.status = 'Awaiting Check' AND old_status IS DISTINCT FROM 'Awaiting Check' THEN
+    NEW.submitted_by := auth.uid(); NEW.submitted_at := now();
+  END IF;
+  IF NEW.status = 'Completed' AND old_status IS DISTINCT FROM 'Completed' THEN
+    NEW.completed_by := auth.uid(); NEW.completed_at := now();
+  ELSIF NEW.status <> 'Completed' THEN
+    NEW.completed_by := NULL; NEW.completed_at := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS tasks_signoff_guard_trg ON public.tasks;
+CREATE TRIGGER tasks_signoff_guard_trg BEFORE INSERT OR UPDATE ON public.tasks
+  FOR EACH ROW EXECUTE FUNCTION public.tasks_signoff_guard();
+
+-- ---------------------------------------------------------------------------
+-- Room cleaning status
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.rooms DROP CONSTRAINT IF EXISTS rooms_housekeeping_status_check;
+ALTER TABLE public.rooms ADD CONSTRAINT rooms_housekeeping_status_check
+  CHECK (housekeeping_status IN ('Clean', 'Dirty', 'Awaiting Inspection', 'Inspected', 'Out of Service'));
+
+CREATE OR REPLACE FUNCTION public.rooms_housekeeping_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.housekeeping_status IS DISTINCT FROM OLD.housekeeping_status
+     AND auth.uid() IS NOT NULL AND NOT public.app_is_housekeeping_authority()
+     AND NEW.housekeeping_status NOT IN ('Dirty', 'Awaiting Inspection') THEN
+    RAISE EXCEPTION 'Only the housekeeping manager can mark a room % - send it for inspection instead', NEW.housekeeping_status USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS rooms_housekeeping_guard_trg ON public.rooms;
+CREATE TRIGGER rooms_housekeeping_guard_trg BEFORE UPDATE ON public.rooms
+  FOR EACH ROW EXECUTE FUNCTION public.rooms_housekeeping_guard();
+
+-- ---------------------------------------------------------------------------
+-- Maintenance tickets
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.maintenance_tickets
+  ADD COLUMN IF NOT EXISTS resolved_by UUID,
+  ADD COLUMN IF NOT EXISTS resolution_note TEXT;
+
+CREATE OR REPLACE FUNCTION public.maintenance_signoff_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF auth.uid() IS NOT NULL AND NOT public.app_is_housekeeping_authority() AND NEW.status IN ('Resolved', 'Cancelled') THEN
+      RAISE EXCEPTION 'A new ticket cannot start out resolved' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF auth.uid() IS NOT NULL AND NOT public.app_is_housekeeping_authority()
+       AND (NEW.status IN ('Resolved', 'Cancelled') OR OLD.status IN ('Resolved', 'Cancelled')) THEN
+      RAISE EXCEPTION 'Only the housekeeping manager can resolve, cancel or reopen a maintenance ticket' USING ERRCODE = '42501';
+    END IF;
+    IF NEW.status = 'Resolved' THEN
+      NEW.resolved_at := coalesce(NEW.resolved_at, now()); NEW.resolved_by := auth.uid();
+    ELSIF NEW.status NOT IN ('Resolved') THEN
+      NEW.resolved_at := NULL; NEW.resolved_by := NULL;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS maintenance_signoff_guard_trg ON public.maintenance_tickets;
+CREATE TRIGGER maintenance_signoff_guard_trg BEFORE INSERT OR UPDATE ON public.maintenance_tickets
+  FOR EACH ROW EXECUTE FUNCTION public.maintenance_signoff_guard();
+
+-- When the last open ticket on a room is resolved or cancelled the room returns to Available, to be inspected before use.
+CREATE OR REPLACE FUNCTION public.maintenance_release_room() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.status IN ('Resolved', 'Cancelled') AND OLD.status NOT IN ('Resolved', 'Cancelled')
+     AND NOT EXISTS (SELECT 1 FROM public.maintenance_tickets WHERE room_id = NEW.room_id AND status IN ('Open', 'In Progress') AND id <> NEW.id) THEN
+    UPDATE public.rooms SET status = 'Available', housekeeping_status = 'Awaiting Inspection', updated_at = now()
+     WHERE id = NEW.room_id AND status = 'Maintenance';
+  END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS maintenance_release_room_trg ON public.maintenance_tickets;
+CREATE TRIGGER maintenance_release_room_trg AFTER UPDATE OF status ON public.maintenance_tickets
+  FOR EACH ROW EXECUTE FUNCTION public.maintenance_release_room();
+
+-- ---------------------------------------------------------------------------
+-- Daily report for the housekeeping manager
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.housekeeping_daily_report(p_date date DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE d date := coalesce(p_date, (now() AT TIME ZONE 'Africa/Accra')::date);
+BEGIN
+  IF NOT public.app_is_housekeeping_authority() THEN RAISE EXCEPTION 'Only the housekeeping manager can see this report' USING ERRCODE = '42501'; END IF;
+  RETURN jsonb_build_object(
+    'date', d,
+    'rooms_by_status', coalesce((SELECT jsonb_object_agg(s, n) FROM (SELECT coalesce(housekeeping_status, 'Clean') s, count(*) n FROM public.rooms GROUP BY 1) x), '{}'::jsonb),
+    'rooms_in_maintenance', (SELECT count(*) FROM public.rooms WHERE status = 'Maintenance'),
+    'tasks_completed', (SELECT count(*) FROM public.tasks WHERE (completed_at AT TIME ZONE 'Africa/Accra')::date = d),
+    'tasks_awaiting_check', (SELECT count(*) FROM public.tasks WHERE status = 'Awaiting Check'),
+    'tasks_open', (SELECT count(*) FROM public.tasks WHERE status IN ('Pending', 'In Progress')),
+    'tickets_opened', (SELECT count(*) FROM public.maintenance_tickets WHERE (created_at AT TIME ZONE 'Africa/Accra')::date = d),
+    'tickets_resolved', (SELECT count(*) FROM public.maintenance_tickets WHERE (resolved_at AT TIME ZONE 'Africa/Accra')::date = d),
+    'tickets_open', (SELECT count(*) FROM public.maintenance_tickets WHERE status IN ('Open', 'In Progress')),
+    'room_status_changes', (SELECT count(*) FROM public.housekeeping_log WHERE (created_at AT TIME ZONE 'Africa/Accra')::date = d)
+  );
+END $$;
+GRANT EXECUTE ON FUNCTION public.housekeeping_daily_report(date) TO authenticated;
+
+-- ===================== 20261128_procurement_workflow.sql =====================
+-- Procurement workflow: store requisition -> approval -> issue; goods received note with waybill; document checks before payment.
+--
+--   * Store requisition: any active staff member asks the store for items for their department's location. The department head
+--     (F&B manager, housekeeping manager) or a hotel manager approves quantities; a different person with Inventory
+--     access issues them from the Main Store, which moves the stock to the department's location. Nobody approves or issues
+--     their own request.
+--   * Goods received note (GRN): receiving goods now records the supplier's waybill / delivery note number, who delivered and the
+--     receiver's name. (Waybill or delivery note is required.) GRNs stay immutable.
+--   * Supplier invoices: before payment, finance must tick and reference the proforma invoice, the TAX invoice and the waybill.
+--     pay_supplier_invoice() refuses until all three are checked.
+
+-- ---------------------------------------------------------------------------
+-- Store requisition
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.inventory_requests
+  ADD COLUMN IF NOT EXISTS req_no BIGINT GENERATED BY DEFAULT AS IDENTITY,
+  ADD COLUMN IF NOT EXISTS deliver_to TEXT,
+  ADD COLUMN IF NOT EXISTS decision_note TEXT,
+  ADD COLUMN IF NOT EXISTS issued_by_name TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS inventory_requests_req_no_key ON public.inventory_requests (req_no);
+
+-- Status moves only through the functions below (managers could previously edit it directly).
+CREATE OR REPLACE FUNCTION public.requisition_status_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL AND current_setting('app.req_fn', true) IS DISTINCT FROM 'on'
+     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.approved_by IS DISTINCT FROM OLD.approved_by OR NEW.fulfilled_by IS DISTINCT FROM OLD.fulfilled_by) THEN
+    RAISE EXCEPTION 'Requisitions are approved and issued with the Approve and Issue buttons' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS requisition_status_guard_trg ON public.inventory_requests;
+CREATE TRIGGER requisition_status_guard_trg BEFORE UPDATE ON public.inventory_requests
+  FOR EACH ROW EXECUTE FUNCTION public.requisition_status_guard();
+
+CREATE OR REPLACE FUNCTION public.submit_store_requisition(p_items JSONB, p_deliver_to TEXT, p_notes TEXT DEFAULT NULL) RETURNS UUID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE rid UUID; line RECORD; who TEXT; dept TEXT;
+BEGIN
+  IF NOT public.app_is_active_staff() THEN RAISE EXCEPTION 'Only active staff can raise a requisition' USING ERRCODE = '42501'; END IF;
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 100 THEN
+    RAISE EXCEPTION 'Add between 1 and 100 items' USING ERRCODE = '22023';
+  END IF;
+  IF p_deliver_to IS NULL OR char_length(btrim(p_deliver_to)) NOT BETWEEN 1 AND 100 OR lower(btrim(p_deliver_to)) = 'main store' THEN
+    RAISE EXCEPTION 'Say which department location the items are for' USING ERRCODE = '22023';
+  END IF;
+  SELECT coalesce(nullif(btrim(full_name), ''), 'Staff'), coalesce(nullif(btrim(department), ''), btrim(p_deliver_to))
+    INTO who, dept FROM public.user_profiles WHERE user_id = auth.uid();
+  INSERT INTO public.inventory_requests (requested_by, requester_name, department, deliver_to, notes)
+  VALUES (auth.uid(), who, dept, btrim(p_deliver_to), nullif(btrim(p_notes), '')) RETURNING id INTO rid;
+  FOR line IN SELECT x.item_id, sum(x.quantity) AS quantity FROM jsonb_to_recordset(p_items) AS x(item_id UUID, quantity NUMERIC) GROUP BY x.item_id LOOP
+    IF line.item_id IS NULL OR line.quantity IS NULL OR line.quantity NOT BETWEEN 0.01 AND 100000 OR line.quantity <> round(line.quantity, 2) THEN
+      RAISE EXCEPTION 'Enter a valid quantity for each item' USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.inventory_request_items (request_id, item_id, item_name, quantity_requested, unit_of_measure)
+    SELECT rid, i.id, i.name, line.quantity, i.unit_of_measure FROM public.inventory_items i WHERE i.id = line.item_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'An inventory item was not found' USING ERRCODE = '22023'; END IF;
+  END LOOP;
+  RETURN rid;
+END $$;
+GRANT EXECUTE ON FUNCTION public.submit_store_requisition(JSONB, TEXT, TEXT) TO authenticated;
+
+-- May this person approve requisitions for this department?
+CREATE OR REPLACE FUNCTION public.can_approve_requisition(p_dept TEXT) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.app_is_manager()
+      OR (public.app_role() = 'fb_manager' AND lower(coalesce(p_dept, '')) ~ '(food|beverage|f&b|bar|pub|restaurant|kitchen)')
+      OR (public.app_role() = 'housekeeping_manager' AND lower(coalesce(p_dept, '')) ~ '(housekeeping|laundry|maintenance)');
+$$;
+
+-- p_lines: [{ "line_id": uuid, "quantity": n }]; omitted lines are approved as requested.
+CREATE OR REPLACE FUNCTION public.decide_store_requisition(p_request UUID, p_reject BOOLEAN DEFAULT false, p_note TEXT DEFAULT NULL, p_lines JSONB DEFAULT NULL) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r public.inventory_requests; l RECORD; q NUMERIC;
+BEGIN
+  SELECT * INTO r FROM public.inventory_requests WHERE id = p_request FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Requisition not found'; END IF;
+  IF NOT public.can_approve_requisition(coalesce(r.deliver_to, r.department)) AND NOT public.can_approve_requisition(r.department) THEN
+    RAISE EXCEPTION 'Only the department head or a manager can approve this requisition' USING ERRCODE = '42501';
+  END IF;
+  IF r.requested_by = auth.uid() THEN RAISE EXCEPTION 'You cannot approve your own requisition' USING ERRCODE = '42501'; END IF;
+  IF r.status <> 'pending' THEN RAISE EXCEPTION 'This requisition is already %', r.status USING ERRCODE = '22023'; END IF;
+  IF p_reject AND char_length(btrim(coalesce(p_note, ''))) < 3 THEN RAISE EXCEPTION 'Say why it is rejected' USING ERRCODE = '22023'; END IF;
+  PERFORM set_config('app.req_fn', 'on', true);
+  IF NOT p_reject THEN
+    FOR l IN SELECT * FROM public.inventory_request_items WHERE request_id = p_request LOOP
+      q := coalesce((SELECT (x ->> 'quantity')::NUMERIC FROM jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) x WHERE (x ->> 'line_id')::UUID = l.id), l.quantity_requested);
+      IF q < 0 OR q > l.quantity_requested OR q <> round(q, 2) THEN RAISE EXCEPTION 'Approved quantity must be between 0 and what was requested' USING ERRCODE = '22023'; END IF;
+      UPDATE public.inventory_request_items SET quantity_approved = q WHERE id = l.id;
+    END LOOP;
+    IF NOT EXISTS (SELECT 1 FROM public.inventory_request_items WHERE request_id = p_request AND quantity_approved > 0) THEN
+      RAISE EXCEPTION 'Approve at least one item, or reject the requisition' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+  UPDATE public.inventory_requests
+     SET status = CASE WHEN p_reject THEN 'rejected' ELSE 'approved' END, approved_by = auth.uid(), approved_at = now(), decision_note = nullif(btrim(p_note), '')
+   WHERE id = p_request;
+  PERFORM set_config('app.req_fn', 'off', true);
+END $$;
+GRANT EXECUTE ON FUNCTION public.decide_store_requisition(UUID, BOOLEAN, TEXT, JSONB) TO authenticated;
+
+-- The store releases the approved quantities to the department location. p_lines: [{ "line_id": uuid, "quantity": n }] for a partial issue.
+CREATE OR REPLACE FUNCTION public.issue_store_requisition(p_request UUID, p_lines JSONB DEFAULT NULL) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r public.inventory_requests; l RECORD; q NUMERIC; remaining NUMERIC; open_lines INT; target TEXT;
+BEGIN
+  IF NOT public.app_is_active_staff() OR NOT (public.app_is_manager() OR coalesce(public.app_page_allows('inventory', 'create'), false)) THEN
+    RAISE EXCEPTION 'Only the store can issue items' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO r FROM public.inventory_requests WHERE id = p_request FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Requisition not found'; END IF;
+  IF r.status <> 'approved' THEN RAISE EXCEPTION 'Only an approved requisition can be issued (this one is %)', r.status USING ERRCODE = '22023'; END IF;
+  IF r.requested_by = auth.uid() THEN RAISE EXCEPTION 'You cannot issue your own requisition' USING ERRCODE = '42501'; END IF;
+  target := coalesce(r.deliver_to, r.department);
+  PERFORM set_config('app.req_fn', 'on', true);
+  FOR l IN SELECT * FROM public.inventory_request_items WHERE request_id = p_request AND coalesce(quantity_approved, 0) > 0 ORDER BY id LOOP
+    remaining := l.quantity_approved - coalesce(l.quantity_fulfilled, 0);
+    q := coalesce((SELECT (x ->> 'quantity')::NUMERIC FROM jsonb_array_elements(coalesce(p_lines, '[]'::jsonb)) x WHERE (x ->> 'line_id')::UUID = l.id),
+                  CASE WHEN p_lines IS NULL THEN remaining ELSE 0 END);
+    IF q < 0 OR q > remaining OR q <> round(q, 2) THEN RAISE EXCEPTION 'Only % more can be issued for %', remaining, l.item_name USING ERRCODE = '22023'; END IF;
+    IF q = 0 THEN CONTINUE; END IF;
+    PERFORM public.transfer_inventory_stock(l.item_id, q, 'Main Store', target, 'Requisition REQ-' || r.req_no);
+    UPDATE public.inventory_request_items SET quantity_fulfilled = coalesce(quantity_fulfilled, 0) + q WHERE id = l.id;
+  END LOOP;
+  SELECT count(*) INTO open_lines FROM public.inventory_request_items WHERE request_id = p_request AND coalesce(quantity_approved, 0) > coalesce(quantity_fulfilled, 0);
+  UPDATE public.inventory_requests
+     SET status = CASE WHEN open_lines = 0 THEN 'fulfilled' ELSE 'approved' END,
+         fulfilled_by = auth.uid(), fulfilled_at = now(), issued_by_name = public.waiter_name_of(auth.uid())
+   WHERE id = p_request;
+  PERFORM set_config('app.req_fn', 'off', true);
+END $$;
+GRANT EXECUTE ON FUNCTION public.issue_store_requisition(UUID, JSONB) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Goods received note: waybill, delivery details, receiver's name
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.goods_receipts
+  ADD COLUMN IF NOT EXISTS waybill_no TEXT,
+  ADD COLUMN IF NOT EXISTS delivery_note_no TEXT,
+  ADD COLUMN IF NOT EXISTS delivered_by TEXT,
+  ADD COLUMN IF NOT EXISTS received_by_name TEXT;
+
+DROP FUNCTION IF EXISTS public.receive_goods(UUID, JSONB, TEXT);
+CREATE OR REPLACE FUNCTION public.receive_goods(
+  p_po UUID, p_items JSONB, p_note TEXT DEFAULT NULL, p_waybill_no TEXT DEFAULT NULL, p_delivery_note_no TEXT DEFAULT NULL, p_delivered_by TEXT DEFAULT NULL
+) RETURNS UUID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  po public.inventory_purchase_orders%ROWTYPE;
+  line public.inventory_purchase_order_items%ROWTYPE;
+  new_receipt_id UUID;
+  receipt_line_id BIGINT;
+  line_input RECORD;
+  received NUMERIC;
+  grn BIGINT;
+  complete BOOLEAN;
+BEGIN
+  IF NOT public.app_is_active_staff() THEN
+    RAISE EXCEPTION 'Only active staff can receive goods' USING ERRCODE = '42501';
+  END IF;
+  IF char_length(btrim(coalesce(p_waybill_no, ''))) < 2 AND char_length(btrim(coalesce(p_delivery_note_no, ''))) < 2 THEN
+    RAISE EXCEPTION 'Enter the supplier''s waybill or delivery note number from the delivery' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO po FROM public.inventory_purchase_orders WHERE id = p_po FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Purchase order not found'; END IF;
+  IF po.status NOT IN ('approved', 'ordered') OR po.created_by IS NULL
+     OR po.approved_by IS NULL OR po.approved_at IS NULL OR po.approved_by = po.created_by THEN
+    RAISE EXCEPTION 'Goods can only be received against a separately approved order' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'Nothing to receive' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.goods_receipts (purchase_order_id, received_by, note, waybill_no, delivery_note_no, delivered_by, received_by_name)
+  VALUES (p_po, auth.uid(), p_note, nullif(btrim(p_waybill_no), ''), nullif(btrim(p_delivery_note_no), ''), nullif(btrim(p_delivered_by), ''), public.waiter_name_of(auth.uid()))
+  RETURNING id, grn_no INTO new_receipt_id, grn;
+  FOR line_input IN
+    SELECT parsed.* FROM jsonb_to_recordset(p_items) AS parsed(po_item_id UUID, quantity NUMERIC)
+    JOIN public.inventory_purchase_order_items AS item ON item.id = parsed.po_item_id AND item.purchase_order_id = p_po
+    ORDER BY item.item_id, item.id
+  LOOP
+    IF line_input.quantity IS NULL OR line_input.quantity <= 0 OR line_input.quantity >= 'Infinity'::NUMERIC
+       OR line_input.quantity <> ROUND(line_input.quantity, 2) THEN
+      RAISE EXCEPTION 'Received quantities must be positive with at most two decimal places' USING ERRCODE = '22023';
+    END IF;
+    SELECT * INTO STRICT line FROM public.inventory_purchase_order_items WHERE id = line_input.po_item_id FOR UPDATE;
+    received := COALESCE(line.received_quantity, 0) + line_input.quantity;
+    IF received > line.quantity THEN
+      RAISE EXCEPTION 'Only % more can be received on this line', line.quantity - COALESCE(line.received_quantity, 0) USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.goods_receipt_items (receipt_id, po_item_id, quantity)
+    VALUES (new_receipt_id, line.id, line_input.quantity) RETURNING id INTO receipt_line_id;
+    UPDATE public.inventory_purchase_order_items SET received_quantity = received, updated_at = now() WHERE id = line.id;
+    INSERT INTO public.inventory_transactions
+      (item_id, transaction_type, quantity, reference_number, notes, department_name, goods_receipt_item_id)
+    VALUES (line.item_id, 'purchase', line_input.quantity, 'GRN-' || grn, COALESCE(p_note, 'Goods received'), 'Main Store', receipt_line_id);
+  END LOOP;
+
+  IF (SELECT count(*) FROM public.goods_receipt_items AS item WHERE item.receipt_id = new_receipt_id) <> jsonb_array_length(p_items) THEN
+    RAISE EXCEPTION 'Every received line must belong to the order' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT NOT EXISTS (
+    SELECT 1 FROM public.inventory_purchase_order_items WHERE purchase_order_id = p_po AND COALESCE(received_quantity, 0) < quantity
+  ) INTO complete;
+  UPDATE public.inventory_purchase_orders
+    SET status = CASE WHEN complete THEN 'received' ELSE 'ordered' END,
+        actual_delivery_date = CASE WHEN complete THEN now() ELSE actual_delivery_date END, updated_at = now()
+    WHERE id = p_po;
+  RETURN new_receipt_id;
+END $$;
+REVOKE ALL ON FUNCTION public.receive_goods(UUID, JSONB, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.receive_goods(UUID, JSONB, TEXT, TEXT, TEXT, TEXT) TO authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Supplier invoice document checks before payment
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.supplier_invoices
+  ADD COLUMN IF NOT EXISTS proforma_checked BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS proforma_ref TEXT,
+  ADD COLUMN IF NOT EXISTS tax_invoice_checked BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS tax_invoice_ref TEXT,
+  ADD COLUMN IF NOT EXISTS waybill_checked BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS waybill_ref TEXT,
+  ADD COLUMN IF NOT EXISTS docs_checked_by UUID, ADD COLUMN IF NOT EXISTS docs_checked_at TIMESTAMPTZ;
+
+CREATE OR REPLACE FUNCTION public.set_invoice_documents(
+  p_invoice UUID, p_proforma BOOLEAN, p_proforma_ref TEXT, p_tax_invoice BOOLEAN, p_tax_invoice_ref TEXT, p_waybill BOOLEAN, p_waybill_ref TEXT
+) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE inv public.supplier_invoices; warn JSONB := '[]'::jsonb;
+BEGIN
+  IF NOT public.app_is_finance() THEN RAISE EXCEPTION 'Only finance staff can check supplier documents' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO inv FROM public.supplier_invoices WHERE id = p_invoice FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Invoice not found'; END IF;
+  IF inv.status IN ('paid', 'rejected') THEN RAISE EXCEPTION 'This invoice is already %', inv.status USING ERRCODE = '22023'; END IF;
+  IF (p_proforma AND char_length(btrim(coalesce(p_proforma_ref, ''))) < 2)
+     OR (p_tax_invoice AND char_length(btrim(coalesce(p_tax_invoice_ref, ''))) < 2)
+     OR (p_waybill AND char_length(btrim(coalesce(p_waybill_ref, ''))) < 2) THEN
+    RAISE EXCEPTION 'Give the reference number of each document you tick' USING ERRCODE = '22023';
+  END IF;
+  IF p_waybill AND inv.purchase_order_id IS NOT NULL
+     AND EXISTS (SELECT 1 FROM public.goods_receipts g WHERE g.purchase_order_id = inv.purchase_order_id AND g.waybill_no IS NOT NULL)
+     AND NOT EXISTS (SELECT 1 FROM public.goods_receipts g WHERE g.purchase_order_id = inv.purchase_order_id AND lower(btrim(g.waybill_no)) = lower(btrim(p_waybill_ref))) THEN
+    warn := warn || jsonb_build_array('This waybill number is not the one recorded when the goods were received');
+  END IF;
+  PERFORM set_config('app.supplier_invoice_fn', 'on', true);
+  UPDATE public.supplier_invoices SET
+    proforma_checked = coalesce(p_proforma, false), proforma_ref = CASE WHEN p_proforma THEN btrim(p_proforma_ref) END,
+    tax_invoice_checked = coalesce(p_tax_invoice, false), tax_invoice_ref = CASE WHEN p_tax_invoice THEN btrim(p_tax_invoice_ref) END,
+    waybill_checked = coalesce(p_waybill, false), waybill_ref = CASE WHEN p_waybill THEN btrim(p_waybill_ref) END,
+    docs_checked_by = auth.uid(), docs_checked_at = now()
+  WHERE id = p_invoice;
+  PERFORM set_config('app.supplier_invoice_fn', 'off', true);
+  RETURN jsonb_build_object('complete', coalesce(p_proforma, false) AND coalesce(p_tax_invoice, false) AND coalesce(p_waybill, false), 'warnings', warn);
+END $$;
+GRANT EXECUTE ON FUNCTION public.set_invoice_documents(UUID, BOOLEAN, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.pay_supplier_invoice(p_invoice UUID, p_method TEXT, p_reference TEXT DEFAULT NULL) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE inv RECORD;
+BEGIN
+  IF NOT public.app_is_finance() THEN RAISE EXCEPTION 'Only finance staff can record supplier payments' USING ERRCODE = '42501'; END IF;
+  IF p_method NOT IN ('cash', 'mobile_money', 'bank') THEN RAISE EXCEPTION 'Pay by cash, mobile money or bank' USING ERRCODE = '22023'; END IF;
+  IF p_method <> 'cash' AND char_length(btrim(COALESCE(p_reference, ''))) < 3 THEN RAISE EXCEPTION 'A payment reference is required' USING ERRCODE = '22023'; END IF;
+  SELECT * INTO inv FROM public.supplier_invoices WHERE id = p_invoice FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Invoice not found'; END IF;
+  IF inv.status <> 'approved' THEN RAISE EXCEPTION 'Only approved invoices can be paid (this one is %)', inv.status USING ERRCODE = '22023'; END IF;
+  IF NOT (inv.proforma_checked AND inv.tax_invoice_checked AND inv.waybill_checked) THEN
+    RAISE EXCEPTION 'Before paying, check the proforma invoice, the tax invoice and the waybill' USING ERRCODE = '22023';
+  END IF;
+  PERFORM set_config('app.supplier_invoice_fn', 'on', true);
+  UPDATE public.supplier_invoices SET status = 'paid', paid_by = auth.uid(), paid_at = now(), paid_method = p_method, paid_reference = p_reference WHERE id = p_invoice;
+  PERFORM set_config('app.supplier_invoice_fn', 'off', true);
+  PERFORM public.gl_post(current_date, 'Payment of supplier invoice ' || inv.invoice_no, 'supplier_invoices', inv.id::TEXT,
+    jsonb_build_array(jsonb_build_object('code', '2000', 'debit', inv.total), jsonb_build_object('code', public.method_account(p_method), 'credit', inv.total)), 'pay');
+END $$;
+GRANT EXECUTE ON FUNCTION public.pay_supplier_invoice(UUID, TEXT, TEXT) TO authenticated;
