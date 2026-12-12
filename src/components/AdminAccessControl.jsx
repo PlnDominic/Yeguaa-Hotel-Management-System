@@ -41,6 +41,8 @@ const AdminAccessControl = () => {
   // State for requests, permissions, and form data
   const [pendingRequests, setPendingRequests] = useState([]);
   const [availablePermissions, setAvailablePermissions] = useState([]);
+  // Page access for the account being created: null = role/department defaults
+  const [createPagePerms, setCreatePagePerms] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [activeTab, setActiveTab] = useState('requests'); // 'requests' or 'users'
   const [formData, setFormData] = useState({
@@ -280,6 +282,7 @@ const AdminAccessControl = () => {
         fullName: formData.fullName,
         role: formData.role,
         permissions: formData.permissions,
+        pagePermissions: isFullAccessRole(formData.role) ? null : createPagePerms,
         department: formData.department,
         position: formData.position,
         contactNumber: formData.contactNumber
@@ -359,6 +362,7 @@ const AdminAccessControl = () => {
       permissions: []
     });
     setSelectedRequest(null);
+    setCreatePagePerms(null);
     setShowPassword(false);
     setShowConfirmPassword(false);
   };
@@ -898,6 +902,22 @@ const AdminAccessControl = () => {
                         ⚠️ No permissions selected. User will have no access.
                       </p>
                     )}
+                  </div>
+
+                  {/* Page access: what the new user can open, and do, on each page */}
+                  <div>
+                    <label className="block text-sm font-semibold mb-3 flex items-center space-x-2">
+                      <FontAwesomeIcon icon={faUserShield} />
+                      <span>Page access</span>
+                      <span className="text-xs text-gray-500 font-normal">(which pages they can open, and what they can do on each)</span>
+                    </label>
+                    <PagePermissionsEditor
+                      value={createPagePerms}
+                      onChange={setCreatePagePerms}
+                      subject={{ role: formData.role, department: formData.department }}
+                      disabled={isSubmitting}
+                      idPrefix="create-page-perms"
+                    />
                   </div>
 
                   {/* Submit Button */}

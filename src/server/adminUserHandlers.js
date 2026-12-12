@@ -145,6 +145,13 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
     if (role !== 'staff') return fail(403, 'Only administrators can create managers or administrators');
     if (names.length) return fail(403, 'Only administrators can grant extra permissions');
   }
+  // Optional page access (same shape as the page-permissions endpoint). Validated before anything is created.
+  let pageRows = [];
+  if (payload.pagePermissions !== null && payload.pagePermissions !== undefined && Object.keys(payload.pagePermissions).length) {
+    if (!isAdmin(auth)) return fail(403, 'Only administrators can set page permissions');
+    if (isFullAccessRole(role)) return fail(400, 'Administrators and managers always have full access');
+    try { pageRows = mapToRows('pending', payload.pagePermissions, auth.user.id); } catch (e) { return fail(400, e.message); }
+  }
   const problems = passwordProblems(payload.password, email);
   if (problems.length) return fail(400, `Password too weak. ${problems.join(' ')}`);
 
@@ -190,6 +197,17 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
       await auth.supabase.auth.admin.deleteUser(userId);
       await auth.supabase.from('user_profiles').delete().eq('user_id', userId);
       return fail(500, permError.message || 'Could not save the permissions');
+    }
+  }
+
+  if (pageRows.length) {
+    const { error: pageError } = await auth.supabase.from('user_page_permissions')
+      .insert(pageRows.map((r) => ({ ...r, user_id: userId })));
+    if (pageError) {
+      await auth.supabase.auth.admin.deleteUser(userId);
+      await auth.supabase.from('user_permissions').delete().eq('user_id', userId);
+      await auth.supabase.from('user_profiles').delete().eq('user_id', userId);
+      return fail(500, pageError.message || 'Could not save the page permissions');
     }
   }
 

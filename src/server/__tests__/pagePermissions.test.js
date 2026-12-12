@@ -5,7 +5,7 @@ const supaPath = require.resolve('@supabase/supabase-js', { paths: [path.join(__
 require.cache[supaPath] = { id: supaPath, filename: supaPath, loaded: true, exports: { createClient: () => ({}) } };
 
 const catalog = require('../../lib/pageCatalog');
-const { handleSetPagePermissions } = require('../adminUserHandlers');
+const { handleSetPagePermissions, handleCreateUser } = require('../adminUserHandlers');
 const { pageAllows } = require('../auth');
 
 process.env.SUPABASE_SERVICE_KEY = 'service';
@@ -107,4 +107,51 @@ test('server page check: managers pass, no row falls back, rows decide per actio
   assert.strictEqual(await pageAllows(authWith('staff', { ...viewOnly, can_view: false }), 'rooms', 'view'), false);
   assert.strictEqual(await pageAllows(authWith('staff', null, { code: '42P01' }), 'rooms', 'view'), true); // migration not applied yet
   await assert.rejects(pageAllows(authWith('staff', null, { code: 'XX000' }), 'rooms', 'view'));
+});
+
+const makeCreate = (role, { pageInsertError = null } = {}) => {
+  const log = { inserts: [], deletedAuth: [], deletedRows: [] };
+  const supabase = {
+    auth: { admin: {
+      createUser: async () => ({ data: { user: { id: 'new1' } }, error: null }),
+      deleteUser: async (id) => { log.deletedAuth.push(id); return { error: null }; },
+    } },
+    from: (table) => ({
+      insert: (rows) => {
+        log.inserts.push({ table, rows });
+        const result = { error: table === 'user_page_permissions' ? pageInsertError : null };
+        return Object.assign(Promise.resolve(result), { select: () => ({ single: async () => ({ data: { user_id: 'new1' }, error: null }) }) });
+      },
+      select: () => ({ in: async () => ({ data: [] }) }),
+      delete: () => ({ eq: async () => { log.deletedRows.push(table); return { error: null }; } }),
+    }),
+  };
+  return { fn: async () => ({ supabase, user: { id: 'admin1' }, role }), log };
+};
+const newUser = { email: 'new@hotel.com', password: 'Violet-River-4821', fullName: 'New Person', role: 'staff', department: 'Front Desk' };
+
+test('creating an account can set page permissions in the same request', async () => {
+  const { fn, log } = makeCreate('admin');
+  const r = await handleCreateUser('Bearer x', { ...newUser, pagePermissions: { rooms: { view: true } } }, fn);
+  assert.strictEqual(r.status, 200);
+  const page = log.inserts.find((i) => i.table === 'user_page_permissions');
+  assert.deepStrictEqual(page.rows.map((x) => [x.user_id, x.page_key, x.can_view, x.can_edit]), [['new1', 'rooms', true, false]]);
+});
+
+test('create: invalid or unauthorised page permissions are refused before anything is created', async () => {
+  const bad = makeCreate('admin');
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, pagePermissions: { payroll: { view: true } } }, bad.fn)).status, 400);
+  assert.strictEqual(bad.log.inserts.length, 0);
+  const mgr = makeCreate('manager');
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, pagePermissions: { rooms: { view: true } } }, mgr.fn)).status, 403);
+  const adminRole = makeCreate('admin');
+  assert.strictEqual((await handleCreateUser('Bearer x', { ...newUser, role: 'manager', pagePermissions: { rooms: { view: true } } }, adminRole.fn)).status, 400);
+});
+
+test('create: the account is rolled back if page permissions cannot be saved', async () => {
+  const { fn, log } = makeCreate('admin', { pageInsertError: { message: 'boom' } });
+  const r = await handleCreateUser('Bearer x', { ...newUser, pagePermissions: { rooms: { view: true } } }, fn);
+  assert.strictEqual(r.status, 500);
+  assert.deepStrictEqual(log.deletedAuth, ['new1']);
+  assert.ok(log.deletedRows.includes('user_profiles'));
 });
