@@ -2,7 +2,7 @@
 //
 // Only same-origin GET requests are cached. API routes (/api), Supabase and every non-GET request always
 // go to the network: saved data and queued changes are handled in the page by src/offline, never here.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `hms-shell-${VERSION}`;   // page HTML + RSC payloads
 const ASSET_CACHE = `hms-assets-${VERSION}`;  // hashed JS/CSS/fonts and public images
 const MAX_ASSET_ENTRIES = 1200;
@@ -13,7 +13,7 @@ const PUBLIC_FILES = [
   '/favicon.ico', '/manifest.json', '/grid.svg',
 ];
 const PAGES = [
-  '/', '/login', '/landing', '/dashboard', '/reservations', '/billing', '/guests', '/guest-profiles',
+  '/', '/login', '/landing', '/dashboard', '/bookings', '/hr', '/reservations', '/billing', '/guests', '/guest-profiles',
   '/inventory', '/restaurant', '/pool', '/pool-checkin', '/services', '/tasks', '/staff', '/time-attendance',
   '/reports', '/revenue', '/operations', '/communications', '/settings', '/profile', '/procurement', '/recipes',
   '/accounting', '/reconciliation', '/cash', '/controls', '/owner', '/request-access', '/forgot-password',

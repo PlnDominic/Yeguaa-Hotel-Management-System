@@ -30,7 +30,7 @@ const visit = (path) => new Promise((resolve) => {
 export const warmOffline = async (uid) => {
   if (running || typeof window === 'undefined' || isWarmFrame() || navigator.onLine === false) return;
   running = true;
-  const paths = [...new Set(PAGES.map((p) => p.paths[0]))];
+  const paths = [...new Set(PAGES.flatMap((p) => p.paths).filter((x) => x !== null && x !== undefined))];
   try {
     for (let i = 0; i < paths.length; i += 1) {
       if (navigator.onLine === false) return;
