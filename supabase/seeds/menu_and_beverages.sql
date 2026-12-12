@@ -1,5 +1,5 @@
 -- Restaurant menu and bar/beverage price list (from the printed "Menu Sales Log" and "Beverage Sales & Inventory Record").
--- 30 food items + 63 beverages = 93 items, prices in GHS.
+-- 30 food items + 63 beverages = 93 menu items, prices in GHS. The 63 beverages are also added to inventory (section 3).
 --
 -- Safe to run more than once: categories and items that already exist (matched by name, ignoring case) are skipped,
 -- so existing prices and stock links are never overwritten. To change a price later, edit it in the app (managers only).
@@ -140,3 +140,104 @@ COMMIT;
 -- SELECT c.name AS category, count(*) AS items
 -- FROM public.restaurant_menu_items m JOIN public.restaurant_categories c ON c.id = m.category_id
 -- GROUP BY c.name ORDER BY c.name;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 3. Inventory: every beverage also becomes a stock item (63 items), so bar stock can be received, counted and tracked.
+--    Opening stock and cost are left at 0: enter real quantities through Inventory (purchase / stock count), because
+--    the system only lets stock change through recorded movements. Food dishes are NOT added here: they are cooked from
+--    ingredients, so link them through Recipes instead.
+-- ---------------------------------------------------------------------------------------------------------------------
+BEGIN;
+
+INSERT INTO public.inventory_categories (name, description)
+SELECT 'Beverages', 'Bar and restaurant drinks'
+WHERE NOT EXISTS (SELECT 1 FROM public.inventory_categories WHERE lower(name) = 'beverages');
+
+INSERT INTO public.inventory_items
+  (name, category_id, unit_of_measure, minimum_stock, reorder_point, current_stock, unit_cost, selling_price, is_for_sale)
+SELECT v.item,
+       (SELECT id FROM public.inventory_categories WHERE lower(name) = 'beverages' ORDER BY created_at LIMIT 1),
+       'unit', 0, 0, 0, 0, v.price, TRUE
+FROM (VALUES
+    ('Alvaro', 20.00),
+    ('Amuzu (Torts)', 7.00),
+    ('Alomo (Torts)', 7.00),
+    ('Awake', 10.00),
+    ('Afrik Bull', 15.00),
+    ('Bottled Malt', 20.00),
+    ('Big Coke', 50.00),
+    ('Big Fanta', 50.00),
+    ('Big Red Label', 50.00),
+    ('Big Black Label', 50.00),
+    ('Blue Jeans', 30.00),
+    ('Ceres', 70.00),
+    ('Club', 30.00),
+    ('Champagne', 200.00),
+    ('Captain', 25.00),
+    ('Canned Malt', 25.00),
+    ('Canned Coke', 20.00),
+    ('Canned Fanta', 20.00),
+    ('Bullet', 30.00),
+    ('Baileys', 600.00),
+    ('Don Simon', 60.00),
+    ('Eden Yuan', 7.00),
+    ('Freedom', 20.00),
+    ('Gulder', 30.00),
+    ('Guinness', 25.00),
+    ('Hunter', 30.00),
+    ('Eagle', 20.00),
+    ('Heineken', 30.00),
+    ('Herbal (Torts)', 7.00),
+    ('Hollandia', 50.00),
+    ('Jagermeister', 30.00),
+    ('Kiss', 40.00),
+    ('Lime (Torts)', 7.00),
+    ('Lawson (Torts)', 7.00),
+    ('Mandiago (Torts)', 7.00),
+    ('Mini Club', 20.00),
+    ('Nederburg', 400.00),
+    ('Origin Bitters (Torts)', 7.00),
+    ('Origin Beer', 30.00),
+    ('Panache', 20.00),
+    ('Plastic Malt', 15.00),
+    ('Rox', 30.00),
+    ('Sprite', 20.00),
+    ('Star', 30.00),
+    ('Savanna', 30.00),
+    ('Strawberry (Torts)', 7.00),
+    ('Small - Red Label', 200.00),
+    ('Small - Black Label', 200.00),
+    ('Smirnoff Ice', 30.00),
+    ('Smirnoff Vodka', 25.00),
+    ('Shandy Small', 20.00),
+    ('Shandy Big', 30.00),
+    ('Vody', 30.00),
+    ('Voltic', 15.00),
+    ('Vitamilk', 25.00),
+    ('Welch', 200.00),
+    ('8PM Small', 25.00),
+    ('8PM Medium', 50.00),
+    ('8PM Large', 200.00),
+    ('Obuase (Torts)', 7.00),
+    ('4th Street', 200.00),
+    ('Black & White Small', 120.00),
+    ('Black & White (Torts)', 25.00)
+) AS v(item, price)
+WHERE NOT EXISTS (SELECT 1 FROM public.inventory_items i WHERE lower(i.name) = lower(v.item));
+
+-- Link each beverage menu item to its stock item (1 sale = 1 unit) so sales deduct stock.
+-- Items that are already linked are left alone.
+UPDATE public.restaurant_menu_items m
+SET inventory_item_id = i.id, inventory_quantity_needed = 1
+FROM public.inventory_items i
+WHERE lower(i.name) = lower(m.name)
+  AND m.inventory_item_id IS NULL
+  AND m.category_id IN (
+    SELECT id FROM public.restaurant_categories
+    WHERE name IN ('Beer', 'Energy Drinks', 'Herbal Bitters (Torts)', 'Malt Drinks', 'Soft Drinks', 'Spirits & Liqueurs', 'Wine & Champagne')
+  );
+
+COMMIT;
+
+-- Check: 63 beverages linked.
+-- SELECT count(*) FROM public.restaurant_menu_items WHERE inventory_item_id IS NOT NULL;
