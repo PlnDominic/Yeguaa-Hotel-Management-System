@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { discardEntry, listNeedsAttention, retryEntry } from '../offline';
 import { applyUpdate } from '../offline/registerSW';
 import useOfflineStatus from '../offline/useOfflineStatus';
+import { isWarmFrame, warmDue, warmOffline } from '../offline/warm';
+import { readStoredAuthUser } from '../offline';
 
 const describe = (entry) => {
   if (entry.kind === 'sms') return `Text message (${String(entry.event || '').replace(/_/g, ' ')})${entry.phone ? ` to ${entry.phone}` : ''}`;
@@ -60,6 +62,15 @@ const SyncStatus = () => {
   const [justSynced, setJustSynced] = useState(false);
   const offline = status.forcedOffline || !status.online;
 
+  // Once signed in and online, save every screen's data on the device (at most every 12 hours).
+  useEffect(() => {
+    if (isWarmFrame() || !status.online) return undefined;
+    const uid = readStoredAuthUser()?.id;
+    if (!uid || !warmDue(uid)) return undefined;
+    const timer = setTimeout(() => warmOffline(uid), 20000);   // let the first screen finish loading
+    return () => clearTimeout(timer);
+  }, [status.online]);
+
   useEffect(() => {
     if (!status.lastSyncAt || status.queued > 0) return undefined;
     setJustSynced(true);
@@ -79,6 +90,7 @@ const SyncStatus = () => {
           : 'Offline: you can keep working, changes upload when you are back online'
       };
     }
+    if (status.warming) return { tone: 'bg-slate-700', text: `Saving screens for offline use… ${status.warming.done}/${status.warming.total}` };
     if (status.syncing) return { tone: 'bg-blue-600', text: `Syncing ${status.queued || ''} change${status.queued === 1 ? '' : 's'}…`.replace('  ', ' ') };
     if (status.needsAttention > 0) {
       return { tone: 'bg-red-600', text: `${status.needsAttention} change${status.needsAttention === 1 ? '' : 's'} need attention`, action: <button onClick={() => setShowIssues(true)} className="underline">Review</button> };
@@ -88,6 +100,7 @@ const SyncStatus = () => {
     return null;
   })();
 
+  if (isWarmFrame()) return null;
   if (!chip && !status.updateAvailable && !showIssues) return null;
 
   return (

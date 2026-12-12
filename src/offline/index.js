@@ -1,9 +1,10 @@
 // Offline mode: persistent read cache + a queue for a short list of safe writes + SMS queue.
 // The Supabase client (src/supabaseClient.js) calls into this module; the UI reads status through
 // useOfflineStatus. No other module imports the Supabase client from here, to keep the import graph acyclic.
+import { applyQueued, fromTableCopy, tableOf } from './overlay';
 import { dbAll, dbClear, dbCount, dbDelete, dbGet, dbKeys, dbPut } from './db';
 import {
-  API_BASE_URL, OFFLINE_WRITE_TABLES, READ_CACHE_MAX_AGE_MS, READ_CACHE_MAX_BYTES,
+  API_BASE_URL, OFFLINE_STAMP_TABLES, OFFLINE_WRITE_TABLES, READ_CACHE_MAX_AGE_MS, READ_CACHE_MAX_BYTES,
   READ_CACHE_MAX_ENTRIES, SMS_MAX_AGE_MS,
 } from './config';
 
@@ -71,14 +72,43 @@ export const persistRead = async (url, headers, response) => {
   } catch (e) { /* storage full or blocked: offline reads just won't have this entry */ }
 };
 
+const selectOf = (url) => { try { return new URL(url, 'http://x').searchParams.get('select') || ''; } catch (e) { return ''; } };
+
+// The saved copy of a read, with this device's queued changes applied. With no exact copy, the newest saved read of the
+// same table stands in (filtered), so pages that were never opened with these exact filters still show data.
 export const readPersisted = async (url, headers) => {
   const uid = currentUid();
   if (!uid) return null;
   try {
-    const hit = await dbGet('reads', readKey(uid, url, headers));
+    let hit = await dbGet('reads', readKey(uid, url, headers));
+    let fallback = false;
+    const table = tableOf(url);
+    if (!hit && table && /application\/json/.test(headers.get('accept') || 'application/json') && !/count=/.test(headers.get('prefer') || '')) {
+      const want = selectOf(url);
+      const same = (await dbAll('reads')).filter((r) => r.uid === uid && r.status === 200 && tableOf(r.url) === table
+        && new Headers(r.headers).get('content-type')?.includes('json'))
+        .sort((x, y) => (selectOf(y.url) === want) - (selectOf(x.url) === want) || y.t - x.t);
+      if (same[0]) { hit = same[0]; fallback = true; }
+    }
     if (!hit) return null;
     const h = new Headers(hit.headers);
     h.set('x-hms-offline', '1');
+    const queued = table ? (await dbAll('queue')).filter((e) => e.uid === uid && e.table === table && e.kind === 'rest') : [];
+    const wantsObject = /vnd\.pgrst\.object/.test(headers.get('accept') || '');
+    const jsonBody = (h.get('content-type') || '').includes('json') && !/count=/.test(headers.get('prefer') || '');
+    if (jsonBody && (queued.length || fallback)) {
+      let rows = JSON.parse(new TextDecoder().decode(hit.body));
+      if (Array.isArray(rows)) {
+        rows = fallback ? fromTableCopy(rows, url) : rows;
+        rows = applyQueued(rows, table, url, queued.sort((x, y) => x.id - y.id));
+        h.delete('content-length'); h.delete('content-range');
+        if (wantsObject) {
+          if (rows.length !== 1) return new Response(JSON.stringify({ message: 'The result contains 0 rows', code: 'PGRST116' }), { status: 406, headers: h });
+          return new Response(JSON.stringify(rows[0]), { status: hit.status, headers: h });
+        }
+        return new Response(JSON.stringify(rows), { status: hit.status, headers: h });
+      }
+    }
     return new Response(hit.body, { status: hit.status, headers: h });
   } catch (e) { return null; }
 };
@@ -127,7 +157,8 @@ export const queueRestWrite = async (url, method, headers, rawBody) => {
   const nowIso = new Date().toISOString();
   let echo = body;
   if (method === 'POST') {
-    const rows = (Array.isArray(body) ? body : [body]).map((r) => ({ ...r, id: r.id || uuid() }));
+    const stamp = OFFLINE_STAMP_TABLES.includes(table);
+    const rows = (Array.isArray(body) ? body : [body]).map((r) => ({ ...(stamp ? { created_at: nowIso } : {}), ...r, id: r.id || uuid() }));
     body = Array.isArray(body) ? rows : rows[0];
     echo = rows.map((r) => ({ created_at: nowIso, ...r }));
   }
@@ -148,6 +179,22 @@ export const queueRestWrite = async (url, method, headers, rawBody) => {
   }
   if (method === 'PATCH' && wantsRows) return json(200, single ? body : [body]);
   return new Response(null, { status: 204, headers: { 'x-hms-offline': '1' } });
+};
+
+// Units sold offline at one location that the server has not seen yet, per inventory item.
+export const pendingSaleUnits = async (location) => {
+  const uid = currentUid();
+  const out = {};
+  if (!uid) return out;
+  try {
+    (await dbAll('queue')).filter((e) => e.uid === uid && e.kind === 'rest' && e.table === 'inventory_transactions' && e.method === 'POST').forEach((e) => {
+      const rows = JSON.parse(e.body || '[]');
+      (Array.isArray(rows) ? rows : [rows]).forEach((r) => {
+        if (r.transaction_type === 'sale' && r.department_name === location) out[r.item_id] = (out[r.item_id] || 0) + (Number(r.quantity) || 0);
+      });
+    });
+  } catch (e) { /* ignore */ }
+  return out;
 };
 
 export const enqueueSms = async (event, recordId, { source = 'reservation' } = {}) => {
