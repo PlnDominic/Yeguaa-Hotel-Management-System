@@ -48,6 +48,15 @@ After one online visit the app opens and works without a connection (front desk 
 - Deploy the app after the database changes. Redeploy the legacy approval-email Edge function so it returns HTTP 410, or remove it from the hosted project. The administrator-only Next.js approval email route handles setup links.
 - At checkout, front-desk staff enter the payment and request manager confirmation when required. For an unpaid balance, request an approval from the checkout folio. Noncash payments require the provider reference. Pool QR check-ins appear as requests until a staff member records the visit and payment.
 
+### Taxes and levies
+
+Prices are **tax-inclusive**. Apply `supabase/migrations/20261122_tax_components.sql`, then set the rates under Accounting > Taxes & levies (managers edit, accountants read).
+
+- **Components**: VAT 15%, NHIL 2.5%, GETFund 2.5%, Tourism levy 1% (21% together). Net = price / 1.21; each component = net x its rate, rounded to the pesewa, with the net taking the remainder.
+- **Charged on**: rooms, restaurant and bar by default; pool, services and deposits are not taxed unless switched on.
+- **Ledger**: each component posts to its own payable account (2110 VAT, 2120 NHIL, 2130 GETFund, 2140 Tourism). The Taxes & levies tab shows what is owed to each authority for any period, less refunds. Changing rates affects new receipts only.
+- **Receipts** show the net and each component (`src/utils/tax.js`, the same arithmetic as the database function `tax_split`). Tests: `npm run test:server`, `supabase/tests/tax_components.test.sql`.
+
 ### Page permissions (Access Control)
 
 Administrators can set, per staff member, which pages they can open and whether they can **view, create, edit and delete** on each (Access Control > Users > Edit > *Page access*). Apply `supabase/migrations/20261121_page_permissions.sql` before deploying; until someone is customised nothing changes for anyone.

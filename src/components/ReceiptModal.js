@@ -3,11 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FaPrint, FaTimes } from 'react-icons/fa';
 import { useTheme } from '../context/ThemeContext';
 import { useReactToPrint } from 'react-to-print';
+import useTaxSettings from '../hooks/useTaxSettings';
 
 const ReceiptModal = ({ isOpen, onClose, saleData }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
     const componentRef = useRef();
+    const { split } = useTaxSettings();
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
@@ -15,6 +17,8 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
     });
 
     if (!isOpen || !saleData) return null;
+
+    const tax = split(saleData.total_amount, saleData.department);
 
     return (
         <AnimatePresence>
@@ -76,6 +80,18 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                             </tbody>
                         </table>
 
+                        {tax.components.length > 0 && (
+                            <div className="text-sm text-gray-700 space-y-1 mb-3">
+                                <div className="flex justify-between"><span>Net amount</span><span>₵{tax.net.toFixed(2)}</span></div>
+                                {tax.components.map((c) => (
+                                    <div key={c.code} className="flex justify-between">
+                                        <span>{c.name} ({c.rate}%)</span><span>₵{c.amount.toFixed(2)}</span>
+                                    </div>
+                                ))}
+                                <p className="text-xs text-gray-500">Prices include {tax.ratePercent}% taxes and levies.</p>
+                            </div>
+                        )}
+
                         <div className="border-t-2 border-gray-800 pt-2 mt-4">
                             <div className="flex justify-between items-center text-lg font-bold">
                                 <span>TOTAL</span>
@@ -85,6 +101,12 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                                 <span>Payment Method</span>
                                 <span className="uppercase">{saleData.payment_method}</span>
                             </div>
+                            {saleData.issued_by && (
+                                <div className="flex justify-between items-center text-sm text-gray-600 mt-1">
+                                    <span>Issued by</span>
+                                    <span>{saleData.issued_by}</span>
+                                </div>
+                            )}
                         </div>
 
                         <div className="mt-8 text-center text-xs text-gray-500">

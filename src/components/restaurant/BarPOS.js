@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useUser } from '../../context/UserContext';
 import supabase from '../../supabaseClient';
 import ReceiptModal from '../ReceiptModal';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
@@ -20,6 +21,7 @@ const BarPOS = ({ activeBar }) => {
   const { menuItems, categories } = useRestaurant();
   const { fetchDepartmentStock, processStockUsage } = useInventory();
   const { theme } = useTheme();
+  const { currentUser } = useUser();
   const dark = theme === 'dark';
 
   const hues = useMemo(() => categoryHues(categories), [categories]);
@@ -124,6 +126,8 @@ const BarPOS = ({ activeBar }) => {
         total_amount: total,
         payment_method: method === 'room' ? `Room ${roomNumber}` : method.replace('_', ' '),
         department_label: 'Bar',
+        department: 'bar',
+        issued_by: currentUser?.full_name || currentUser?.name || currentUser?.email || '',
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
+import TaxPanel from './finance/TaxPanel';
 import { Field, Grid, Notice, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 
 const AccountingPage = () => {
@@ -85,7 +86,7 @@ const AccountingPage = () => {
     <DashboardLayout activeLink="Accounting" title="Accounting">
       <div className="space-y-4 p-4 md:p-6">
         <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }}
-          tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
+          tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
         {['tb', 'pl', 'journals', 'bs'].includes(tab) && (
           <div className="flex flex-wrap items-end gap-3">
             {tab !== 'bs' && <Field s={s} label="From"><input type="date" className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
@@ -171,6 +172,8 @@ const AccountingPage = () => {
             </div>
           </form>
         )}
+
+        {tab === 'tax' && <TaxPanel s={s} />}
 
         {tab === 'chart' && (
           <>
