@@ -1,24 +1,30 @@
 import HotelWordmark from '../components/HotelWordmark';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUser,
-  faEnvelope,
-  faPhone,
-  faBriefcase,
-  faBuilding,
-  faFileAlt,
-  faCheckCircle,
-  faTimesCircle,
-  faSpinner,
-  faArrowLeft,
-  faShieldAlt,
-  faPaperPlane
-} from '@fortawesome/free-solid-svg-icons';
 import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
 import { createAccessRequest } from '../api/accessRequestService';
+
+// Same look as the sign-in page
+const inputClass = 'block w-full px-3 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FA243C]/30 focus:border-[#FA243C] transition-all';
+const labelClass = 'block text-sm font-semibold text-gray-700';
+const brand = { color: '#FA243C' };
+
+const Footer = () => (
+  <div className="text-center mt-6">
+    <p className="text-gray-400 text-xs">
+      © {new Date().getFullYear()} Yeguaa HMS • Powered by <a href="https://www.ecstasytechnologies.com" target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline" style={brand}>Ecstasy Technologies</a>
+    </p>
+  </div>
+);
+
+const Field = ({ name, label, error: fieldError, children }) => (
+  <div className="space-y-2">
+    <label htmlFor={name} className={labelClass}>{label}</label>
+    {children}
+    {fieldError && <p className="text-sm text-red-600">{fieldError}</p>}
+  </div>
+);
 
 const RequestAccessPage = () => {
   const navigate = useNavigate();
@@ -216,282 +222,139 @@ const RequestAccessPage = () => {
   // Success screen
   if (success) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#FA243C' }}
-      >
+      <div className="am-login min-h-screen flex items-center justify-center px-4 py-8" style={{ background: '#ffffff' }}>
         <div className="max-w-md w-full">
-          <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 text-center">
-            <div className="mb-6">
-              <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-                style={{ background: '#FA243C' }}
-              >
-                <FontAwesomeIcon icon={faCheckCircle} className="text-4xl text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                Request Submitted!
-              </h2>
-              <p className="text-gray-600">
-                Your access request has been submitted successfully.
-              </p>
+          <div className="mb-6 flex justify-center">
+            <HotelWordmark className="block h-auto w-full max-w-xs" />
+          </div>
+          <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8 text-center">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: '#FA243C' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
             </div>
-
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
-              <p className="text-sm text-gray-700">
-                A manager will review your request and get back to you shortly. You'll be redirected to the home page in a few seconds.
-              </p>
-            </div>
-
+            <h1 className="text-gray-900 text-3xl mb-2" style={{ fontWeight: 700, letterSpacing: '-0.03em' }}>Request submitted</h1>
+            <p className="text-gray-500 mb-6">
+              A manager will review your request and get back to you shortly. You'll be redirected to the home page in a few seconds.
+            </p>
             <Link
               to="/landing"
-              className="inline-flex items-center space-x-2 px-6 py-3 text-white font-semibold rounded-lg transition-all transform hover:scale-105 shadow-lg"
+              className="w-full flex justify-center items-center py-3 px-4 rounded-lg text-white font-semibold transition-all transform hover:scale-105 shadow-lg"
               style={{ background: '#FA243C' }}
             >
-              <FontAwesomeIcon icon={faArrowLeft} />
-              <span>Back to Home</span>
+              Back to Home
             </Link>
           </div>
+          <Footer />
         </div>
       </div>
     );
   }
 
   return (
-    <div 
-      className="min-h-screen py-8 px-4"
-      style={{ background: '#FA243C' }}
-    >
-
-
-      <div className="max-w-2xl mx-auto">
+    <div className="am-login min-h-screen flex items-center justify-center px-4 py-8" style={{ background: '#ffffff' }}>
+      <div className="max-w-md w-full">
         {/* Logo */}
         <div className="mb-6 flex justify-center">
-          <HotelWordmark className="block h-auto w-full max-w-sm" />
+          <HotelWordmark className="block h-auto w-full max-w-xs" />
         </div>
 
-        {/* Header */}
+        {/* Title */}
         <div className="text-center mb-8">
-          <h1 
-            className="text-white text-4xl mb-2"
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontWeight: '900',
-              textShadow: '0 4px 20px rgba(0,0,0,0.3)',
-            }}
-          >
-            Request Access
+          <h1 className="text-gray-900 text-4xl mb-2" style={{ fontWeight: 700, letterSpacing: '-0.03em' }}>
+            Request access
           </h1>
-          <p className="text-white/80 text-lg max-w-md mx-auto">
-            Fill out the form below to request access to the system
+          <p className="text-gray-500 text-lg">
+            Yeguaa Hotel Management System
           </p>
         </div>
 
-        {/* Main Form Card */}
-        <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl overflow-hidden">
-          {/* Form Header */}
-          <div 
-            className="px-6 py-4"
-            style={{ background: '#FA243C' }}
-          >
-            <h2 className="text-xl font-semibold text-white flex items-center space-x-2">
-              <FontAwesomeIcon icon={faUser} />
-              <span>Personal Information</span>
-            </h2>
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border-l-4 rounded-lg" style={{ borderColor: '#FA243C' }}>
+            <div className="flex items-center text-red-700">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              <p>{error}</p>
+            </div>
           </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="p-6 md:p-8">
-            {/* Error Message */}
-            {error && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start space-x-3">
-                <FontAwesomeIcon icon={faTimesCircle} className="text-red-500 mt-0.5 flex-shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-red-800">{error}</p>
-                </div>
-              </div>
-            )}
+        {/* Form */}
+        <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] rounded-2xl p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <Field name="full_name" label="Full Name" error={getFieldError('full_name')}>
+              <input type="text" id="full_name" name="full_name" value={formData.full_name} onChange={handleChange} onBlur={handleBlur}
+                className={inputClass} placeholder="John Doe" disabled={isSubmitting} />
+            </Field>
 
-            <div className="space-y-6">
-              {/* Full Name */}
-              <div>
-                <label htmlFor="full_name" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faUser} className="mr-2" style={{ color: '#FA243C' }} />
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  id="full_name"
-                  name="full_name"
-                  value={formData.full_name}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
-                  placeholder="John Doe"
-                  disabled={isSubmitting}
-                />
-                {getFieldError('full_name') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('full_name')}</p>
-                )}
-              </div>
+            <Field name="email" label="Email Address" error={getFieldError('email')}>
+              <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} onBlur={handleBlur}
+                className={inputClass} placeholder="you@example.com" disabled={isSubmitting} />
+            </Field>
 
-              {/* Email */}
-              <div>
-                <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faEnvelope} className="mr-2" style={{ color: '#FA243C' }} />
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
-                  placeholder="john@example.com"
-                  disabled={isSubmitting}
-                />
-                {getFieldError('email') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('email')}</p>
-                )}
-              </div>
+            <Field name="position" label="Position" error={getFieldError('position')}>
+              <input type="text" id="position" name="position" value={formData.position} onChange={handleChange} onBlur={handleBlur}
+                className={inputClass} placeholder="e.g., Front Desk Agent" disabled={isSubmitting} />
+            </Field>
 
-              {/* Position */}
-              <div>
-                <label htmlFor="position" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faBriefcase} className="mr-2" style={{ color: '#FA243C' }} />
-                  Position
-                </label>
-                <input
-                  type="text"
-                  id="position"
-                  name="position"
-                  value={formData.position}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
-                  placeholder="e.g., Front Desk Agent"
-                  disabled={isSubmitting}
-                />
-                {getFieldError('position') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('position')}</p>
-                )}
-              </div>
+            <Field name="department" label="Department" error={getFieldError('department')}>
+              <select id="department" name="department" value={formData.department} onChange={handleChange} onBlur={handleBlur}
+                className={inputClass} disabled={isSubmitting}>
+                <option value="">Select a department</option>
+                {departments.map(dept => (
+                  <option key={dept.value} value={dept.value}>{dept.label}</option>
+                ))}
+              </select>
+            </Field>
 
-              {/* Department */}
-              <div>
-                <label htmlFor="department" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faBuilding} className="mr-2" style={{ color: '#FA243C' }} />
-                  Department
-                </label>
-                <select
-                  id="department"
-                  name="department"
-                  value={formData.department}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
-                  disabled={isSubmitting}
-                >
-                  <option value="">Select a department</option>
-                  {departments.map(dept => (
-                    <option key={dept.value} value={dept.value}>
-                      {dept.label}
-                    </option>
-                  ))}
-                </select>
-                {getFieldError('department') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('department')}</p>
-                )}
-              </div>
+            <Field name="contact_number" label="Contact Number" error={getFieldError('contact_number')}>
+              <input type="tel" id="contact_number" name="contact_number" value={formData.contact_number} onChange={handleChange} onBlur={handleBlur}
+                className={inputClass} placeholder="+233 24 123 4567" disabled={isSubmitting} />
+            </Field>
 
-              {/* Contact Number */}
-              <div>
-                <label htmlFor="contact_number" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faPhone} className="mr-2" style={{ color: '#FA243C' }} />
-                  Contact Number
-                </label>
-                <input
-                  type="tel"
-                  id="contact_number"
-                  name="contact_number"
-                  value={formData.contact_number}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
-                  placeholder="+1 (555) 123-4567"
-                  disabled={isSubmitting}
-                />
-                {getFieldError('contact_number') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('contact_number')}</p>
-                )}
-              </div>
+            <Field name="reason" label="Reason for Access" error={getFieldError('reason')}>
+              <textarea id="reason" name="reason" value={formData.reason} onChange={handleChange} onBlur={handleBlur} rows="4"
+                className={`${inputClass} resize-none`} placeholder="Please explain why you need access to the system..." disabled={isSubmitting} />
+            </Field>
 
-              {/* Reason */}
-              <div>
-                <label htmlFor="reason" className="block text-sm font-semibold text-gray-700 mb-2">
-                  <FontAwesomeIcon icon={faFileAlt} className="mr-2" style={{ color: '#FA243C' }} />
-                  Reason for Access
-                </label>
-                <textarea
-                  id="reason"
-                  name="reason"
-                  value={formData.reason}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  rows="4"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent resize-none"
-                  placeholder="Please explain why you need access to the system..."
-                  disabled={isSubmitting}
-                />
-                {getFieldError('reason') && (
-                  <p className="mt-1 text-sm text-red-600">{getFieldError('reason')}</p>
-                )}
-              </div>
+            {/* Links */}
+            <div className="flex items-center justify-between text-sm">
+              <Link to="/landing" className="font-medium hover:underline" style={brand}>← Back to Home</Link>
+              <Link to="/login" className="font-medium hover:underline" style={brand}>Sign in</Link>
             </div>
 
-            {/* Buttons */}
-            <div className="mt-8 flex flex-col sm:flex-row gap-4">
-              <Link
-                to="/landing"
-                className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all text-center"
-              >
-                <FontAwesomeIcon icon={faArrowLeft} className="mr-2" />
-                Back to Home
-              </Link>
-              <button
-                type="submit"
-                className="flex-1 px-6 py-3 text-white font-semibold rounded-lg transition-all transform hover:scale-105 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
-                style={{ background: '#FA243C' }}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <>
-                    <FontAwesomeIcon icon={faSpinner} className="mr-2 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    <FontAwesomeIcon icon={faPaperPlane} className="mr-2" />
-                    Submit Request
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Footer */}
-        <div className="text-center mt-6">
-          <p className="text-white/60 text-sm">
-            Already have an account?{' '}
-            <Link
-              to="/login"
-              className="font-semibold text-white hover:underline"
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="w-full flex justify-center items-center py-3 px-4 rounded-lg text-white font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+              style={{ background: '#FA243C' }}
+              disabled={isSubmitting}
             >
-              Sign In
-            </Link>
-          </p>
+              {isSubmitting ? (
+                <>
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Submitting...
+                </>
+              ) : (
+                'Submit Request'
+              )}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-6 border-t border-gray-200 text-center">
+            <p className="text-sm text-gray-600">
+              Already have an account?{' '}
+              <Link to="/login" className="font-semibold hover:underline" style={brand}>Sign In</Link>
+            </p>
+          </div>
         </div>
+
+        <Footer />
       </div>
     </div>
   );
