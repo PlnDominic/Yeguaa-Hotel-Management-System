@@ -23,3 +23,8 @@ test('cancelled reservations owe only the cancellation fee; balance never goes n
   assert.equal(reservationMoney({ ...res, status: 'Cancelled', cancellation_fee: 50 }).total, 50);
   assert.equal(reservationMoney(res, { checkins: [{ reservation_id: 'r1', deposit_amount: 900 }] }).balance, 0);
 });
+
+test('deposits paid before arrival count towards the deposit', () => {
+  const m = reservationMoney(res, { advances: [{ reservation_id: 'r1', amount: 200 }, { reservation_id: 'r1', amount: 50 }, { reservation_id: 'z', amount: 9 }], checkins: [{ reservation_id: 'r1', deposit_amount: 100 }] });
+  assert.deepEqual(m, { total: 600, deposit: 350, balance: 250, settled: false });
+});

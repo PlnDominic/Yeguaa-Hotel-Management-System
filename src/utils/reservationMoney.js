@@ -10,7 +10,7 @@ const nightsFor = (res, stayTypes = []) => {
   return Math.max(1, Math.ceil((b - a) / 86400000));
 };
 
-function reservationMoney(res, { checkins = [], settlements = [], stayTypes = [] } = {}) {
+function reservationMoney(res, { checkins = [], settlements = [], stayTypes = [], advances = [] } = {}) {
   const settled = settlements.find((s) => s.reservation_id != null && String(s.reservation_id) === String(res.id));
   if (settled) {
     const deposit = num(settled.deposit_paid);
@@ -19,9 +19,10 @@ function reservationMoney(res, { checkins = [], settlements = [], stayTypes = []
   const status = String(res.status || '').toLowerCase();
   const nights = nightsFor(res, stayTypes);
   const total = /cancel|no[\s_-]*show/.test(status) ? num(res.cancellation_fee) : num(res.room_price) * nights;
-  const deposit = checkins
-    .filter((c) => c.reservation_id != null && String(c.reservation_id) === String(res.id))
-    .reduce((t, c) => t + num(c.deposit_amount), 0);
+  const mine = (r) => r.reservation_id != null && String(r.reservation_id) === String(res.id);
+  // the deposit taken at the desk plus anything paid before arrival
+  const deposit = checkins.filter(mine).reduce((t, c) => t + num(c.deposit_amount), 0)
+    + advances.filter(mine).reduce((t, d) => t + num(d.amount), 0);
   return { total: r2(total), deposit: r2(deposit), balance: r2(Math.max(0, total - deposit)), settled: false };
 }
 

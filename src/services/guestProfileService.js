@@ -13,16 +13,17 @@ const safe = async (query, label, warnings) => {
 /** Loads everything the profile screens need in one round trip. Missing tables degrade to [] with a warning. */
 export const loadProfileBundle = async () => {
   const warnings = [];
-  const [guests, reservations, settlements, checkins, sms, savedProfiles, notes] = await Promise.all([
+  const [guests, reservations, settlements, checkins, sms, savedProfiles, notes, advances] = await Promise.all([
     safe(supabase.from('guests').select('*'), 'guests', warnings),
     safe(supabase.from('reservations').select('*'), 'reservations', warnings),
     safe(supabase.from('checkout_settlements').select('*'), 'checkout_settlements', warnings),
     safe(supabase.from('checkin_records').select('*'), 'checkin_records', warnings),
     safe(supabase.from('sms_logs').select('*').order('created_at', { ascending: false }).limit(500), 'sms_logs', warnings),
     safe(supabase.from('guest_profiles').select('*'), 'guest_profiles', warnings),
-    safe(supabase.from('guest_notes').select('*').order('created_at', { ascending: false }), 'guest_notes', warnings)
+    safe(supabase.from('guest_notes').select('*').order('created_at', { ascending: false }), 'guest_notes', warnings),
+    safe(supabase.from('reservation_deposits').select('reservation_id, amount, created_at'), 'reservation_deposits', warnings)
   ]);
-  return { guests, reservations, settlements, checkins, sms, savedProfiles, notes, warnings };
+  return { guests, reservations, settlements, checkins, sms, savedProfiles, notes, advances, warnings };
 };
 
 const byDateDesc = (field) => (a, b) => new Date(b[field] || 0) - new Date(a[field] || 0);
@@ -57,6 +58,7 @@ export const attachProfileData = (profile, bundle) => {
     reservations,
     settlements,
     checkins,
+    advances: (bundle.advances || []).filter((d) => reservations.some((r) => String(r.id) === String(d.reservation_id))),
     sms,
     saved: bundle.savedProfiles.find((p) => ids.has(p.guest_key)) || null,
     notes: bundle.notes.filter((n) => ids.has(n.guest_key)),

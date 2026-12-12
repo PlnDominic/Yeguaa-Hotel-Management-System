@@ -251,3 +251,8 @@ Run `supabase/migrations/20261208_end_of_day_orders_bar_stock.sql`.
 
 ## Deposit / Total / Balance on bookings
 The Reservations tab has Deposit, Total and Balance columns, and each reservation under a guest's profile shows the same three figures. Total = agreed room rate × nights (one charge for flat stay types; only the cancellation fee for cancelled reservations). Deposit = what was taken at check-in. Once a stay is checked out, the settled figures are shown. No SQL migration is needed.
+
+## Pre-arrival deposits and live stock on menu cards
+Run `supabase/run_in_supabase_20261122_to_20261209.sql` (or just `20261209_reservation_deposits.sql` if the earlier ones are in).
+- **Take deposit** (Reservations → row menu) records money received before the guest arrives: amount, method and, for card/mobile money/bank, the payment reference. It is a normal receipt (department Deposit, credited to 2200 guest deposits), so it shows in cash-up. At check-in the advance deposits are attached to the check-in record and the check-out folio deducts them together with any deposit taken at the desk. The Deposit column counts both. Deposits can only be taken before arrival, and for reservations that are not cancelled.
+- **Live stock:** bar menu cards show "N left" (amber at 5 or fewer, red "Out of stock" at 0). The number drops as items go into the order and as anyone sells them (realtime on `department_stock`, with a 20 second refresh as fallback). Only items linked to an inventory item show a number.

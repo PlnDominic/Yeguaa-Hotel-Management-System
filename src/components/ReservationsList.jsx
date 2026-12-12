@@ -14,6 +14,7 @@ import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
+import ReservationDepositModal from './ReservationDepositModal';
 import useStayRates from '../hooks/useStayRates';
 import { reservationMoney } from '../utils/reservationMoney';
 
@@ -37,18 +38,21 @@ const ReservationsList = () => {
   const canDeleteCancelled = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const [filteredReservations, setFilteredReservations] = useState([]);
   const { allStayTypes } = useStayRates();
-  const [moneyRows, setMoneyRows] = useState({ checkins: [], settlements: [] });
+  const [moneyRows, setMoneyRows] = useState({ checkins: [], settlements: [], advances: [] });
+  const [depositFor, setDepositFor] = useState(null);
+  const [moneyTick, setMoneyTick] = useState(0);
   useEffect(() => {
     let live = true;
     (async () => {
-      const [c, s] = await Promise.all([
+      const [c, s, a] = await Promise.all([
         supabase.from('checkin_records').select('reservation_id, deposit_amount'),
         supabase.from('checkout_settlements').select('reservation_id, total_due, deposit_paid, balance'),
+        supabase.from('reservation_deposits').select('reservation_id, amount'),
       ]);
-      if (live) setMoneyRows({ checkins: c.data || [], settlements: s.data || [] });
+      if (live) setMoneyRows({ checkins: c.data || [], settlements: s.data || [], advances: a.data || [] });
     })();
     return () => { live = false; };
-  }, [reservations]);
+  }, [reservations, moneyTick]);
   const ghs = (v) => `GH₵${Number(v || 0).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1345,6 +1349,7 @@ const ReservationsList = () => {
                         : { label: 'View', onClick: () => handleViewReservation(reservation) }}
                       items={[
                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
+                        can('reservations', 'edit') && !/^(checked|cancel|no[\s_-]*show)/i.test(reservation.status || '') ? { label: 'Take deposit', icon: 'fa-money-bill', onClick: () => setDepositFor(reservation) } : null,
                         can('reservations', 'edit') ? { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) } : null,
                         reservation.status === 'Cancelled'
                           ? (canDeleteCancelled && can('reservations', 'delete') ? { label: 'Delete permanently', icon: 'fa-trash', danger: true, onClick: () => handleDeleteCancelled(reservation) } : null)
@@ -1357,6 +1362,15 @@ const ReservationsList = () => {
             </tbody>
           </table>
         </div>
+      )}
+
+      {depositFor && (
+        <ReservationDepositModal
+          reservation={depositFor}
+          dark={isDarkMode}
+          onClose={() => setDepositFor(null)}
+          onSaved={(v) => { setMoneyTick((t) => t + 1); setToastMessage({ text: `Deposit of GH₵${v.toFixed(2)} recorded`, type: 'success' }); }}
+        />
       )}
 
       {/* Modals */}

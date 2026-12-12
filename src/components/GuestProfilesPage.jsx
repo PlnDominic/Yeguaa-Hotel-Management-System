@@ -192,7 +192,7 @@ const GuestProfilesPage = () => {
                   {detail.reservations.length > 0 && (
                     <>
                       <h4 className="mb-2 mt-4 text-sm font-semibold">Reservations</h4>
-                      <ul className="space-y-1 text-sm">{detail.reservations.slice(0, 10).map((r) => <li key={r.id}>{fmtDate(r.check_in_date)} → {fmtDate(r.check_out_date)} · Room {r.room_number || r.room_id} · {r.status}{(() => { const m = reservationMoney(r, { checkins: detail.checkins, settlements: detail.settlements }); return <span className="block text-xs opacity-80">Deposit {money(m.deposit)} · Total {money(m.total)} · Balance <strong>{money(m.balance)}</strong></span>; })()}</li>)}</ul>
+                      <ul className="space-y-1 text-sm">{detail.reservations.slice(0, 10).map((r) => <li key={r.id}>{fmtDate(r.check_in_date)} → {fmtDate(r.check_out_date)} · Room {r.room_number || r.room_id} · {r.status}{(() => { const m = reservationMoney(r, { checkins: detail.checkins, settlements: detail.settlements, advances: detail.advances }); return <span className="block text-xs opacity-80">Deposit {money(m.deposit)} · Total {money(m.total)} · Balance <strong>{money(m.balance)}</strong></span>; })()}</li>)}</ul>
                     </>
                   )}
                 </div>

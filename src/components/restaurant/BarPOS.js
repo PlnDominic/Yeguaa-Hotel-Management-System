@@ -11,6 +11,7 @@ import { issuerName } from '../../utils/tax';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
 import useCheckedInGuests from '../../hooks/useCheckedInGuests';
 import useMyDay from '../../hooks/useMyDay';
+import useLiveStock from '../../hooks/useLiveStock';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
@@ -22,7 +23,7 @@ const METHODS = [
 // Each sale is a normal restaurant order, so stock, reports and the ledger work as for orders placed on the Orders tab.
 const BarPOS = ({ activeBar }) => {
   const { menuItems, categories } = useRestaurant();
-  const { fetchDepartmentStock, processStockUsage } = useInventory();
+  const { processStockUsage } = useInventory();
   const { theme } = useTheme();
   const { currentUser } = useUser();
   const dark = theme === 'dark';
@@ -34,18 +35,12 @@ const BarPOS = ({ activeBar }) => {
   const [method, setMethod] = useState('cash');
   const { guests, reload: reloadGuests } = useCheckedInGuests(method === 'room');   // checked-in guests, for room charge
   const { closed: dayClosed, reload: reloadDay } = useMyDay();   // a waiter who has closed their day cannot sell
-  const [stock, setStock] = useState({});          // inventory_item_id -> units in this bar
+  const { stock, reload: loadStock } = useLiveStock(activeBar);   // inventory_item_id -> units in this bar, live
   const [guestId, setGuestId] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
-  const loadStock = async () => {
-    const rows = await fetchDepartmentStock(activeBar);
-    setStock(Object.fromEntries(rows.map((r) => [r.item_id, Number(r.current_stock) || 0])));
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
-  useEffect(() => { setCart([]); loadStock(); }, [activeBar]);
+  useEffect(() => { setCart([]); }, [activeBar]);
 
   // The list is fetched again every time Room charge is chosen, so a guest who has just checked out is not offered.
   // If the chosen guest is no longer checked in, the choice is cleared.
@@ -183,7 +178,8 @@ const BarPOS = ({ activeBar }) => {
           {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No bar items yet. Add them under Menu Management.</p>}
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
             {items.map((m) => {
-              const left = maxFor(m);
+              const inCart = cart.find((l) => l.item.id === m.id)?.quantity || 0;
+              const left = maxFor(m) - inCart;      // drops as the item goes into the order, and as anyone else sells it
               const out = left < 1;
               return (
                 // A div, not a <button>: the app's global button style turns buttons into pills, which squashes these tiles.
@@ -196,7 +192,7 @@ const BarPOS = ({ activeBar }) => {
                   <div className="mt-2 flex items-end justify-between gap-2">
                     <span className="font-bold text-base tabular-nums" style={{ color: categoryTone(hues, m.category_id, dark).accent }}>₵{Number(m.price).toFixed(2)}</span>
                     {left !== Infinity && (
-                      <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full ${out ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{out ? 'Out' : left}</span>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${out ? 'bg-red-100 text-red-800' : left <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`} title="Left in stock">{out ? 'Out of stock' : `${left} left`}</span>
                     )}
                   </div>
                 </div>

@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
 import usePermission from '../../hooks/usePermission';
+import useLiveStock from '../../hooks/useLiveStock';
 
 const RestaurantPage = () => {
   const { menuItems, categories, loading, error, fetchMenuItems, deleteMenuItem } = useRestaurant();
@@ -36,6 +37,7 @@ const RestaurantPage = () => {
 
   // The hotel has one bar; its stock is kept under this department name.
   const activeBarTab = 'VIP pub';
+  const { stock: barStock } = useLiveStock(activeBarTab);
   const [isCategoriesSectionExpanded, setIsCategoriesSectionExpanded] = useState(false);
 
 
@@ -292,6 +294,7 @@ const RestaurantPage = () => {
                         <MenuItemCard
                           key={`menu-item-card-${item.id}`}
                           item={item}
+                          units={barStock[item.inventory_item_id]}
                           theme={theme}
                           tone={categoryTone(hues, item.category_id, dark)}
                           openEditMenuItemModal={openEditMenuItemModal}
@@ -353,7 +356,7 @@ const RestaurantPage = () => {
 };
 
 // Menu Item Card Component - memoized to prevent unnecessary re-renders
-const MenuItemCard = React.memo(function MenuItemCard({ item, theme, tone, openEditMenuItemModal, handleDeleteMenuItem }) {
+const MenuItemCard = React.memo(function MenuItemCard({ item, units, theme, tone, openEditMenuItemModal, handleDeleteMenuItem }) {
   const dark = theme === 'dark';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
   const tones = {
@@ -383,7 +386,9 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, theme, tone, openE
         <span className={`text-lg sm:text-xl font-bold tabular-nums ${dark ? 'text-green-400' : 'text-green-600'}`}>₵{Number(item.price).toFixed(2)}</span>
         <div className="flex flex-wrap justify-end gap-1">
           {unavailable && <span className={badge('red')}>Unavailable</span>}
-          {item.inventory_item_id && <span className={badge('blue')} title="Sales reduce stock">Stock</span>}
+          {item.inventory_item_id && (units === undefined
+            ? <span className={badge('blue')} title="Sales reduce stock">Stock</span>
+            : <span className={badge(units < 1 ? 'red' : 'blue')} title="Left in stock">{units < 1 ? 'Out of stock' : `${Math.floor(units / (Number(item.inventory_quantity_needed) || 1))} left`}</span>)}
           {diet.map((d) => <span key={d} className={badge('green')}>{d}</span>)}
         </div>
       </div>
