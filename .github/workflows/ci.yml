@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run test:server
       - run: npm run test:guest-purge
+      - run: npm run test:billing
       - run: npm run lint
       - run: npm run build
         env:

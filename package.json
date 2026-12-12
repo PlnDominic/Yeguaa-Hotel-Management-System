@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:server": "node --test src/server/__tests__/*.test.js",
-    "test:guest-purge": "node --test supabase/tests/permanent_guest_deletion.test.cjs"
+    "test:guest-purge": "node --test supabase/tests/permanent_guest_deletion.test.cjs",
+    "test:billing": "node --test supabase/tests/stay_billing_sync.test.cjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.7.2",

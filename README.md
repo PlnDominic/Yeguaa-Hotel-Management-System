@@ -81,6 +81,16 @@ After running the SQL, a one-time setup is needed: create the bank / mobile-mone
 
 Known gaps: pool tickets/headcount are not built; backups, session lock and failed-login alerts are not built; mobile-money payments taken in the restaurant and pool screens carry no transaction reference unless the cashier records one through `record_payment`.
 
+## Billing and checkout synchronization
+
+Apply `supabase/migrations/20261119_stay_billing_sync.sql` before deploying the updated Billing and Check-out Settlement screens (requires the preceding checkout/security migrations). Each invoice is linked to a saved guest stay, rather than a guest name or a room number alone. Checkout creates or updates that stay's invoice automatically. Billing invoice edits and saved room-service/service charges feed the checkout folio, with source identifiers preventing duplicate charges.
+
+Use **Record payment** in Billing to enter cash, mobile money, card or bank payments, including partial payments. Manager/finance confirmation is required. The same payments reduce the checkout balance, alongside any check-in deposit. Before checkout, invoice receipts are posted as deposits; after checkout, they clear the outstanding receivable. Checkout never posts an earlier invoice receipt a second time. Retry identifiers and room locks protect against duplicate payment requests and competing writes. Invoice status, amount paid and balance are calculated from saved receipts. Settled invoices are read-only; an outstanding balance can still be paid from Billing. Refunds must be recorded through finance, rather than changing an invoice status label.
+
+Both screens refresh on relevant realtime events, local billing changes and window focus. The migration adds missing invoices for historical settlements and links existing invoices only when the guest/stay match is unambiguous. Existing **Paid** legacy invoices are treated as an opening payment credit without creating a second cash receipt or reposting historic payments. Review these credits against the original accounting records. Ambiguous legacy invoices remain unlinked and cannot receive new payments until their stay is reconciled; inspect them with `SELECT id, guest_id, guest_name, check_in_date FROM public.invoices WHERE stay_id IS NULL;`.
+
+Run `npm run test:billing` for PostgreSQL tests of both directions, deposits, partial payments, edits, duplicate retries, same-name guests, historical data and post-checkout receipts. The tests use the existing checkout functions with an isolated ledger fixture that checks balanced postings; they do not touch hosted data.
+
 ## Permanent guest deletion
 
 Apply `supabase/migrations/20261118_permanent_guest_deletion.sql` in the hosted Supabase SQL editor before deploying the updated Guests page. The migration creates the purge operation; applying it does not delete any guests.

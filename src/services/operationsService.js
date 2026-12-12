@@ -365,9 +365,9 @@ export const calculateNights = (checkIn, checkOut) => {
  * Pure folio calculation so the UI and tests agree.
  * extras: [{ description, amount }]
  */
-export const calculateFolio = ({ checkIn, checkOut, roomRate, lateCheckoutFee = 0, extras = [], depositPaid = 0, paymentReceived = 0 }) => {
-  const nights = calculateNights(checkIn, checkOut);
-  const roomTotal = round2(nights * Number(roomRate || 0));
+export const calculateFolio = ({ checkIn, checkOut, roomRate, roomTotal: quotedRoomTotal, nights: quotedNights, lateCheckoutFee = 0, extras = [], depositPaid = 0, paymentReceived = 0 }) => {
+  const nights = quotedNights ?? calculateNights(checkIn, checkOut);
+  const roomTotal = round2(quotedRoomTotal ?? nights * Number(roomRate || 0));
   const extrasTotal = round2(extras.reduce((sum, item) => sum + (Number(item.amount) || 0), 0));
   const totalDue = round2(roomTotal + extrasTotal + Number(lateCheckoutFee || 0));
   const balance = round2(totalDue - Number(depositPaid || 0) - Number(paymentReceived || 0));

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
 import { calculateFolio } from '../services/operationsService';
+import { notifyBillingChanged } from '../services/stayBilling';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 
@@ -26,7 +27,7 @@ const printReceipt = ({ guestName, roomNumber, checkIn, checkOut, folio, room, l
 <body><h1>Yeguaa Hotel</h1><div class="muted">Guest receipt</div>
 <p><strong>${escapeHtml(guestName)}</strong><br>Room ${escapeHtml(roomNumber)} · ${day(checkIn)} – ${day(checkOut)}</p>
 <table>${rows}<tr class="total"><td>Total</td><td class="r">${money(folio.totalDue)}</td></tr>
-<tr><td>Deposit paid at check-in</td><td class="r">− ${money(depositPaid)}</td></tr>
+<tr><td>Previously paid (deposit and Billing)</td><td class="r">− ${money(depositPaid)}</td></tr>
 <tr><td>Paid at check-out${paymentMethod ? ` (${escapeHtml(paymentMethod)})` : ''}</td><td class="r">− ${money(paymentReceived)}</td></tr>
 <tr class="bal"><td>Balance</td><td class="r">${money(folio.balance)}</td></tr></table>
 <p class="muted">Issued ${new Date().toLocaleString()}. Thank you for staying with us.</p>
@@ -51,19 +52,37 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [needsApproval, setNeedsApproval] = useState(null);
+  const quoteSequence = useRef(0);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setQuote(null);
     setError(null);
-    supabase.rpc('checkout_folio', { p_room: roomId }).then(({ data, error: quoteError }) => {
-      if (!active) return;
-      setQuote(data);
-      setError(quoteError?.message || null);
-      setLoading(false);
-    });
-    return () => { active = false; };
+    const refresh = () => {
+      const sequence = ++quoteSequence.current;
+      supabase.rpc('checkout_folio', { p_room: roomId }).then(({ data, error: quoteError }) => {
+        if (!active || sequence !== quoteSequence.current) return;
+        setQuote(data);
+        setError(quoteError?.message || null);
+        setLoading(false);
+      });
+    };
+    refresh();
+    const channel = supabase.channel(`checkout-billing-${roomId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_items' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_orders' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, refresh)
+      .subscribe();
+    window.addEventListener('billing-updated', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+      window.removeEventListener('billing-updated', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, [roomId]);
 
   const room = { price: quote?.room_rate, room_number: quote?.room_number };
@@ -74,7 +93,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
   const roomCharges = quote?.extras || [];
   const allLines = [...roomCharges, ...extras];
   const folio = calculateFolio({
-    checkIn, checkOut, roomRate: quote?.room_rate, lateCheckoutFee: lateFee,
+    checkIn, checkOut, roomRate: quote?.room_rate, roomTotal: quote?.room_total, nights: quote?.nights, lateCheckoutFee: lateFee,
     extras: allLines, depositPaid, paymentReceived: payment.amount
   });
 
@@ -141,6 +160,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
         }
       });
     }
+    await notifyBillingChanged();
     onSettled(data);
   };
 
@@ -170,7 +190,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
               ))}
               {extras.map((item, index) => <div key={`${item.description}-${index}`} className="flex justify-between"><dt>{item.description}</dt><dd>{money(item.amount)}</dd></div>)}
               <div className="flex justify-between border-t pt-1 font-semibold"><dt>Total due</dt><dd>{money(folio.totalDue)}</dd></div>
-              <div className="flex justify-between"><dt>Deposit paid at check-in</dt><dd>− {money(depositPaid)}</dd></div>
+              <div className="flex justify-between"><dt>Previously paid (deposit and Billing)</dt><dd>− {money(depositPaid)}</dd></div>
               <div className="flex justify-between"><dt>Payment received now</dt><dd>− {money(payment.amount)}</dd></div>
               <div className={`flex justify-between border-t pt-1 text-base font-bold ${folio.balance > 0.009 ? 'text-red-600' : 'text-emerald-600'}`}><dt>Balance</dt><dd>{money(folio.balance)}</dd></div>
             </dl>

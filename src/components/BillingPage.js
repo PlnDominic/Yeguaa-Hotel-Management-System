@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { escapePrintText } from '../utils/printText';
 import DashboardLayout from './DashboardLayout';
 import SectionTabs from './SectionTabs';
 import { useTheme } from '../context/ThemeContext';
 import InvoiceModal from './InvoiceModal';
+import InvoicePaymentModal from './InvoicePaymentModal';
+import { notifyBillingChanged } from '../services/stayBilling';
 import { useRoomReservation } from '../context/RoomReservationContext';
-import supabase from '../supabaseClient';
+import supabase, { clearSessionReadCache } from '../supabaseClient';
 import { toast } from 'react-hot-toast';
 import { formatDate } from '../utils/dateUtils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -20,17 +22,18 @@ const BillingPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [paymentInvoice, setPaymentInvoice] = useState(null);
+  const fetchSequence = useRef(0);
 
   // Function to fetch invoices from the database
   const fetchInvoices = async () => {
+    const sequence = ++fetchSequence.current;
     try {
       setError(null);
 
       // First fetch invoices
-      const { data, error } = await supabase
-        .from('invoices')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await supabase.rpc('get_billing_invoices');
+      if (sequence !== fetchSequence.current) return;
 
       if (error) {
         console.error('Error fetching invoices:', error);
@@ -51,12 +54,17 @@ const BillingPage = () => {
         // Convert Supabase data to our invoice format
         const formattedInvoices = data.map(invoice => ({
           id: invoice.id,
+          guest_id: invoice.guest_id,
+          stay_id: invoice.stay_id,
+          settlement_id: invoice.settlement_id,
           guest: invoice.guest_name,
           room_number: invoice.room_number, // Store the original room number
           room: invoice.room_name || invoice.room_number, // Use room_name if available, fallback to room_number
           checkIn: invoice.check_in_date,
           checkOut: invoice.check_out_date,
           amount: parseFloat(invoice.amount),
+          amountPaid: invoice.stay_id ? Number(invoice.amount_paid) : invoice.status === 'Paid' ? Number(invoice.amount) : 0,
+          balanceDue: invoice.stay_id ? Number(invoice.balance_due) : invoice.status === 'Paid' ? 0 : Number(invoice.amount),
           status: invoice.status,
           date: new Date(invoice.created_at).toISOString().split('T')[0],
           roomType: invoice.room_type,
@@ -81,18 +89,20 @@ const BillingPage = () => {
                 id: item.id,
                 name: item.item_name,
                 price: parseFloat(item.item_price),
-                date: item.item_date
+                date: item.item_date,
+                source: item.source,
+                source_id: item.source_id
               }));
             }
           }
         }
 
+        if (sequence !== fetchSequence.current) return;
         setInvoices(formattedInvoices);
 
         // Update revenue stats based on loaded invoices
         const totalPaidAmount = formattedInvoices
-          .filter(invoice => invoice.status === 'Paid')
-          .reduce((sum, invoice) => sum + invoice.amount, 0);
+          .reduce((sum, invoice) => sum + invoice.amountPaid, 0);
 
         // Reset revenue to match Supabase data
         updateRevenueStats(0, true); // Reset revenue to zero first
@@ -111,28 +121,43 @@ const BillingPage = () => {
       }
     } catch (err) {
       console.error('Unexpected error fetching invoices:', err);
+      if (sequence !== fetchSequence.current) return;
       setError('Failed to load invoices. Please try again later. If problems persist, check README-RLS-FIX.md for troubleshooting steps.');
 
       // Handle error gracefully
       console.warn('Failed to fetch invoices from database');
       setInvoices([]);
     } finally {
-      setLoading(false);
+      if (sequence === fetchSequence.current) setLoading(false);
     }
   };
 
-  // Load invoices from Supabase on initial render
+  const fetchInvoicesRef = useRef(fetchInvoices);
+  fetchInvoicesRef.current = fetchInvoices;
   useEffect(() => {
-    fetchInvoices();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
+    const refresh = () => { clearSessionReadCache(); fetchInvoicesRef.current(); };
+    refresh();
+    const channel = supabase.channel('billing-invoice-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_items' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_orders' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests' }, refresh)
+      .subscribe();
+    window.addEventListener('billing-updated', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      fetchSequence.current += 1;
+      supabase.removeChannel(channel);
+      window.removeEventListener('billing-updated', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
 
 
   // Calculate total revenue
   const totalRevenue = invoices
-    .filter(invoice => invoice.status === 'Paid')
-    .reduce((sum, invoice) => sum + invoice.amount, 0);
+    .reduce((sum, invoice) => sum + invoice.amountPaid, 0);
 
   // Handle invoice creation
   const handleCreateInvoice = async (newInvoice) => {
@@ -140,7 +165,7 @@ const BillingPage = () => {
       // If invoice has an ID from database already, just add it to our state
       if (newInvoice.id && !newInvoice.isLocalOnly) {
         console.log('Adding database-saved invoice to state:', newInvoice);
-        setInvoices(prevInvoices => [newInvoice, ...prevInvoices]);
+        setInvoices(prevInvoices => [newInvoice, ...prevInvoices.filter(invoice => invoice.id !== newInvoice.id)]);
 
         // Add notification to dashboard
         toast.success(`Invoice created for ${newInvoice.guest} - Room ${newInvoice.room}${newInvoice.serviceItems && newInvoice.serviceItems.length > 0 ? ` with ${newInvoice.serviceItems.length} service items` : ''}`);
@@ -211,67 +236,15 @@ const BillingPage = () => {
   const handlePaymentStatusChange = async (id, newStatus) => {
     const invoiceToUpdate = invoices.find(invoice => invoice.id === id);
     if (!invoiceToUpdate) return;
-
+    if (newStatus === 'Paid') { setPaymentInvoice(invoiceToUpdate); return; }
     try {
-      // Use retry logic for database updates
-      let retryCount = 0;
-      let updateError;
-
-      while (retryCount < 3) {
-        const { error } = await supabase
-          .from('invoices')
-          .update({ status: newStatus })
-          .eq('id', id);
-
-        updateError = error;
-
-        if (!updateError) break;
-
-        retryCount++;
-        // Wait a bit before retrying
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-
-      if (updateError) {
-        console.error('Error updating invoice status in Supabase after retries:', updateError);
-        toast.error(`Database update failed: ${updateError.message}. The change will only be reflected locally.`);
-      } else {
-        console.log(`Successfully updated invoice ${id} status to ${newStatus}`);
-        // Refresh invoices to ensure database sync
-        fetchInvoices();
-      }
-
-      // Add notification for payment status change
-      toast.success(`Invoice for ${invoiceToUpdate.guest} marked as ${newStatus}`);
-
-      // Update local state regardless of Supabase result
-      setInvoices(prevInvoices =>
-        prevInvoices.map(invoice => {
-          if (invoice.id === id) {
-            // If changing to Paid and was not Paid before, update revenue
-            if (newStatus === 'Paid' && invoice.status !== 'Paid') {
-              updateRevenueStats(invoice.amount);
-            }
-            // If changing from Paid to something else, subtract from revenue
-            else if (invoice.status === 'Paid' && newStatus !== 'Paid') {
-              updateRevenueStats(-invoice.amount);
-            }
-            return { ...invoice, status: newStatus };
-          }
-          return invoice;
-        })
-      );
+      const { error: cancelError } = await supabase.rpc('cancel_stay_invoice', { p_invoice: id });
+      if (cancelError) throw cancelError;
+      await notifyBillingChanged();
+      await fetchInvoices();
+      toast.success('Invoice cancelled');
     } catch (err) {
-      console.error('Unexpected error updating invoice status:', err);
-      // Continue with local update even if Supabase fails
-      setInvoices(prevInvoices =>
-        prevInvoices.map(invoice => {
-          if (invoice.id === id) {
-            return { ...invoice, status: newStatus };
-          }
-          return invoice;
-        })
-      );
+      toast.error(err.message || 'Invoice could not be updated');
     }
   };
 
@@ -494,6 +467,14 @@ const BillingPage = () => {
                 <td>GH₵${invoice.amount.toFixed(2)}</td>
               </tr>
               <tr>
+                <td colspan="2" style="text-align: right;">Amount paid:</td>
+                <td>GH₵${invoice.amountPaid.toFixed(2)}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="text-align: right;">Balance due:</td>
+                <td>GH₵${invoice.balanceDue.toFixed(2)}</td>
+              </tr>
+              <tr>
                 <td colspan="2" style="text-align: right;">Payment Status:</td>
                 <td>${escapePrintText(invoice.status)}</td>
               </tr>
@@ -540,6 +521,11 @@ const BillingPage = () => {
 
   return (
     <DashboardLayout title="Billing Management" activeLink="Billing">
+      {paymentInvoice && <InvoicePaymentModal invoice={paymentInvoice} onClose={() => setPaymentInvoice(null)} onSaved={async () => {
+        setPaymentInvoice(null);
+        await fetchInvoices();
+        toast.success('Payment recorded and check-out balance updated');
+      }} />}
       <div className="space-y-6">
         <SectionTabs group="billing" />
         {/* Revenue Summary Cards */}
@@ -551,7 +537,7 @@ const BillingPage = () => {
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 to-green-600"></div>
             <div className="p-6">
               <div className="flex items-center justify-between">
-                <h3 className={`text-lg font-semibold mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Revenue</h3>
+                <h3 className={`text-lg font-semibold mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Payments Received</h3>
                 <div className={`rounded-full p-2 ${isDarkMode ? 'bg-green-900/30 text-green-400' : 'bg-green-100 text-green-600'}`}>
                   <FontAwesomeIcon icon={faMoneyBillWave} />
                 </div>
@@ -575,7 +561,7 @@ const BillingPage = () => {
                 </div>
               </div>
               <p className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-amber-600">
-                GH₵{invoices.filter(invoice => invoice.status === 'Pending').reduce((sum, invoice) => sum + invoice.amount, 0).toLocaleString()}
+                GH₵{invoices.filter(invoice => invoice.status !== 'Cancelled').reduce((sum, invoice) => sum + Math.max(0, invoice.balanceDue), 0).toLocaleString()}
               </p>
             </div>
           </div>
@@ -658,6 +644,7 @@ const BillingPage = () => {
                             <td data-label="Date" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-500'}`}>{invoice.date}</td>
                             <td data-label="Amount" className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                               <span className="font-medium">GH₵{invoice.amount.toFixed(2)}</span>
+                              <div className="text-xs mt-1">Paid: GH₵{invoice.amountPaid.toFixed(2)} · Balance: GH₵{invoice.balanceDue.toFixed(2)}</div>
                               {invoice.hasServiceItems && (
                                 <div className={`text-xs ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>
                                   <span className="inline-block mr-2">Room: GH₵{invoice.roomTotal.toFixed(2)}</span>
@@ -669,7 +656,7 @@ const BillingPage = () => {
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
                                 ${invoice.status === 'Paid'
                                   ? isDarkMode ? 'bg-green-900/30 text-green-400 border border-green-700/30' : 'bg-green-100 text-green-800 border border-green-200'
-                                  : invoice.status === 'Pending'
+                                  : ['Pending', 'Partially Paid'].includes(invoice.status)
                                     ? isDarkMode ? 'bg-amber-900/30 text-amber-400 border border-amber-700/30' : 'bg-amber-100 text-amber-800 border border-amber-200'
                                     : invoice.status === 'Refunded'
                                       ? isDarkMode ? 'bg-blue-900/30 text-blue-400 border border-blue-700/30' : 'bg-blue-100 text-blue-800 border border-blue-200'
@@ -680,18 +667,18 @@ const BillingPage = () => {
                             </td>
                             <td data-label="Actions" className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex justify-end space-x-3">
-                                {invoice.status !== 'Paid' && (
+                                {invoice.status !== 'Cancelled' && invoice.balanceDue > 0 && (
                                   <button
                                     onClick={() => handlePaymentStatusChange(invoice.id, 'Paid')}
                                     className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                                       ${isDarkMode ? 'bg-green-900/30 text-green-400 hover:bg-green-900/50' : 'bg-green-100 text-green-600 hover:bg-green-200'}`}
-                                    title="Mark as Paid"
+                                    title="Record payment"
                                   >
                                     <FontAwesomeIcon icon={faCheck} size="sm" />
                                   </button>
                                 )}
 
-                                {invoice.status !== 'Cancelled' && (
+                                {invoice.status !== 'Cancelled' && !invoice.settlement_id && invoice.amountPaid === 0 && (
                                   <button
                                     onClick={() => handlePaymentStatusChange(invoice.id, 'Cancelled')}
                                     className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
@@ -702,16 +689,6 @@ const BillingPage = () => {
                                   </button>
                                 )}
 
-                                {invoice.status === 'Paid' && (
-                                  <button
-                                    onClick={() => handlePaymentStatusChange(invoice.id, 'Refunded')}
-                                    className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
-                                      ${isDarkMode ? 'bg-amber-900/30 text-amber-400 hover:bg-amber-900/50' : 'bg-amber-100 text-amber-600 hover:bg-amber-200'}`}
-                                    title="Mark as Refunded"
-                                  >
-                                    <FontAwesomeIcon icon={faUndo} size="sm" />
-                                  </button>
-                                )}
 
                                 <button
                                   onClick={() => viewInvoice(invoice)}
@@ -724,6 +701,7 @@ const BillingPage = () => {
 
                                 <button
                                   onClick={() => editInvoice(invoice)}
+                                  disabled={Boolean(invoice.settlement_id)}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                                     ${isDarkMode ? 'bg-indigo-900/30 text-indigo-400 hover:bg-indigo-900/50' : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'}`}
                                   title="Edit Invoice"
@@ -733,6 +711,7 @@ const BillingPage = () => {
 
                                 <button
                                   onClick={() => handleDeleteInvoice(invoice.id)}
+                                  disabled={Boolean(invoice.settlement_id) || invoice.amountPaid > 0}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                                     ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' : 'bg-red-100 text-red-600 hover:bg-red-200'}`}
                                   title="Delete Invoice"

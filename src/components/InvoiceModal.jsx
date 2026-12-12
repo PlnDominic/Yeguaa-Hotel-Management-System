@@ -6,6 +6,7 @@ import { useGuests } from '../context/GuestContext';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { calculateNights, sumServiceItems, roomTotal as roomTotalFor } from '../utils/invoiceMath';
 import supabase from '../supabaseClient';
+import { saveStayInvoice } from '../services/stayBilling';
 import { toast } from 'react-hot-toast';
 import DatePicker from 'react-datepicker';
 import "react-datepicker/dist/react-datepicker.css";
@@ -26,7 +27,7 @@ const ServiceSelectionModal = ({ isOpen, onClose, onAddService, isDarkMode, room
     return serviceRequests.filter(request => {
       const room = String(request.room ?? '').trim().replace(/^room\s*/i, '');
       if (room !== normalizedRoom) return false;
-      if (currentInvoiceItems.some(item => item.id === request.id && item.isServiceRequest)) return false;
+      if (currentInvoiceItems.some(item => (item.id === request.id && item.isServiceRequest) || (item.source === 'service' && String(item.source_id) === String(request.id)))) return false;
       return [request.service_name, request.room, request.requested_by, request.notes]
         .some(value => String(value ?? '').toLowerCase().includes(term));
     });
@@ -717,6 +718,15 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
       
       // Use room name for display but keep actual room number for database queries
       const displayRoomNumber = roomName || actualRoomNumber || guest.room || '';
+      const { data: currentFolio, error: folioError } = await supabase.rpc('checkout_folio', { p_room: roomId || guest.room });
+      if (folioError) throw folioError;
+      if (currentFolio.guest_id !== (guest.guest_id || guest.id)) throw new Error('The room stay changed. Refresh the guest list.');
+      const stayServices = (currentFolio.extras || []).map(line => ({
+        name: line.description, price: Number(line.amount), source: line.source, source_id: String(line.source_id),
+        isServiceRequest: line.source === 'service', id: line.source_id,
+        date: new Date().toISOString().slice(0, 10),
+      }));
+      const stayServiceTotal = sumServiceItems(stayServices);
       
       // Update the invoice details
       setInvoiceDetails({
@@ -729,10 +739,10 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         checkOut: checkOut,
         nights: nights,
         roomTotal: roomTotal,
-        serviceTotal: 0,
-        totalAmount: roomTotal,
+        serviceTotal: stayServiceTotal,
+        totalAmount: roomTotal + stayServiceTotal,
         paymentStatus: 'Pending',
-        serviceItems: []
+        serviceItems: stayServices
       });
       
       console.log("Invoice details updated:", {
@@ -773,14 +783,6 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     setRoomName('');
   };
   
-  // Handle payment status change
-  const handlePaymentStatusChange = (e) => {
-    setInvoiceDetails(prev => ({
-      ...prev,
-      paymentStatus: e.target.value
-    }));
-  };
-  
   // Format date for display
   const formatDateDisplay = (dateStr) => {
     if (!dateStr) return '';
@@ -797,17 +799,17 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
       if (!isEditing) {
         const { data: invoicedGuests, error: invoiceError } = await supabase
           .from('invoices')
-          .select('guest_id');
+          .select('guest_id,stay_id,status');
         
         if (invoiceError) throw invoiceError;
         
         // Get IDs of guests who already have invoices
-        const invoicedGuestIds = invoicedGuests?.map(ig => ig.guest_id) || [];
+        const invoicedStayIds = invoicedGuests?.filter(invoice => invoice.status !== 'Cancelled').map(invoice => invoice.stay_id) || [];
         
         // Get active guests (checked in but not checked out)
         let { data: guests, error: guestError } = await supabase
           .from('guests')
-          .select('id, name, room, check_in, check_out')
+          .select('id, name, room, check_in, check_out, folio_stay_id')
           .or('status.eq.checked_in,status.eq.Checked In');
         
         if (guestError) throw guestError;
@@ -816,7 +818,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         if (guests && guests.length > 0) {
           guests = guests.filter(guest => {
             // Check if guest has an invoice
-            const hasInvoice = invoicedGuestIds.length > 0 && invoicedGuestIds.includes(guest.id);
+            const hasInvoice = invoicedStayIds.includes(guest.folio_stay_id);
             
             // Check if guest has a room assignment
             const hasRoom = guest.room && String(guest.room).trim() !== '';
@@ -919,68 +921,16 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         ...(isEditing ? { id: invoiceToEdit.id } : {}), // Include ID if editing
       };
       
-      // Insert into database
-      let result = null;
-      
-      if (isEditing) {
-        // Update existing invoice
-        const { data, error } = await supabase
-          .from('invoices')
-          .update(invoiceData)
-          .eq('id', invoiceToEdit.id)
-          .select();
-        
-        if (error) throw error;
-        result = data?.[0];
-      } else {
-        // Create new invoice
-        const { data, error } = await supabase
-          .from('invoices')
-          .insert(invoiceData)
-          .select();
-        
-        if (error) throw error;
-        result = data?.[0];
-      }
-      
-      // If result is null, assume we're in local-only mode
-      const invoiceId = result?.id || `local-${Date.now()}`;
-      
-      // Process service items
-      const serviceItemPromises = [];
-      
-      // Update all service items with this invoice ID
-      for (const item of invoiceDetails.serviceItems) {
-        if (item.id && !item.isManual) {
-          // Skip updating existing service requests since there's no invoice column
-          console.log(`Skipping update for service item ${item.id} - no invoice column available`);
-        } 
-        else if (item.isManual) {
-          // For manually added items, insert a new service request without price or invoice references
-          const serviceData = {
-            guest_id: invoiceDetails.guestId,
-            service_name: item.name,
-            status: 'Completed',
-            room: invoiceDetails.roomNumber, // Add the room field which is required
-            requested_by: 'system', // Add the requested_by field which is required
-            // Removed request_date: item.date since the column doesn't exist
-            // Removed price: item.price since the column doesn't exist
-          };
-          
-          const { error } = await supabase
-            .from('service_requests')
-            .insert(serviceData);
-            
-          if (error) throw error;
-        }
-      }
-      
-      // Wait for all service item operations to complete
-      await Promise.all(serviceItemPromises);
+      const result = await saveStayInvoice(invoiceData, invoiceDetails.serviceItems, isEditing ? invoiceToEdit.id : null);
+      const invoiceId = result.id;
       
       // Create the formatted invoice for the parent component
       const formattedInvoice = {
         id: invoiceId,
+        guest_id: result.guest_id,
+        stay_id: result.stay_id,
+        amountPaid: Number(result.amount_paid),
+        balanceDue: Number(result.balance_due),
         guest: invoiceDetails.guestName,
         room: invoiceDetails.roomNumber,
         room_name: roomName || invoiceDetails.roomNumber, // Use the actual room name
@@ -988,11 +938,11 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         checkOut: invoiceDetails.checkOut,
         nights: invoiceDetails.nights,
         date: new Date().toISOString().split('T')[0],
-        amount: invoiceDetails.totalAmount,
-        roomRate: invoiceDetails.roomRate,
-        roomTotal: invoiceDetails.roomTotal,
-        serviceTotal: invoiceDetails.serviceTotal,
-        status: invoiceDetails.paymentStatus,
+        amount: Number(result.amount),
+        roomRate: Number(result.room_rate),
+        roomTotal: Number(result.room_total),
+        serviceTotal: Number(result.service_total),
+        status: result.status,
         hasServiceItems: invoiceDetails.serviceItems.length > 0,
         serviceItems: invoiceDetails.serviceItems.map(item => ({
           name: item.name,
@@ -1032,7 +982,9 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
           name: item.name,
           date: item.date,
           price: parseFloat(item.price),
-          isManual: true // Treat all items as manual when editing
+          source: item.source,
+          source_id: item.source_id,
+          isManual: !item.source_id
         })) || [];
         
         setInvoiceDetails({
@@ -1247,7 +1199,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     
     // Check if this service is already added to avoid duplicates
     const isDuplicate = invoiceDetails.serviceItems.some(item => 
-      item.id === service.id && item.isServiceRequest
+      (item.id === service.id && item.isServiceRequest) || (item.source === 'service' && String(item.source_id) === String(service.id))
     );
     
     if (isDuplicate) {
@@ -1563,16 +1515,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
           {selectedGuest && (
             <div className="mb-6">
               <label className="block mb-2 text-sm font-medium">Payment Status</label>
-              <select 
-                className={`w-full p-2.5 rounded-lg border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-300'}`}
-                value={invoiceDetails.paymentStatus}
-                onChange={handlePaymentStatusChange}
-              >
-                <option value="Pending">Pending</option>
-                <option value="Paid">Paid</option>
-                <option value="Cancelled">Cancelled</option>
-                <option value="Refunded">Refunded</option>
-              </select>
+              <p className="text-sm">Payments recorded in Billing or Check-out Settlement update this status automatically.</p>
             </div>
           )}
           
