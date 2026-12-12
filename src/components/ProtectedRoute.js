@@ -73,7 +73,7 @@ const ProtectedRoute = ({ children }) => {
 
     // Control Centre: every signed-in user can request approvals; managers-only tabs are enforced by the database
     // Finance pages: the database decides who can read or write; the pages explain when access is missing
-    if (['controls', 'owner', 'accounting', 'cash', 'reconciliation', 'procurement', 'recipes'].includes(path)) {
+    if (['controls', 'owner', 'accounting', 'cash', 'reconciliation'].includes(path)) {
       return null;
     }
 
@@ -115,10 +115,16 @@ const ProtectedRoute = ({ children }) => {
         return;
       }
 
-      // Special case for Inventory page - allow Housekeeping and Food & Beverage staff
-      if (pageName === 'Inventory' &&
-        (currentUser.department === 'Housekeeping' ||
-          currentUser.department === 'Food & Beverage')) {
+      // Purchasing: finance and the hotel's managers. Recipes: also the F&B manager. Food & Beverage staff manage neither.
+      const guarded = location.pathname.split('/').filter(Boolean)[0];
+      if (['procurement', 'recipes'].includes(guarded)) {
+        setHasAccess(['admin', 'administrator', 'manager', 'accountant'].concat(guarded === 'recipes' ? ['fb_manager'] : []).includes(currentUser.role));
+        setIsCheckingAccess(false);
+        return;
+      }
+
+      // Special case for Inventory page - Housekeeping staff keep access; department managers get it from their role
+      if (pageName === 'Inventory' && currentUser.department === 'Housekeeping') {
         setHasAccess(true);
         setIsCheckingAccess(false);
         return;

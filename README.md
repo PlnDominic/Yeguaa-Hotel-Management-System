@@ -128,6 +128,15 @@ This erases linked records in the live application database. Supabase backups, e
 
 Run `npm run test:guest-purge` for the isolated PostgreSQL tests (PGlite, no hosted credentials needed) and `npm run test:server` for client/service regressions. Tests cover administrator checks, rollback on a blocked dependency, complete linked journal removal, trigger restoration and preservation of another guest.
 
+## Department managers and Food & Beverage access
+
+Two roles sit between staff and hotel managers: `fb_manager` (F&B Manager) and `housekeeping_manager`. They are assigned in Access Control (admin only) and are **not** hotel managers (`app_is_manager()` stays false for them).
+
+- New page key `menu` (Menu Management). F&B staff no longer see Menu Management, Bar Inventory, Inventory, Procurement or Recipes by default; the F&B manager does (except Procurement). A saved per-user override always wins over the default.
+- Waiters can still take orders and sell stock (`sale` transactions). Stock adjustments, consumption and purchases need the inventory permission.
+- Purchase orders, suppliers and supplier invoices stay manager/finance only.
+- Enforced in the database by `supabase/migrations/20261125_department_managers.sql` (run it on Supabase) and tested by `supabase/tests/department_managers.test.sql`.
+
 ## Still to do for Yeguaa
 
 - Replace placeholder logos in `public/` and the hero photos (`public/hero1.jpg`, `public/1.jpg`, `src/assets/hero.jpg` are still Nhyiraba's).

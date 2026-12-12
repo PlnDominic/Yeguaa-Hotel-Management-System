@@ -1,5 +1,8 @@
 import { useUser } from '../context/UserContext';
-import { pageKeyForName, pageByKey } from '../lib/pageCatalog';
+import { pageKeyForName, pageByKey, ROLE_PAGES } from '../lib/pageCatalog';
+
+// ROLE_PAGES uses page keys; the sidebar asks by page name.
+const ROLE_PAGE_NAMES = Object.fromEntries(Object.entries(ROLE_PAGES).map(([role, keys]) => [role, keys.map((k) => pageByKey(k)?.legacy).filter(Boolean)]));
 
 const usePermission = () => {
   const { currentUser } = useUser();
@@ -81,6 +84,10 @@ const usePermission = () => {
     const saved = pageDecision(pageKeyForName(page), 'view');
     if (saved !== undefined) return saved;
 
+    // Department managers get their department's management pages on top of the department defaults
+    const managerPages = ROLE_PAGE_NAMES[currentUser.role];
+    if (managerPages?.includes(page)) return true;
+
     // Universal pages everyone can access
     const universalPages = ['End Shift', 'Logout', 'Time & Attendance'];
     if (universalPages.includes(page)) return true;
@@ -112,8 +119,8 @@ const usePermission = () => {
       'Housekeeping': [
         'Rooms', 'Tasks', 'Settings'
       ],
-      'Food Beverage': [ // Both 'Food & Beverage' and 'Food Beverage' supported
-        'Restaurant', 'Bar', 'Settings', 'Inventory', 'Pool'
+      'Food Beverage': [ // Both 'Food & Beverage' and 'Food Beverage' supported. Stock and menu belong to the F&B manager.
+        'Restaurant', 'Bar', 'Settings', 'Pool'
       ],
       'Management': [
         'Dashboard', 'Reservations', 'Rooms', 'Guests', 'Staff',

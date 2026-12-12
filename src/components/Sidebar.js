@@ -57,6 +57,8 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const isManager = currentUser?.role === 'manager';
   const isAccountant = currentUser?.role === 'accountant';
   const isFinance = isAdmin || isManager || isAccountant || currentUser?.role === 'administrator';
+  const isFbManager = currentUser?.role === 'fb_manager';
+  const isDepartmentManager = isFbManager || currentUser?.role === 'housekeeping_manager';
 
   // Define all possible sidebar links with their icons
   const allSidebarLinks = [
@@ -74,17 +76,16 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
       name: 'Inventory',
       path: '/inventory',
       icon: faBox,
-      show: isAdmin || isManager ||
-        currentUser?.department === 'Housekeeping' ||
-        currentUser?.department === 'Food & Beverage'
+      show: isAdmin || isManager || isDepartmentManager ||
+        currentUser?.department === 'Housekeeping'
     },
     { name: 'Bar', path: '/restaurant', icon: faUtensils },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
     { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
     { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },
     { name: 'Reconciliation', path: '/reconciliation', icon: faBuildingColumns, show: isFinance },
-    { name: 'Procurement', path: '/procurement', icon: faTruck, show: isFinance || currentUser?.department === 'Food & Beverage' },
-    { name: 'Recipes', path: '/recipes', icon: faBookOpen, show: isFinance || currentUser?.department === 'Food & Beverage' },
+    { name: 'Procurement', path: '/procurement', icon: faTruck, show: isFinance },
+    { name: 'Recipes', path: '/recipes', icon: faBookOpen, show: isFinance || isFbManager },
     { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
     { name: 'Owner', path: '/owner', icon: faGaugeHigh, show: isAdmin || isManager || currentUser?.role === 'administrator' },
     { name: 'Revenue', path: '/revenue', icon: faChartLine, show: isFinance },

@@ -40,6 +40,31 @@ test('catalog: defaults follow role and department', () => {
   assert.strictEqual(catalog.defaultAccess({ role: 'manager' }, 'accounting').edit, true);
 });
 
+test('catalog: Food & Beverage staff cannot manage the menu, stock, purchasing or recipes; the F&B manager can', () => {
+  const waiter = { role: 'staff', department: 'Food & Beverage' };
+  for (const page of ['menu', 'inventory', 'procurement', 'recipes']) {
+    assert.strictEqual(catalog.defaultAccess(waiter, page).view, false, `waiter ${page}`);
+  }
+  assert.strictEqual(catalog.defaultAccess(waiter, 'bar').create, true);
+  assert.strictEqual(catalog.defaultAccess(waiter, 'pool').edit, true);
+  const fbm = { role: 'fb_manager', department: 'Food & Beverage' };
+  for (const page of ['menu', 'inventory', 'recipes', 'bar', 'pool']) assert.strictEqual(catalog.defaultAccess(fbm, page).delete, true, `fb manager ${page}`);
+  // purchasing and money stay with finance and the hotel's managers; the F&B manager is not a hotel manager
+  assert.strictEqual(catalog.defaultAccess(fbm, 'procurement').view, false);
+  assert.strictEqual(catalog.defaultAccess(fbm, 'accounting').view, false);
+  assert.strictEqual(catalog.isFullAccessRole('fb_manager'), false);
+  assert.ok(catalog.PAGE_KEYS.includes('menu'));
+  assert.strictEqual(catalog.pageKeyForPath('/restaurant'), 'bar');
+});
+
+test('catalog: the housekeeping manager gets rooms, tasks, services and stock, but not the hotel-wide pages', () => {
+  const hk = { role: 'housekeeping_manager', department: 'Housekeeping' };
+  for (const page of ['rooms', 'tasks', 'services', 'inventory', 'dashboard']) assert.strictEqual(catalog.defaultAccess(hk, page).edit, true, page);
+  for (const page of ['billing', 'accounting', 'staff', 'reports', 'menu']) assert.strictEqual(catalog.defaultAccess(hk, page).view, false, page);
+  assert.strictEqual(catalog.isFullAccessRole('housekeeping_manager'), false);
+  assert.deepStrictEqual([...catalog.DEPARTMENT_MANAGER_ROLES].sort(), ['fb_manager', 'housekeeping_manager']);
+});
+
 const makeAdmin = (role, { target = { user_id: 't1', email: 'a@b.com', role: 'staff' } } = {}) => {
   const log = { upserts: [], deletes: [] };
   const supabase = {

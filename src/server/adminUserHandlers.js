@@ -138,11 +138,11 @@ const handleCreateUser = async (authHeader, payload = {}, authenticateFn = authe
   const email = String(payload.email || '').trim().toLowerCase();
   const role = payload.role || 'staff';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(400, 'Enter a valid email address');
-  if (!['staff', 'manager', 'admin'].includes(role)) return fail(400, 'Unknown role');
+  if (!['staff', 'fb_manager', 'housekeeping_manager', 'manager', 'admin'].includes(role)) return fail(400, 'Unknown role');
   // Same limits the database sets for managers: only administrators create managers or administrators, or grant extra permissions.
   const names = Array.isArray(payload.permissions) ? payload.permissions : [];
   if (!isAdmin(auth)) {
-    if (role !== 'staff') return fail(403, 'Only administrators can create managers or administrators');
+    if (role !== 'staff') return fail(403, 'Only administrators can create managers or administrators');   // department managers included
     if (names.length) return fail(403, 'Only administrators can grant extra permissions');
   }
   // Optional page access (same shape as the page-permissions endpoint). Validated before anything is created.

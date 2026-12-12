@@ -21,6 +21,8 @@ const PAGES = [
   { key: 'procurement', label: 'Procurement', group: 'Operations', paths: ['procurement'], legacy: 'Procurement' },
   { key: 'recipes', label: 'Recipes', group: 'Operations', paths: ['recipes'], legacy: 'Recipes' },
   { key: 'bar', label: 'Bar & Restaurant', group: 'Operations', paths: ['restaurant', 'bar'], legacy: 'Bar' },
+  // A tab of the Bar & Restaurant page: add, edit and price menu items and categories. Kept apart from 'bar' so waiters can sell without changing the menu.
+  { key: 'menu', label: 'Menu Management', group: 'Operations', paths: [], legacy: 'Menu Management' },
   { key: 'pool', label: 'Pool', group: 'Operations', paths: ['pool'], legacy: 'Pool' },
   { key: 'owner', label: 'Owner', group: 'Admin', paths: ['owner'], legacy: 'Owner' },
   { key: 'revenue', label: 'Revenue', group: 'Admin', paths: ['revenue'], legacy: 'Revenue' },
@@ -58,13 +60,25 @@ const FULL_ACCESS = Object.freeze({ view: true, create: true, edit: true, delete
 const DEPARTMENT_PAGES = {
   front_desk: ['dashboard', 'reservations', 'rooms', 'guests', 'billing', 'services', 'bar'],
   housekeeping: ['rooms', 'tasks', 'inventory'],
-  food_beverage: ['bar', 'inventory', 'pool', 'procurement', 'recipes'],
+  // Waiters and bar staff sell and take orders; stock, menu, purchasing and recipes belong to the F&B manager.
+  food_beverage: ['bar', 'pool'],
   management: ['dashboard', 'reservations', 'rooms', 'guests', 'staff', 'tasks', 'billing', 'services', 'inventory', 'bar', 'reports', 'pool'],
   maintenance: ['dashboard', 'tasks', 'services'],
   hr: ['dashboard', 'staff', 'reports'],
   human_resources: ['dashboard', 'staff', 'reports'],
 };
 const FINANCE_PAGES = ['accounting', 'reconciliation', 'procurement', 'recipes', 'revenue'];
+
+// Department managers: a role of their own, so they get their department's management pages without the hotel-wide
+// access of the 'manager' role. Their pages are added to whatever their department already gives them.
+const ROLE_PAGES = {
+  fb_manager: ['dashboard', 'bar', 'menu', 'inventory', 'recipes', 'pool', 'tasks'],
+  housekeeping_manager: ['dashboard', 'rooms', 'tasks', 'services', 'inventory'],
+};
+const DEPARTMENT_MANAGER_ROLES = Object.keys(ROLE_PAGES);
+// Pages Food & Beverage staff do not get by default. The F&B manager manages the menu, stock and recipes; purchasing stays with
+// the hotel's managers and finance until the procurement workflow (requisitions, goods received notes) is rebuilt.
+const FB_MANAGER_ONLY_PAGES = ['menu', 'inventory', 'procurement', 'recipes'];
 
 const normalizeDepartment = (department) => String(department || '')
   .replace(/\s*&\s*/g, ' ').trim().toLowerCase().replace(/\s+/g, '_');
@@ -75,6 +89,7 @@ const isFullAccessRole = (role) => ['admin', 'administrator', 'manager'].include
 const defaultAccess = (user, pageKey) => {
   if (isFullAccessRole(user?.role)) return { ...FULL_ACCESS };
   if (user?.role === 'accountant' && FINANCE_PAGES.includes(pageKey)) return { ...FULL_ACCESS };
+  if (ROLE_PAGES[user?.role]?.includes(pageKey)) return { ...FULL_ACCESS };
   return DEPARTMENT_PAGES[normalizeDepartment(user?.department)]?.includes(pageKey) ? { ...FULL_ACCESS } : { ...NO_ACCESS };
 };
 
@@ -99,6 +114,6 @@ const mapToRows = (userId, map, updatedBy = null) => {
 };
 
 module.exports = {
-  ACTIONS, PAGES, PAGE_KEYS, FULL_ACCESS, NO_ACCESS,
+  ACTIONS, PAGES, PAGE_KEYS, FULL_ACCESS, NO_ACCESS, ROLE_PAGES, DEPARTMENT_MANAGER_ROLES, FB_MANAGER_ONLY_PAGES,
   pageByKey, pageKeyForName, pageKeyForPath, normalizeGrant, defaultAccess, isFullAccessRole, rowsToMap, mapToRows,
 };

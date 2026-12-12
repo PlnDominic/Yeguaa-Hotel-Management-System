@@ -99,6 +99,8 @@ const AdminAccessControl = () => {
   // Available roles
   const availableRoles = [
     { id: 'staff', label: 'Staff', color: 'blue' },
+    { id: 'fb_manager', label: 'F&B Manager', color: 'orange' },
+    { id: 'housekeeping_manager', label: 'Housekeeping Manager', color: 'teal' },
     { id: 'manager', label: 'Manager', color: 'purple' },
     { id: 'admin', label: 'Administrator', color: 'red' }
   ];
@@ -359,6 +361,8 @@ const AdminAccessControl = () => {
     const roleMap = {
       'admin': 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
       'manager': 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+      'fb_manager': 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
+      'housekeeping_manager': 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300',
       'staff': 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
     };
     return roleMap[role] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
@@ -818,6 +822,8 @@ const AdminAccessControl = () => {
                       disabled={isSubmitting}
                     >
                       <option value="staff">Staff</option>
+                      <option value="fb_manager">F&amp;B Manager</option>
+                      <option value="housekeeping_manager">Housekeeping Manager</option>
                       <option value="manager">Manager</option>
                       <option value="admin">Administrator</option>
                     </select>
@@ -1200,6 +1206,8 @@ const AdminAccessControl = () => {
                           disabled={isSubmitting}
                         >
                           <option value="staff">Staff</option>
+                          <option value="fb_manager">F&amp;B Manager</option>
+                          <option value="housekeeping_manager">Housekeeping Manager</option>
                           <option value="manager">Manager</option>
                           <option value="admin">Administrator</option>
                         </select>

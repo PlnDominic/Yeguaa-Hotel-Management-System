@@ -12,10 +12,14 @@ import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
+import usePermission from '../../hooks/usePermission';
 
 const RestaurantPage = () => {
   const { menuItems, categories, loading, error, fetchMenuItems, deleteMenuItem } = useRestaurant();
   const { theme } = useTheme();
+  const { can } = usePermission();
+  const canSeeMenu = can('menu', 'view');          // Menu Management tab: the F&B manager and the hotel's managers
+  const canSeeStock = can('inventory', 'view');    // Bar Inventory tab
   const dark = theme === 'dark';
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -137,7 +141,7 @@ const RestaurantPage = () => {
       <div className="mb-6">
         <div className={`border-b ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
           <nav className="flex -mb-px space-x-4 overflow-x-auto">
-            <button
+            {canSeeMenu && <button
               onClick={() => setActiveTab('menu')}
               className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'menu'
                 ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
@@ -146,7 +150,7 @@ const RestaurantPage = () => {
             >
               <FaUtensils className="mr-2" />
               Menu Management
-            </button>
+            </button>}
             <button
               onClick={() => setActiveTab('pos')}
               className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'pos'
@@ -167,7 +171,7 @@ const RestaurantPage = () => {
               <FaChartBar className="mr-2" />
               Orders
             </button>
-            <button
+            {canSeeStock && <button
               onClick={() => setActiveTab('inventory')}
               className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'inventory'
                 ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
@@ -176,11 +180,11 @@ const RestaurantPage = () => {
             >
               <FaGlassMartiniAlt className="mr-2" />
               Bar Inventory
-            </button>
+            </button>}
           </nav>
         </div>
 
-        {activeTab === 'menu' && (
+        {activeTab === 'menu' && canSeeMenu && (
           <div className="mt-6 space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
@@ -235,7 +239,7 @@ const RestaurantPage = () => {
 
       {/* Content based on active tab */}
       <div className="content-area flex-1 overflow-y-auto">
-        {activeTab === 'menu' && (
+        {activeTab === 'menu' && canSeeMenu && (
           <div>
             {/* Menu items grid */}
             {loading ? (
@@ -291,7 +295,7 @@ const RestaurantPage = () => {
           </div>
         )}
 
-        {activeTab === 'inventory' && (
+        {activeTab === 'inventory' && canSeeStock && (
           <BarInventoryView activeBar={activeBarTab} />
         )}
       </div>
