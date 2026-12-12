@@ -18,11 +18,11 @@ export const AttendanceView = ({ s }) => {
         <Field s={s} label="Month"><input type="month" className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
       </div>
       <Notice message={error ? { ok: false, text: error } : null} />
-      <Grid s={s} head={['Name', 'Department', 'Rostered days', 'Present', 'Absent', 'Paid leave', 'Unpaid leave', 'Hours', 'Overtime clocked']}
+      <Grid s={s} head={['Name', 'Department', 'Rostered days', 'Present', 'Absent', 'Late', 'Paid leave', 'Unpaid leave', 'Hours', 'Overtime clocked']}
         rows={(rows || []).map((r) => [r.name, r.department, r.has_roster ? r.expected_days : <span key="n" className="text-amber-600">No roster</span>, r.days_present,
-          <span key="a" className={r.absent_days > 0 ? 'text-red-600' : ''}>{r.absent_days}</span>, r.paid_leave_days, r.unpaid_leave_days, r.hours_worked, r.overtime_clocked])}
+          <span key="a" className={r.absent_days > 0 ? 'text-red-600' : ''}>{r.absent_days}</span>, r.late_days > 0 ? <span key="l" className="text-amber-600">{r.late_days} day(s), {r.late_minutes} min</span> : 0, r.paid_leave_days, r.unpaid_leave_days, r.hours_worked, r.overtime_clocked])}
         empty="No active staff." />
-      <p className={`text-xs ${s.muted}`}>Absent = a rostered day with no clock-in and no approved leave. Without a roster nothing is deducted for absence. Overtime is paid only after HR enters it on the payroll.</p>
+      <p className={`text-xs ${s.muted}`}>Late = clock-in after the shift start plus the grace period (set in Rates & rules). Absent = a rostered day with no clock-in and no approved leave. Without a roster nothing is deducted for absence. Overtime is paid only after HR enters it on the payroll.</p>
     </div>
   );
 };

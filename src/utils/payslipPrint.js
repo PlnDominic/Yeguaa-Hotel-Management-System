@@ -17,6 +17,7 @@ td{border-bottom:1px solid #ddd;padding:5px 6px}.r{text-align:right}.tot td{font
 <tr><td><strong>Days present</strong></td><td>${esc(l.days_present)} of ${esc(l.expected_days)} rostered</td><td><strong>Hours worked</strong></td><td>${esc(l.hours_worked)}</td></tr></table>
 <h3>Earnings</h3><table>${row('Basic salary', l.basic)}${row('Allowances', l.allowances)}${row(`Overtime (${l.overtime_hours} h)`, l.overtime_pay)}${row('Other earnings', l.other_earnings)}
 ${Number(l.absence_deduction) ? `<tr><td>Less: absence (${esc(Number(l.absent_days) + Number(l.unpaid_leave_days))} day(s))</td><td class="r">-${m(l.absence_deduction)}</td></tr>` : ''}
+${Number(l.late_deduction) ? `<tr><td>Less: late arrival (${esc(l.late_minutes)} min)</td><td class="r">-${m(l.late_deduction)}</td></tr>` : ''}
 <tr class="tot"><td>Gross pay</td><td class="r">${m(l.gross)}</td></tr></table>
 <h3>Deductions</h3><table>${row('SSNIT (employee 5.5%)', l.ssnit_employee)}${row('PAYE income tax', l.paye)}${row('Other deductions', l.other_deductions)}
 <tr class="tot"><td>Net pay</td><td class="r">${m(l.net)}</td></tr></table>

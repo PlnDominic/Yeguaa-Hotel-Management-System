@@ -22,18 +22,19 @@ INSERT INTO staff (id, first_name, last_name, email, position, department, salar
   ('00000000-0000-0000-0000-00000000f001', 'Kwame', 'Asare', 'kwame@h', 'Waiter', 'Food & Beverage', 5000, '123', 'Active'),
   ('00000000-0000-0000-0000-00000000f002', 'Esi', 'Owusu', 'esi@h', 'Cleaner', 'Housekeeping', NULL, NULL, 'Active'),
   ('00000000-0000-0000-0000-00000000f003', 'Yaw', 'Nobody', 'yaw@h', 'Guard', 'Security', NULL, NULL, 'Active'),
-  ('00000000-0000-0000-0000-00000000f004', 'Left', 'Staff', 'left@h', 'Cook', 'Kitchen', NULL, NULL, 'Terminated');
+  ('00000000-0000-0000-0000-00000000f004', 'Left', 'Staff', 'left@h', 'Cook', 'Kitchen', NULL, NULL, 'Terminated'),
+  ('00000000-0000-0000-0000-00000000f005', 'Late', 'Comer', 'late@h', 'Waiter', 'Food & Beverage', NULL, NULL, 'Active');
 
 DO $$
 DECLARE
   hr TEXT := '00000000-0000-0000-0000-0000000000e1'; boss TEXT := '00000000-0000-0000-0000-0000000000e2';
   acct TEXT := '00000000-0000-0000-0000-0000000000e3'; ama TEXT := '00000000-0000-0000-0000-0000000000e4';
   a uuid := '00000000-0000-0000-0000-00000000f001'; b uuid := '00000000-0000-0000-0000-00000000f002';
-  run uuid; run2 uuid; la uuid; lb uuid; r public.payroll_runs; l public.payroll_lines; summ jsonb; tot_d numeric; tot_c numeric; got date; m date := '2026-11-01'; m2 date := '2026-10-01';
+  run uuid; run2 uuid; run3 uuid; la uuid; lb uuid; r public.payroll_runs; l public.payroll_lines; summ jsonb; tot_d numeric; tot_c numeric; got date; m date := '2026-11-01'; m2 date := '2026-10-01';
 BEGIN
   -- pay data was moved off the staff table and stays off it
   IF (SELECT salary FROM staff WHERE id = a) IS NOT NULL OR (SELECT bank_account FROM staff WHERE id = a) IS NOT NULL THEN RAISE EXCEPTION 'pay still on staff'; END IF;
-  IF (SELECT count(*) FROM staff_hr) <> 4 THEN RAISE EXCEPTION 'hr records not created'; END IF;
+  IF (SELECT count(*) FROM staff_hr) <> 5 THEN RAISE EXCEPTION 'hr records not created'; END IF;
   UPDATE staff SET salary = 9999 WHERE id = a;
   IF (SELECT salary FROM staff WHERE id = a) IS NOT NULL THEN RAISE EXCEPTION 'salary written to staff'; END IF;
 
@@ -124,6 +125,29 @@ BEGIN
   BEGIN PERFORM public.payroll_pay(run, 'bank'); RAISE EXCEPTION 'paid twice'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
   PERFORM pg_temp.as_user(hr);
   BEGIN PERFORM public.payroll_prepare(m); RAISE EXCEPTION 'paid month re-prepared'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+
+  -- lateness: a 40-minute-late clock-in on a rostered day (grace 15) costs 40/60 of the hourly rate; the 10-minute one is within grace
+  PERFORM pg_temp.as_user(boss);
+  UPDATE staff_hr SET basic_salary = 2600 WHERE staff_id = '00000000-0000-0000-0000-00000000f005';
+  INSERT INTO staff_schedules (staff_id, shift_date, start_time, end_time, department) SELECT '00000000-0000-0000-0000-00000000f005', d::date, '08:00', '16:00', 'Food & Beverage'
+    FROM generate_series('2026-09-01'::date, '2026-09-02', '1 day') d;
+  INSERT INTO time_entries (staff_id, entry_type, entry_date, entry_time, entry_timestamp) VALUES
+    ('00000000-0000-0000-0000-00000000f005', 'in', '2026-09-01', '08:40', '2026-09-01 08:40'), ('00000000-0000-0000-0000-00000000f005', 'out', '2026-09-01', '16:00', '2026-09-01 16:00'),
+    ('00000000-0000-0000-0000-00000000f005', 'in', '2026-09-02', '08:10', '2026-09-02 08:10'), ('00000000-0000-0000-0000-00000000f005', 'out', '2026-09-02', '16:00', '2026-09-02 16:00');
+  PERFORM pg_temp.as_user(hr);
+  run3 := public.payroll_prepare('2026-09-01');
+  SELECT * INTO l FROM payroll_lines WHERE run_id = run3 AND staff_id = '00000000-0000-0000-0000-00000000f005';
+  IF l.late_minutes <> 40 OR l.late_deduction <> 8.33 OR l.absence_deduction <> 0 OR l.net IS NULL THEN RAISE EXCEPTION 'lateness wrong: %', to_jsonb(l); END IF;
+  BEGIN PERFORM public.payroll_waive_late(l.id, true, ''); RAISE EXCEPTION 'waived without reason'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  l := public.payroll_waive_late(l.id, true, 'Bus broke down, confirmed by supervisor');
+  IF l.late_deduction <> 0 OR l.gross <> 2600 THEN RAISE EXCEPTION 'waiver not applied: %', to_jsonb(l); END IF;
+  PERFORM public.payroll_prepare('2026-09-01');
+  IF (SELECT late_deduction FROM payroll_lines WHERE id = l.id) <> 0 THEN RAISE EXCEPTION 'refresh lost the waiver'; END IF;
+  l := public.payroll_waive_late(l.id, false, NULL);
+  IF l.late_deduction <> 8.33 OR l.gross <> 2591.67 THEN RAISE EXCEPTION 'lateness not restored: %', to_jsonb(l); END IF;
+  -- emergency contacts are kept off the staff table
+  UPDATE staff SET emergency_contact = 'Mum', emergency_phone = '0244000000' WHERE id = '00000000-0000-0000-0000-00000000f005';
+  IF (SELECT emergency_contact FROM staff WHERE id = '00000000-0000-0000-0000-00000000f005') IS NOT NULL THEN RAISE EXCEPTION 'emergency contact written to staff'; END IF;
 
   -- a manager who prepared a payroll cannot approve it
   PERFORM pg_temp.as_user(boss);

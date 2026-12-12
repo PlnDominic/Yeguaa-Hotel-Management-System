@@ -15,8 +15,6 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
     department: '',
     hire_date: '',
     status: 'Active',
-    emergency_contact: '',
-    emergency_phone: '',
     address: '',
     hourly_rate: '',
     weekly_hours: 40
@@ -33,8 +31,6 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
         department: staff.department || '',
         hire_date: staff.hire_date || '',
         status: staff.status || 'Active',
-        emergency_contact: staff.emergency_contact || '',
-        emergency_phone: staff.emergency_phone || '',
         address: staff.address || '',
         hourly_rate: staff.hourly_rate || '',
         weekly_hours: staff.weekly_hours || 40
@@ -50,8 +46,6 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
         department: '',
         hire_date: '',
         status: 'Active',
-        emergency_contact: '',
-        emergency_phone: '',
         address: '',
         hourly_rate: '',
         weekly_hours: 40
@@ -322,40 +316,10 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
                 </div>
               </div>
 
-              {/* Emergency Contact Section */}
-              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
-                <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
-                  <FaExclamationTriangle className="mr-2" />
-                  Emergency Contact
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className={`block mb-2 font-medium ${labelClass}`}>Contact Name</label>
-                    <input
-                      type="text"
-                      name="emergency_contact"
-                      value={formData.emergency_contact}
-                      onChange={handleChange}
-                      readOnly={viewMode}
-                      className={`w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
-                      placeholder="Emergency contact name"
-                    />
-                  </div>
-
-                  <div>
-                    <label className={`block mb-2 font-medium ${labelClass}`}>Contact Phone</label>
-                    <input
-                      type="tel"
-                      name="emergency_phone"
-                      value={formData.emergency_phone}
-                      onChange={handleChange}
-                      readOnly={viewMode}
-                      className={`w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
-                      placeholder="+1 (555) 000-0000"
-                    />
-                  </div>
-                </div>
+              {/* Emergency contact, Ghana Card, SSNIT and pay live in the private HR record */}
+              <div className="p-5 rounded-xl border text-sm" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)', color: 'var(--am-text)' }}>
+                <FaExclamationTriangle className="inline mr-2" />
+                Emergency contact, Ghana Card, SSNIT and pay details are kept in <strong>HR &amp; Payroll &rarr; People</strong>, where only HR and managers can see them.
               </div>
 
               {/* Form actions */}

@@ -205,3 +205,7 @@ Run `supabase/migrations/20261201_hr_payroll.sql`. The **HR & Payroll** page (si
 ## ADB account (Agricultural Development Bank)
 
 Run `supabase/migrations/20261202_adb_account.sql`. Ledger account 1020 is now **ADB - Agricultural Development Bank**, so every bank receipt, bank-paid supplier invoice or expense and bank-paid salary run already lands in it. **Accounting → ADB account** shows the opening balance, every movement with a running balance, and the closing ledger balance, and flags imported ADB statement lines not yet matched (Reconciliation). **Cash banked / drawn** is recorded by finance with the bank slip or cheque number and approved by a different manager or accountant; approving posts Dr ADB / Cr Cash on hand (or the reverse).
+
+### Lateness and emergency contacts (20261203_payroll_lateness.sql)
+
+Run `supabase/migrations/20261203_payroll_lateness.sql` after the HR migration. On a rostered day, a clock-in later than the shift start plus the grace period (default 15 minutes) counts the whole delay as late minutes, deducted at the hourly rate (basic ÷ pay days ÷ hours per day). HR can waive a line's lateness, or charge it again, with a reason; the payroll shows and prints it. Change the grace period or switch lateness off under HR & Payroll → Rates & rules. The emergency contact moved off the staff table (like salary) into the private HR record; the Staff Directory form now points to HR & Payroll → People instead of asking for it.

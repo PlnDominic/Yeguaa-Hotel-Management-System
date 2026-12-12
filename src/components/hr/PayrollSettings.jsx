@@ -20,7 +20,7 @@ const PayrollSettings = ({ s, canEdit }) => {
   const save = () => run(async () => {
     const value = {
       ...f, ssnit_employee_pct: Number(f.ssnit_employee_pct), ssnit_employer_pct: Number(f.ssnit_employer_pct), standard_days: Number(f.standard_days),
-      daily_hours: Number(f.daily_hours), overtime_multiplier: Number(f.overtime_multiplier),
+      daily_hours: Number(f.daily_hours), late_grace_minutes: Number(f.late_grace_minutes) || 0, late_penalty: f.late_penalty !== false, overtime_multiplier: Number(f.overtime_multiplier),
       paye_bands: f.paye_bands.map((b) => ({ width: b.width === '' || b.width == null ? null : Number(b.width), rate: Number(b.rate) })),
     };
     if (value.paye_bands.some((b, i) => (b.width == null) !== (i === value.paye_bands.length - 1))) return { error: { message: 'Only the last band is open-ended (no width)' } };
@@ -29,10 +29,11 @@ const PayrollSettings = ({ s, canEdit }) => {
   return (
     <div className="space-y-4">
       <Notice message={message} />
-      <div className="grid gap-3 md:grid-cols-5">
+      <div className="grid gap-3 md:grid-cols-6">
         {num('ssnit_employee_pct', 'SSNIT employee %')}{num('ssnit_employer_pct', 'SSNIT employer %')}
-        {num('standard_days', 'Pay days per month', '1')}{num('daily_hours', 'Hours per day', '0.5')}{num('overtime_multiplier', 'Overtime rate (x hourly)')}
+        {num('standard_days', 'Pay days per month', '1')}{num('late_grace_minutes', 'Late grace (minutes)', '1')}{num('daily_hours', 'Hours per day', '0.5')}{num('overtime_multiplier', 'Overtime rate (x hourly)')}
       </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!canEdit} checked={f.late_penalty !== false} onChange={(e) => setF({ ...f, late_penalty: e.target.checked })} /> Deduct pay for late arrival (minutes beyond the grace period, at the hourly rate)</label>
       <div>
         <div className="font-medium mb-2">PAYE bands (monthly taxable income)</div>
         <div className="space-y-2">

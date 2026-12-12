@@ -48,6 +48,11 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
   const approve = () => after(() => supabase.rpc('payroll_decide', { p_run: r.id, p_approve: true, p_note: null }), 'Approved and posted to the ledger');
   const sendBack = () => { const note = window.prompt('Why is it being sent back?'); if (note) after(() => supabase.rpc('payroll_decide', { p_run: r.id, p_approve: false, p_note: note }), 'Sent back to HR'); };
   const pay = () => { if (window.confirm(`Mark ${money(r.total_net)} as paid by ${method.replace('_', ' ')}?`)) after(() => supabase.rpc('payroll_pay', { p_run: r.id, p_method: method }), 'Payment recorded'); };
+  const waive = (l) => {
+    let note = null;
+    if (!l.late_waived) { note = window.prompt('Why is the lateness waived?'); if (!note) return; }
+    after(() => supabase.rpc('payroll_waive_late', { p_line: l.id, p_waive: !l.late_waived, p_note: note }), l.late_waived ? 'Lateness charged again' : 'Lateness waived');
+  };
   const adjust = (id, f) => after(() => supabase.rpc('payroll_adjust_line', { p_line: id, p_overtime_hours: Number(f.ot) || 0, p_other_earnings: Number(f.earn) || 0, p_other_deductions: Number(f.ded) || 0, p_note: f.note }), 'Line updated')
     .then(() => setEditing(null));
 
@@ -76,7 +81,7 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
           </div>
           <div className={`overflow-x-auto rounded-xl border ${s.card}`}>
             <table className="min-w-full text-sm">
-              <thead><tr className={s.muted}>{['Name', 'Days', 'Basic', 'Allow.', 'Absence', 'Overtime', 'Other', 'Gross', 'SSNIT', 'PAYE', 'Net pay', ''].map((h) => <th key={h} className="px-3 py-2 text-left font-medium">{h}</th>)}</tr></thead>
+              <thead><tr className={s.muted}>{['Name', 'Days', 'Basic', 'Allow.', 'Absence / late', 'Overtime', 'Other', 'Gross', 'SSNIT', 'PAYE', 'Net pay', ''].map((h) => <th key={h} className="px-3 py-2 text-left font-medium">{h}</th>)}</tr></thead>
               <tbody>
                 {data.lines.length === 0 && <tr><td colSpan={12} className={`px-3 py-6 text-center ${s.muted}`}>No staff with a salary and an active status. Set salaries under People.</td></tr>}
                 {data.lines.flatMap((l) => [
@@ -84,13 +89,15 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
                     <td className="px-3 py-2">{l.name}{l.note ? <div className={`text-xs ${s.muted}`}>{l.note}</div> : null}</td>
                     <td className="px-3 py-2">{l.days_present}/{l.expected_days || '—'}</td>
                     <td className="px-3 py-2">{money(l.basic)}</td><td className="px-3 py-2">{money(l.allowances)}</td>
-                    <td className="px-3 py-2">{l.absence_deduction > 0 ? `-${money(l.absence_deduction)}` : '—'}</td>
+                    <td className="px-3 py-2">{Number(l.absence_deduction) + Number(l.late_deduction) > 0 ? `-${money(Number(l.absence_deduction) + Number(l.late_deduction))}` : '—'}
+                      {l.late_minutes > 0 && <div className={`text-xs ${l.late_waived ? 'text-green-600' : 'text-amber-600'}`}>{l.late_minutes} min late{l.late_waived ? ' (waived)' : ''}</div>}</td>
                     <td className="px-3 py-2">{money(l.overtime_pay)}</td>
                     <td className="px-3 py-2">{money(l.other_earnings - l.other_deductions)}</td>
                     <td className="px-3 py-2">{money(l.gross)}</td><td className="px-3 py-2">{money(l.ssnit_employee)}</td><td className="px-3 py-2">{money(l.paye)}</td>
                     <td className="px-3 py-2 font-semibold">{money(l.net)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {isHr && r.status === 'draft' && <button type="button" className="text-blue-600 mr-2" onClick={() => setEditing(editing === l.id ? null : l.id)}>Adjust</button>}
+                      {isHr && r.status === 'draft' && l.late_minutes > 0 && <button type="button" className="text-blue-600 mr-2" onClick={() => waive(l)}>{l.late_waived ? 'Charge late' : 'Waive late'}</button>}
                       <button type="button" className="text-blue-600" onClick={() => printPayslip(l, r.month)}>Payslip</button>
                     </td>
                   </tr>,
@@ -99,7 +106,7 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
               </tbody>
             </table>
           </div>
-          <p className={`text-xs ${s.muted}`}>Absence is deducted for rostered days with no clock-in and no approved leave. Overtime clocked is shown but only the hours HR enters are paid. Approval posts the salary cost, PAYE and SSNIT payable to the ledger; marking it paid posts the payment.</p>
+          <p className={`text-xs ${s.muted}`}>Absence is deducted for rostered days with no clock-in and no approved leave. Lateness beyond the grace period is deducted at the hourly rate unless HR waives it with a reason. Overtime clocked is shown but only the hours HR enters are paid. Approval posts the salary cost, PAYE and SSNIT payable to the ledger; marking it paid posts the payment.</p>
         </>
       )}
       {!r && !error && <p className={`text-sm ${s.muted}`}>No payroll prepared for this month.</p>}
