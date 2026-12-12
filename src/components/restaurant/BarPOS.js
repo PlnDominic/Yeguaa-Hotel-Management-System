@@ -157,7 +157,7 @@ const BarPOS = ({ activeBar }) => {
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
 
   return (
-    <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 mt-4 lg:h-[calc(100vh-260px)] lg:min-h-[480px]">
+    <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 mt-4 lg:h-[calc(100vh-190px)] lg:min-h-[480px]">
       {/* Left: drinks */}
       <div className="flex-1 flex flex-col gap-3 sm:gap-4 min-h-0">
         <div className={`${card} p-3 sm:p-4 flex flex-col sm:flex-row gap-3`}>
@@ -260,7 +260,7 @@ const BarPOS = ({ activeBar }) => {
 
           {dayClosed && <p className="text-sm text-red-600 mb-2">You have closed your day. A manager can reopen it.</p>}
           <button type="button" onClick={charge} disabled={!cart.length || busy || dayClosed}
-            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy || dayClosed ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}>
+            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy || dayClosed ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-red-600 hover:bg-red-700 text-white'}`}>
             <FaReceipt className="mr-2" /> {busy ? 'Processing...' : 'Complete Sale'}
           </button>
         </div>

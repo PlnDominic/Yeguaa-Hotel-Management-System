@@ -4,9 +4,10 @@ import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import supabase from '../../supabaseClient';
-import { FaClipboardList, FaSearch, FaFilter, FaEye, FaPrint, FaUtensils, FaCheck, FaSync, FaPlus, FaChartLine, FaMoneyBillWave, FaShoppingCart, FaStar, FaTrash } from 'react-icons/fa';
+import { FaClipboardList, FaSearch, FaFilter, FaEye, FaPrint, FaUtensils, FaSync, FaPlus, FaChartLine, FaMoneyBillWave, FaShoppingCart, FaStar, FaTrash, FaEdit } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import OrderModal from './OrderModal';
+import OrderDetailsModal from './OrderDetailsModal';
 
 const OrderManagement = ({ activeBar }) => {
   const { theme } = useTheme();
@@ -27,6 +28,7 @@ const OrderManagement = ({ activeBar }) => {
   const notYoursMessage = (order) => `This order was taken by ${order?.server_name || 'a colleague'}. Only that person or a manager can change it.`;
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [detailsMode, setDetailsMode] = useState('view');
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [showStatsDashboard, setShowStatsDashboard] = useState(false);
   const [statsData, setStatsData] = useState({
@@ -397,8 +399,9 @@ const OrderManagement = ({ activeBar }) => {
   };
 
   // View order details
-  const viewOrderDetails = (order) => {
+  const viewOrderDetails = (order, mode = 'view') => {
     setSelectedOrder(order);
+    setDetailsMode(mode);
     setShowOrderDetails(true);
   };
 
@@ -626,26 +629,15 @@ const OrderManagement = ({ activeBar }) => {
                         <FaEye />
                       </button>
                       <button
-                        onClick={() => {
-                          const nextStatus = {
-                            'pending': 'preparing',
-                            'preparing': 'ready',
-                            'ready': 'delivered',
-                            'delivered': 'completed'
-                          }[order.status];
-
-                          if (nextStatus) {
-                            updateOrderStatus(order.id, nextStatus);
-                          }
-                        }}
-                        disabled={!canChangeOrder(order) || !['pending', 'preparing', 'ready', 'delivered'].includes(order.status)}
-                        className={`p-2 rounded-full ${canChangeOrder(order) && ['pending', 'preparing', 'ready', 'delivered'].includes(order.status)
+                        onClick={() => viewOrderDetails(order, 'edit')}
+                        disabled={!canChangeOrder(order)}
+                        className={`p-2 rounded-full ${canChangeOrder(order)
                             ? theme === 'dark' ? 'hover:bg-gray-600 text-green-400' : 'hover:bg-gray-200 text-green-600'
                             : theme === 'dark' ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 cursor-not-allowed'
                           }`}
-                        title={canChangeOrder(order) ? 'Advance Status' : notYoursMessage(order)}
+                        title={canChangeOrder(order) ? 'Edit order' : notYoursMessage(order)}
                       >
-                        <FaCheck />
+                        <FaEdit />
                       </button>
                       <button
                         onClick={() => printOrder(order)}
@@ -680,6 +672,17 @@ const OrderManagement = ({ activeBar }) => {
           <p className="text-xl font-medium mb-2">No orders found</p>
           <p>Try adjusting your search or filter criteria</p>
         </div>
+      )}
+
+      {showOrderDetails && (
+        <OrderDetailsModal
+          order={selectedOrder}
+          mode={detailsMode}
+          dark={theme === 'dark'}
+          canChange={selectedOrder ? canChangeOrder(selectedOrder) : false}
+          onClose={closeOrderDetails}
+          onSave={updateOrderStatus}
+        />
       )}
 
       {/* OrderModal for adding new orders */}
