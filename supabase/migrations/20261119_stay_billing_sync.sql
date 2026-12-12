@@ -294,8 +294,9 @@ BEGIN
   IF bill.id IS NULL THEN
     INSERT INTO public.invoices(guest_id,stay_id,room_id,settlement_id,guest_name,room_number,check_in_date,check_out_date,
       room_type,nights,room_rate,room_total,service_total,amount,status,has_service_items)
-    VALUES(settled.guest_id,settled.stay_id,settled.room_id,settled.id,settled.guest_name,room.room_number::TEXT,settled.check_in_date::TEXT,
-      settled.check_out_date::TEXT,room.type,settled.nights,settled.room_rate,settled.room_total,settled.extras_total+settled.late_checkout_fee,
+    VALUES((SELECT id FROM public.guests WHERE id=settled.guest_id),settled.stay_id,room.id,settled.id,settled.guest_name,
+      coalesce(room.room_number::TEXT,settled.room_id::TEXT,'Unknown'),settled.check_in_date::TEXT,
+      settled.check_out_date::TEXT,coalesce(room.type,'Standard'),settled.nights,settled.room_rate,settled.room_total,settled.extras_total+settled.late_checkout_fee,
       settled.total_due,'Pending',settled.extras_total+settled.late_checkout_fee>0) RETURNING id INTO invoice_key;
   ELSE
     UPDATE public.invoices SET settlement_id=settled.id,nights=settled.nights,room_rate=settled.room_rate,room_total=settled.room_total,
