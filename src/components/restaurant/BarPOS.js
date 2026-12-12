@@ -152,30 +152,39 @@ const BarPOS = ({ activeBar }) => {
             <FaSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search drinks…" className={`${field} w-full pl-10`} />
           </div>
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={field}>
-            <option value="">All Categories</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1 -mt-1">
+          {[{ id: '', name: 'All' }, ...categories.filter((c) => menuItems.some((m) => m.category_id === c.id))].map((c) => (
+            <button key={c.id || 'all'} type="button" onClick={() => setCategoryId(c.id)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border transition-colors ${categoryId === c.id
+                ? 'bg-blue-600 border-blue-600 text-white'
+                : dark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}>
+              {c.name}
+            </button>
+          ))}
         </div>
 
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No bar items yet. Add them under Menu Management.</p>}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
             {items.map((m) => {
               const left = maxFor(m);
               const out = left < 1;
               return (
-                <button key={m.id} type="button" disabled={out} onClick={() => add(m)}
-                  className={`text-left p-3 sm:p-4 rounded-xl shadow-sm border transition-colors disabled:opacity-40 ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-500'}`}>
-                  <div className="flex justify-between items-start mb-2">
-                    <div className={`p-2 rounded-lg ${dark ? 'bg-blue-900/30 text-blue-400' : 'bg-blue-100 text-blue-600'}`}><FaGlassMartiniAlt className="text-sm sm:text-base" /></div>
+                // A div, not a <button>: the app's global button style turns buttons into pills, which squashes these tiles.
+                <div key={m.id} role="button" tabIndex={out ? -1 : 0} aria-disabled={out}
+                  onClick={() => { if (!out) add(m); }}
+                  onKeyDown={(e) => { if (!out && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); add(m); } }}
+                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl border transition-all select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]'} ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-400 hover:shadow-sm'}`}>
+                  <h3 className={`font-medium text-sm leading-snug line-clamp-2 ${text}`}>{m.name}</h3>
+                  <div className="mt-2 flex items-end justify-between gap-2">
+                    <span className="font-bold text-base tabular-nums text-blue-600 dark:text-blue-400">₵{Number(m.price).toFixed(2)}</span>
                     {left !== Infinity && (
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full ${out ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{out ? 'Out' : left}</span>
+                      <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full ${out ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>{out ? 'Out' : left}</span>
                     )}
                   </div>
-                  <h3 className={`font-medium text-sm sm:text-base line-clamp-2 ${text}`}>{m.name}</h3>
-                  <p className="mt-1 font-bold text-blue-600 dark:text-blue-400">₵{Number(m.price).toFixed(2)}</p>
-                </button>
+                </div>
               );
             })}
           </div>

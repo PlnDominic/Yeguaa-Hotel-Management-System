@@ -48,6 +48,19 @@ const RestaurantPage = () => {
     });
   }, [menuItems, searchTerm, categoryFilter]);
 
+  // Group the filtered items by category (uncategorised last) so a long menu reads as sections.
+  const menuGroups = React.useMemo(() => {
+    const byId = new Map();
+    filteredMenuItems.forEach((it) => {
+      const key = it.category_id || '';
+      if (!byId.has(key)) byId.set(key, []);
+      byId.get(key).push(it);
+    });
+    const ordered = categories.filter((c) => byId.has(c.id)).map((c) => ({ id: c.id, name: c.name, items: byId.get(c.id) }));
+    if (byId.has('')) ordered.push({ id: '', name: 'Uncategorised', items: byId.get('') });
+    return ordered;
+  }, [filteredMenuItems, categories]);
+
 
   // Refresh menu items when the component mounts, with proper dependency handling
   useEffect(() => {
@@ -231,15 +244,28 @@ const RestaurantPage = () => {
                 <p>Error loading menu items. Please try again later.</p>
               </div>
             ) : filteredMenuItems.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                {filteredMenuItems.map(item => (
-                  <MenuItemCard
-                    key={`menu-item-card-${item.id}`}
-                    item={item}
-                    theme={theme}
-                    openEditMenuItemModal={openEditMenuItemModal}
-                    handleDeleteMenuItem={handleDeleteMenuItem}
-                  />
+              <div className="space-y-8">
+                {menuGroups.map((g) => (
+                  <section key={g.id || 'none'}>
+                    {!categoryFilter && (
+                      <div className="flex items-center gap-3 mb-3">
+                        <h2 className={`text-base font-semibold ${dark ? 'text-gray-100' : 'text-gray-900'}`}>{g.name}</h2>
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${dark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>{g.items.length}</span>
+                        <div className={`flex-1 h-px ${dark ? 'bg-gray-700' : 'bg-gray-200'}`} />
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4">
+                      {g.items.map((item) => (
+                        <MenuItemCard
+                          key={`menu-item-card-${item.id}`}
+                          item={item}
+                          theme={theme}
+                          openEditMenuItemModal={openEditMenuItemModal}
+                          handleDeleteMenuItem={handleDeleteMenuItem}
+                        />
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </div>
             ) : (
@@ -301,38 +327,35 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, theme, openEditMen
   const badge = (color) => `px-2 py-0.5 text-xs rounded-full ${tones[color]}`;
   const diet = [item.is_vegetarian && 'Vegetarian', item.is_vegan && 'Vegan', item.is_gluten_free && 'Gluten free'].filter(Boolean);
 
+  const unavailable = item.is_available === false;
+
   return (
-    <div className={`flex flex-col rounded-xl shadow-sm border overflow-hidden transition-colors ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-500'} ${item.is_available === false ? 'opacity-60' : ''}`}>
-      {item.image_url ? (
-        <img src={item.image_url} alt={item.name} className="h-36 w-full object-cover" />
-      ) : (
-        <div className={`h-20 flex items-center justify-center ${dark ? 'bg-blue-900/20 text-blue-400' : 'bg-blue-50 text-blue-500'}`}>
-          <FaGlassMartiniAlt className="text-2xl" />
-        </div>
+    <div className={`group relative flex flex-col rounded-2xl border p-3 sm:p-4 transition-all hover:shadow-md ${dark ? 'bg-gray-800 border-gray-700 hover:border-blue-500' : 'bg-white border-gray-200 hover:border-blue-400'} ${unavailable ? 'opacity-60' : ''}`}>
+      {item.image_url && (
+        <img src={item.image_url} alt="" className="h-24 sm:h-28 w-full object-cover rounded-xl mb-3" loading="lazy" />
       )}
 
-      <div className="flex-1 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-semibold leading-tight">{item.name}</h3>
-          <span className={`font-bold whitespace-nowrap ${dark ? 'text-green-400' : 'text-green-600'}`}>₵{Number(item.price).toFixed(2)}</span>
-        </div>
-        {item.description && <p className={`mt-1 text-sm line-clamp-2 ${muted}`}>{item.description}</p>}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {item.restaurant_categories?.name && <span className={badge('purple')}>{item.restaurant_categories.name}</span>}
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 pr-14 min-h-[2.5rem]">{item.name}</h3>
+        {item.description && <p className={`mt-1 text-xs sm:text-sm line-clamp-2 ${muted}`}>{item.description}</p>}
+      </div>
+
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <span className={`text-lg sm:text-xl font-bold tabular-nums ${dark ? 'text-green-400' : 'text-green-600'}`}>₵{Number(item.price).toFixed(2)}</span>
+        <div className="flex flex-wrap justify-end gap-1">
+          {unavailable && <span className={badge('red')}>Unavailable</span>}
+          {item.inventory_item_id && <span className={badge('blue')} title="Sales reduce stock">Stock</span>}
           {diet.map((d) => <span key={d} className={badge('green')}>{d}</span>)}
-          {item.inventory_item_id && <span className={badge('blue')}>Stock linked</span>}
-          {item.is_available === false && <span className={badge('red')}>Unavailable</span>}
         </div>
       </div>
 
-      <div className={`flex items-center justify-between px-4 py-2 border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`}>
-        <span className={`text-xs ${muted}`}>{item.preparation_time ? `${item.preparation_time} mins` : ''}</span>
-        <div className="flex gap-1">
-          <button type="button" title="Edit" aria-label="Edit" onClick={() => openEditMenuItemModal(item)}
-            className={`p-2 rounded-full ${dark ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}><FaEdit className="h-4 w-4" /></button>
-          <button type="button" title="Delete" aria-label="Delete" onClick={() => handleDeleteMenuItem(item.id)}
-            className={`p-2 rounded-full ${dark ? 'hover:bg-gray-700 text-red-400' : 'hover:bg-gray-100 text-red-600'}`}><FaTrash className="h-4 w-4" /></button>
-        </div>
+      {item.preparation_time ? <p className={`mt-1 text-xs ${muted}`}>{item.preparation_time} mins</p> : null}
+
+      <div className="absolute top-2 right-2 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+        <button type="button" title="Edit" aria-label={`Edit ${item.name}`} onClick={() => openEditMenuItemModal(item)}
+          className={`p-2 rounded-full ${dark ? 'hover:bg-gray-700 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}><FaEdit className="h-3.5 w-3.5" /></button>
+        <button type="button" title="Delete" aria-label={`Delete ${item.name}`} onClick={() => handleDeleteMenuItem(item.id)}
+          className={`p-2 rounded-full ${dark ? 'hover:bg-gray-700 text-red-400' : 'hover:bg-gray-100 text-red-600'}`}><FaTrash className="h-3.5 w-3.5" /></button>
       </div>
     </div>
   );
