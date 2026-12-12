@@ -417,12 +417,15 @@ export const updateGuest = async (id, updates) => {
 // Delete a guest
 export const deleteGuest = async (id) => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('guests')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new Error('Guest was not deleted. Only management can delete guests, and checked-in guests must be checked out first.');
 
     return { success: true, error: null };
   } catch (error) {
@@ -490,4 +493,4 @@ export const getGuestsByRoom = async (roomNumber) => {
     console.error(`Error fetching guests for room ${roomNumber}:`, error);
     return { data: null, error };
   }
-}; 
+};

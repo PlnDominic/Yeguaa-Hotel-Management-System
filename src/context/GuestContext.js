@@ -11,6 +11,7 @@ export const GuestProvider = ({ children }) => {
     const [selectedGuest, setSelectedGuest] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const deletedGuestIds = useRef(new Set());
 
     // Get the room reservation context to update room status
     const { updateRoomStatus } = useRoomReservation();
@@ -83,7 +84,7 @@ export const GuestProvider = ({ children }) => {
                     }
                 }));
 
-                setGuestList(guestsWithPreferences || []);
+                setGuestList(guestsWithPreferences.filter(guest => !deletedGuestIds.current.has(guest.id)));
                 setError(null);
             } catch (error) {
                 console.error('Error loading guests:', error);
@@ -123,6 +124,7 @@ export const GuestProvider = ({ children }) => {
             table: 'guests'
         }, payload => {
             if (payload.eventType === 'INSERT') {
+                if (deletedGuestIds.current.has(payload.new.id)) return;
                 // Add default preferences for new guests
                 const newGuest = {
                     ...payload.new,
@@ -140,6 +142,7 @@ export const GuestProvider = ({ children }) => {
                     )
                 );
             } else if (payload.eventType === 'DELETE') {
+                deletedGuestIds.current.add(payload.old.id);
                 setGuestList(prevList =>
                     prevList.filter(guest => guest.id !== payload.old.id)
                 );
@@ -345,7 +348,7 @@ export const GuestProvider = ({ children }) => {
                 }
             }));
 
-            setGuestList(guestsWithPreferences || []);
+            setGuestList(guestsWithPreferences.filter(guest => !deletedGuestIds.current.has(guest.id)));
             setError(null);
             console.log('Guests refreshed successfully');
         } catch (error) {
@@ -418,11 +421,6 @@ export const GuestProvider = ({ children }) => {
 
             const roomNumber = guest.room;
 
-            // Remove from local state first for immediate UI update
-            setGuestList(prevGuestList =>
-                prevGuestList.filter(g => g.id !== guestId)
-            );
-
             // Process database deletion
             try {
                 const { error } = await deleteGuestService(guestId);
@@ -442,11 +440,12 @@ export const GuestProvider = ({ children }) => {
             } catch (dbError) {
                 console.error('Error during database deletion:', dbError);
 
-                // Add the guest back to the list if database operation failed
-                setGuestList(prevList => [...prevList, guest]);
-
                 throw dbError; // Re-throw to be caught by outer catch
             }
+
+            deletedGuestIds.current.add(guestId);
+            setGuestList(prevGuestList => prevGuestList.filter(g => g.id !== guestId));
+            setSelectedGuest(current => current?.id === guestId ? null : current);
 
             // Add to recent activity
             addToRecentActivity(`${guest.name} was removed from the system`);
@@ -509,4 +508,4 @@ export const GuestProvider = ({ children }) => {
     );
 };
 
-export const useGuests = () => useContext(GuestContext); 
+export const useGuests = () => useContext(GuestContext);

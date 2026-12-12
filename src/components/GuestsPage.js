@@ -191,15 +191,13 @@ const GuestsPage = () => {
         setIsDeleteModalOpen(true);
     };
 
-    const confirmDeleteGuest = () => {
+    const confirmDeleteGuest = async () => {
         if (selectedGuest) {
-            // If guest had a room, update room status to Available
-            if (selectedGuest.room) {
-                updateRoomStatus(selectedGuest.room, 'Available');
+            const result = await deleteGuest(selectedGuest.id);
+            if (!result.success) {
+                toast.error(result.error || 'Could not delete guest');
+                return;
             }
-
-            // Delete the guest
-            deleteGuest(selectedGuest.id);
 
             // Add activity
             addActivity(`Removed guest ${selectedGuest.name} from system`);
