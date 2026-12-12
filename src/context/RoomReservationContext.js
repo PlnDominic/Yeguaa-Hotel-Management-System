@@ -415,7 +415,8 @@ export const RoomReservationProvider = ({ children }) => {
         payment_status: 'Pending',
         adults: reservationDetails.adults || 1,
         children: reservationDetails.children || 0,
-        room_price: reservationDetails.roomPrice || selectedRoom.price || 0,
+        room_price: reservationDetails.roomPrice || selectedRoom.price || 0,   // the database stamps the real price from the rate card
+        ...(reservationDetails.stayType && reservationDetails.stayType !== 'overnight' && { stay_type: reservationDetails.stayType }),
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       };

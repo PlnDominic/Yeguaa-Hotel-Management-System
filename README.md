@@ -213,3 +213,12 @@ Run `supabase/migrations/20261203_payroll_lateness.sql` after the HR migration. 
 ## Orders: only your own, or a manager's
 
 Run `supabase/migrations/20261204_own_orders_only.sql`. In the restaurant Orders tab, a staff member can change or delete only an order they took themselves; managers and the F&B manager can change any order. The database enforces it (including the order's items, so an order cannot be emptied line by line), and the buttons are greyed out with the waiter's name. A guest's room-charge order can still be settled at checkout by anyone, and the kitchen page still moves tickets along.
+
+## Room rates and stay types
+
+Run `supabase/migrations/20261205_room_rates_stay_types.sql`. Managers set prices under **Settings → Room rates**: one rate per room type and stay type (tax inclusive). The card starts from today's room prices as the **Overnight** rate.
+
+- **Stay types:** *Overnight* (per night), *Day use* (one flat charge for up to 10 hours) and *Long stay* (cheaper per night, minimum 7 nights). Managers can add types (for example Weekend), set the hours or minimum nights, or hide a type.
+- **Booking and check-in** have a Stay type selector; the price shown is the rate card's, and the database stamps the saved price itself, so a screen can no longer send its own price. Staff cannot edit a booking's price afterwards; a rate that is not on the card cannot be booked.
+- **Checkout** bills the rate and stay type agreed at booking, not the room's current price, so a later rate change does not reprice a guest already in the house. A day-use guest who stays past the hours, or a long-stay guest who leaves before the minimum nights, is billed at the overnight rate per night.
+- Every rate change is logged (old rate, new rate, who, when).

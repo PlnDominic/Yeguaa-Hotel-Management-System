@@ -231,6 +231,7 @@ export const GuestProvider = ({ children }) => {
             nationality: newGuest.nationality || null,
             region: newGuest.region || null,
             address: newGuest.address || null,
+            ...(newGuest.stayType && newGuest.stayType !== 'overnight' && { stay_type: newGuest.stayType }),
             created_at: new Date().toISOString()
         };
 

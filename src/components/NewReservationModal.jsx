@@ -4,11 +4,13 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import { StepModal, Step, Field, Counter, RoomCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { toast } from 'react-hot-toast';
+import useStayRates from '../hooks/useStayRates';
 
 const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const { createReservation, rooms, refreshData } = useRoomReservation();
+  const { stayTypes, rateFor, quote } = useStayRates();
 
   // Initial form state
   const [formData, setFormData] = useState({
@@ -16,6 +18,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
     phoneNumber: '',
     email: '',
     roomNumber: '',
+    stayType: 'overnight',
     checkInDate: new Date(),
     checkOutDate: new Date(new Date().setDate(new Date().getDate() + 1)),
     adults: 1,
@@ -112,7 +115,8 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       guestName: formData.guestName,
       phoneNumber: formData.phoneNumber,
       roomNumber: formData.roomNumber,
-      roomPrice: selectedRoom ? selectedRoom.price : 0,
+      roomPrice: selectedRoom ? (rateFor(selectedRoom, formData.stayType) || selectedRoom.price) : 0,
+      stayType: formData.stayType,
       checkInDate: checkInDateStr,
       checkOutDate: checkOutDateStr,
       adults: formData.adults,
@@ -163,14 +167,15 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const setCount = (name) => (value) => setFormData(prev => ({ ...prev, [name]: value }));
   const nights = Math.max(1, Math.ceil((formData.checkOutDate - formData.checkInDate) / 86400000) || 1);
   const selectedRoom = rooms.find(room => String(room.id) === String(formData.roomNumber));
-  const total = (selectedRoom?.price || 0) * nights;
+  const q = quote(selectedRoom, formData.stayType, nights);
+  const total = q.total;
   const fmt = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const money = (n) => `₵${Number(n).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
   const recap = [
     formData.guestName && { label: 'Guest', value: formData.guestName },
     selectedRoom && { label: 'Room', value: `Room ${selectedRoom.room_number} · ${selectedRoom.type}` },
-    selectedRoom && { label: 'Stay', value: `${fmt(formData.checkInDate)} → ${fmt(formData.checkOutDate)} · ${nights} night${nights !== 1 ? 's' : ''}` }
+    selectedRoom && { label: 'Stay', value: `${fmt(formData.checkInDate)} → ${fmt(formData.checkOutDate)} · ${q.stayType.kind === 'flat' ? q.stayType.name : `${nights} night${nights !== 1 ? 's' : ''}`}` }
   ].filter(Boolean);
 
   const renderStep = () => {
@@ -206,8 +211,19 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
             onSelect={(id) => handleChange({ target: { name: 'roomNumber', value: id } })}
             label={(room) => `Room ${room.room_number}`}
             meta={(room) => room.type}
-            price={(room) => Number(room.price) || 0}
+            price={(room) => rateFor(room, formData.stayType) || 0}
           />
+          {stayTypes.length > 1 && (
+            <div className="sm-grid">
+              <Field label="Stay type">
+                <select className="sm-select" name="stayType" value={formData.stayType} onChange={handleChange}>
+                  {stayTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
+                </select>
+              </Field>
+              {selectedRoom && !rateFor(selectedRoom, formData.stayType) && <p className="sm-error">No {q.stayType.name.toLowerCase()} rate is set for this room type.</p>}
+              {q.note && <p className="sm-hint">{q.note}</p>}
+            </div>
+          )}
           <div className="sm-grid">
             <Field label="Check-in" error={errors.checkInDate}>
               <DateInput selected={formData.checkInDate} onChange={(date) => handleDateChange('checkInDate', date)} />
@@ -241,7 +257,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
           ['Guest', formData.guestName],
           ['Phone', formData.phoneNumber],
           ['Email', formData.email || 'Not provided'],
-          ['Room', selectedRoom ? `Room ${selectedRoom.room_number} · ${money(selectedRoom.price || 0)}/night` : 'N/A'],
+          ['Room', selectedRoom ? `Room ${selectedRoom.room_number} · ${q.stayType.name} · ${money(q.rate || 0)}${q.stayType.kind === 'flat' ? '' : '/night'}` : 'N/A'],
           ['Dates', `${fmt(formData.checkInDate)} – ${fmt(formData.checkOutDate)} (${nights} night${nights !== 1 ? 's' : ''})`],
           ['Guests', `${formData.adults} adult${formData.adults !== 1 ? 's' : ''}, ${formData.children} child${formData.children !== 1 ? 'ren' : ''}`],
           ['Payment', formData.paymentMethod],
@@ -261,7 +277,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       steps={['Guest', 'Room & dates', 'Payment', 'Review']}
       current={currentStep - 1}
       recap={recap}
-      total={selectedRoom ? { label: `${nights} night${nights !== 1 ? 's' : ''} · Total`, value: money(total) } : null}
+      total={selectedRoom ? { label: `${q.stayType.kind === 'flat' ? q.stayType.name : `${nights} night${nights !== 1 ? 's' : ''}`} · Total`, value: money(total) } : null}
       onBack={goToPreviousStep}
       onNext={currentStep < TOTAL_STEPS ? goToNextStep : handleSubmit}
       nextLabel={currentStep < TOTAL_STEPS ? 'Continue' : (isSubmitting ? 'Processing…' : 'Confirm reservation')}

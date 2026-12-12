@@ -7,11 +7,13 @@ import DuplicateGuestHint from './DuplicateGuestHint';
 import { sendSmsNotification } from '../services/smsService';
 import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
 import toast from 'react-hot-toast';
+import useStayRates from '../hooks/useStayRates';
 
 const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
     const { rooms } = useRoomReservation();
+    const { stayTypes, rateFor, quote } = useStayRates();
     
     // Filter available rooms for selection - memoize this calculation
     const availableRooms = React.useMemo(() => 
@@ -27,6 +29,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
         phone: '',
         gender: '',
         room: defaultRoom,
+        stayType: 'overnight',
         checkIn: new Date(),
         checkOut: new Date(new Date().setDate(new Date().getDate() + 1)),
     };
@@ -114,6 +117,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                     checkOut: guestInfo.checkOut,
                     checkOutDate: guestInfo.checkOut,
                     nights,
+                    stayType: guestInfo.stayType,
                     status: 'Checked In'
                 };
                 
@@ -136,14 +140,12 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
     }, [guestInfo, email, validate, onAddGuest, onClose, rooms]);
 
     const money = (n) => `₵${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-    const priceOf = (room) => {
-        const price = Number(room.price);
-        return Number.isFinite(price) && price > 0 ? price : 0;
-    };
+    const priceOf = (room) => rateFor(room, guestInfo.stayType) || 0;
     const blockOf = (room) => room.type || room.block || 'Room';
 
     const selectedRoom = availableRooms.find(r => String(r.id) === String(guestInfo.room));
     const nights = Math.max(1, Math.ceil((guestInfo.checkOut - guestInfo.checkIn) / 86400000) || 1);
+    const stayQuote = quote(selectedRoom, guestInfo.stayType, nights);
     const fmt = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
     const goNext = () => {
@@ -196,6 +198,16 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                         meta={blockOf}
                         price={priceOf}
                     />
+                    {stayTypes.length > 1 && (
+                        <div className="sm-grid">
+                            <Field label="Stay type">
+                                <select className="sm-select" name="stayType" value={guestInfo.stayType} onChange={handleChange}>
+                                    {stayTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
+                                </select>
+                            </Field>
+                            {stayQuote.note && <p className="sm-hint">{stayQuote.note}</p>}
+                        </div>
+                    )}
                     <div className="sm-grid">
                         <Field label="Check-in" error={errors.checkIn}>
                             <DateInput selected={guestInfo.checkIn} onChange={(date) => handleDateChange('checkIn', date)} />
@@ -213,7 +225,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                     ['Guest', guestInfo.fullName],
                     ['Phone', guestInfo.phone || '—'],
                     ['Gender', guestInfo.gender || 'Not specified'],
-                    ['Room', selectedRoom ? `Room ${selectedRoom.room_number}` : '—'],
+                    ['Room', selectedRoom ? `Room ${selectedRoom.room_number} · ${stayQuote.stayType.name}${stayQuote.rate ? ` · ${money(stayQuote.rate)}${stayQuote.stayType.kind === 'flat' ? '' : '/night'}` : ''}` : '—'],
                     ['Dates', `${fmt(guestInfo.checkIn)} – ${fmt(guestInfo.checkOut)} (${nights} night${nights !== 1 ? 's' : ''})`]
                 ]} />
             </Step>
@@ -234,7 +246,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                 guestInfo.fullName.trim() && { label: 'Guest', value: guestInfo.fullName.trim() },
                 selectedRoom && { label: 'Room', value: `Room ${selectedRoom.room_number}` }
             ].filter(Boolean)}
-            total={selectedRoom && priceOf(selectedRoom) ? { label: `${nights} night${nights !== 1 ? 's' : ''} · Total`, value: money(priceOf(selectedRoom) * nights) } : null}
+            total={selectedRoom && stayQuote.total ? { label: `${stayQuote.stayType.kind === 'flat' ? stayQuote.stayType.name : `${nights} night${nights !== 1 ? 's' : ''}`} · Total`, value: money(stayQuote.total) } : null}
             onBack={() => setStep(Math.max(0, step - 1))}
             onNext={lastStep ? handleCompleteCheckIn : goNext}
             nextLabel={lastStep ? 'Complete check-in' : 'Continue'}

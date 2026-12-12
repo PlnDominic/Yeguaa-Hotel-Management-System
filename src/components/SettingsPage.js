@@ -18,6 +18,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
 import supabase from '../supabaseClient';
 import { syncRoomStatus } from '../utils/DataSync';
+import RoomRatesPanel from './RoomRatesPanel';
 
 const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
@@ -589,6 +590,7 @@ const SettingsPage = () => {
               { id: 'preferences', icon: faGlobe, label: 'Preferences' },
               { id: 'notifications', icon: faBell, label: 'Notifications' },
               { id: 'security', icon: faLock, label: 'Security' },
+              ...(['admin', 'administrator', 'manager'].includes(user?.role) ? [{ id: 'rates', icon: faGlobe, label: 'Room rates' }] : []),
               { id: 'system', icon: faSave, label: 'System' }
             ].map((tab) => (
               <button
@@ -831,6 +833,13 @@ const SettingsPage = () => {
           )}
 
           {/* System Tab */}
+          {activeTab === 'rates' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-semibold mb-6">Room rates & stay types</h2>
+              <RoomRatesPanel />
+            </div>
+          )}
+
           {activeTab === 'system' && (
             <div className="space-y-6">
               <h2 className="text-2xl font-semibold mb-6">System Maintenance</h2>
