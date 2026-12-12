@@ -24,12 +24,11 @@ const ReservationsList = () => {
     error,
     cancelReservation,
     deleteCancelledReservation,
-    checkInGuest,
     rooms,
     refreshData,
     updateReservation
   } = useRoomReservation();
-  const { addGuestToList } = useGuests();
+  const { refreshGuests } = useGuests();
   const { user: currentUser } = useUser();
   const canDeleteCancelled = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const [filteredReservations, setFilteredReservations] = useState([]);
@@ -202,80 +201,10 @@ const ReservationsList = () => {
     checkInBusy.current = true;
     setCheckingInId(reservation.id);
       try {
-        // Prepare guest data from reservation
-        const guestData = {
-          name: reservation.guest_name,
-          email: reservation.guest_email || '',
-          phone: reservation.guest_phone || '',
-          room: reservation.room_id.toString(),
-          checkInDate: new Date(),
-          checkOutDate: reservation.check_out_date ? new Date(reservation.check_out_date) : new Date(Date.now() + 86400000 * 3),
-          status: 'Checked In',
-          firstName: reservation.guest_name.split(' ')[0],
-          lastName: reservation.guest_name.split(' ').slice(1).join(' ') || '',
-          nationality: 'Ghana',
-          address: reservation.special_requests || '',
-          gender: '',
-          region: 'Greater Accra',
-          dateOfBirth: new Date('1990-01-01')
-        };
-
-        // Step 1: Add the guest to the guest list
-        console.log('Adding guest from reservation:', guestData);
-        const guestResult = await addGuestToList(guestData);
-
-        if (!guestResult || !guestResult.success) {
-          console.error('Failed to add guest to guest list:', guestResult?.error || 'Unknown error');
-          throw new Error(guestResult?.error || 'Could not add the guest to the Guest Directory.');
-        } else {
-          console.log('Successfully added guest to directory with ID:', guestResult.data?.id);
-        }
-
-        // Keep the booking linked to the active stay and record the confirmed contact.
-        const { data: checkedIn, error: checkInError } = await supabase
-          .from('reservations')
-          .update({
-            status: 'Checked In',
-            guest_phone: reservation.guest_phone || null,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', reservation.id)
-          .in('status', ['Reserved', 'Confirmed'])
-          .select('id')
-          .maybeSingle();
+        const { data: checkedIn, error: checkInError } = await supabase.rpc('check_in_reservation', { p_reservation: reservation.id });
         if (checkInError) throw checkInError;
         if (!checkedIn) throw new Error('This reservation can no longer be checked in.');
-
-        // Step 3: DIRECTLY update the room status in Supabase to ensure consistency
-        console.log('Directly updating room status to Occupied for room:', reservation.room_id);
-        const { error: roomUpdateError } = await supabase
-          .from('rooms')
-          .update({
-            status: 'Occupied',
-            guest: reservation.guest_name,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', reservation.room_id);
-
-        if (roomUpdateError) {
-          console.error('Error updating room status directly:', roomUpdateError);
-          alert('Warning: Room status may not be updated correctly. Please check.');
-        }
-
-        // Step 4: Now use the checkInGuest function (which might have its own logic we want to preserve)
-        const roomResult = await checkInGuest(reservation.room_id, {
-          name: reservation.guest_name,
-          email: reservation.guest_email,
-          phone: reservation.guest_phone
-        });
-
-        if (!roomResult.success) {
-          console.error('Error in checkInGuest function:', roomResult.error);
-          alert(`Warning: Room status update through checkInGuest failed: ${roomResult.error}`);
-        }
-
-        // Step 5: Force a refresh of data
-        await refreshData();
+        await Promise.all([refreshData(true), refreshGuests()]);
 
         // Step 6: Update local UI state
         setFilteredReservations(prev =>
@@ -295,7 +224,7 @@ const ReservationsList = () => {
         // Step 8: Notify that a guest was checked in (for other components that need to update)
         const guestCheckInEvent = new CustomEvent('hotelGuestCheckIn', {
           detail: {
-            guestId: guestResult?.data?.id,
+            guestId: checkedIn.guest_id,
             guestName: reservation.guest_name,
             roomId: reservation.room_id,
             forceRefresh: true  // Add a flag to force refresh
@@ -314,14 +243,14 @@ const ReservationsList = () => {
         });
         document.dispatchEvent(updateOccupancyEvent);
 
-        sendSmsNotification('checked_in', checkedIn.id);
+        sendSmsNotification('checked_in', checkedIn.reservation_id);
           sendReservationConfirmationEmail({
             kind: 'checked_in', email: reservation.guest_email, guestName: reservation.guest_name,
             roomNumber: reservation.room_number, roomType: reservation.room_type,
             checkInDate: reservation.check_in_date, checkOutDate: reservation.check_out_date,
             adults: reservation.adults, children: reservation.children,
             nights: Math.max(1, Math.ceil((new Date(reservation.check_out_date) - new Date(reservation.check_in_date)) / 86400000) || 1),
-            reference: String(checkedIn.id).slice(0, 8).toUpperCase(),
+            reference: String(checkedIn.reservation_id).slice(0, 8).toUpperCase(),
           }).then(result => { if (!result.success) setToastMessage({ text: 'Guest checked in, but a notification email failed.', type: 'error' }); });
 
         alert('Guest checked in successfully and moved to Guest Directory!');
