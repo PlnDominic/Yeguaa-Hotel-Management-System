@@ -40,7 +40,6 @@ const AdminAccessControl = () => {
 
   // State for requests, permissions, and form data
   const [pendingRequests, setPendingRequests] = useState([]);
-  const [availablePermissions, setAvailablePermissions] = useState([]);
   // Page access for the account being created: null = role/department defaults
   const [createPagePerms, setCreatePagePerms] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -135,43 +134,6 @@ const AdminAccessControl = () => {
     }
   }, [user]);
 
-  // Load permissions from database
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('permissions')
-          .select('id, name, description')
-          .order('name');
-
-        if (error) {
-          console.error('Error loading permissions:', error);
-          // Fallback to default permissions
-          setAvailablePermissions([
-            { id: 'view_guests', label: 'View Guests', description: 'View guest information' },
-            { id: 'edit_guests', label: 'Edit Guests', description: 'Edit guest information' },
-            { id: 'delete_guests', label: 'Delete Guests', description: 'Delete guest records' },
-            { id: 'view_rooms', label: 'View Rooms', description: 'View room information' },
-            { id: 'edit_rooms', label: 'Edit Rooms', description: 'Edit room details' },
-            { id: 'view_reservations', label: 'View Reservations', description: 'View reservation details' },
-            { id: 'edit_reservations', label: 'Edit Reservations', description: 'Edit reservations' },
-            { id: 'view_reports', label: 'View Reports', description: 'Access reports and analytics' },
-            { id: 'manage_users', label: 'Manage Users', description: 'Manage user accounts' }
-          ]);
-        } else if (data) {
-          setAvailablePermissions(data.map(perm => ({
-            id: perm.name,
-            label: perm.name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-            description: perm.description || ''
-          })));
-        }
-      } catch (err) {
-        console.error('Error loading permissions:', err);
-      }
-    };
-
-    loadPermissions();
-  }, []);
 
   // Check if user is authenticated and is admin
   useEffect(() => {
@@ -465,11 +427,8 @@ const AdminAccessControl = () => {
       };
 
       // Update user
-      const result = await updateUser(
-        editingUser.user_id,
-        profileData,
-        editFormData.permissions
-      );
+      // The old checklist is gone; page access below is the only permission control, so leave legacy rows untouched.
+      const result = await updateUser(editingUser.user_id, profileData);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to update user');
@@ -864,45 +823,6 @@ const AdminAccessControl = () => {
                     </select>
                   </div>
 
-                  {/* Permissions */}
-                  <div>
-                    <label className="block text-sm font-medium mb-3 flex items-center space-x-2">
-                      <FontAwesomeIcon icon={faShieldAlt} />
-                      <span>Permissions</span>
-                      <span className="text-xs text-gray-500">(Select explicitly)</span>
-                    </label>
-                    <div className="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-lg p-4 space-y-2">
-                      {availablePermissions.length === 0 ? (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                          Loading permissions...
-                        </p>
-                      ) : (
-                        availablePermissions.map(permission => (
-                          <div key={permission.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded">
-                            <input
-                              type="checkbox"
-                              id={`permission-${permission.id}`}
-                              checked={formData.permissions.includes(permission.id)}
-                              onChange={() => handlePermissionChange(permission.id)}
-                              className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                              disabled={isSubmitting}
-                            />
-                            <label htmlFor={`permission-${permission.id}`} className="flex-1 cursor-pointer">
-                              <div className="font-medium text-sm text-gray-900 dark:text-white">{permission.label}</div>
-                              {permission.description && (
-                                <div className="text-xs text-gray-500 dark:text-gray-400">{permission.description}</div>
-                              )}
-                            </label>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    {formData.permissions.length === 0 && (
-                      <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
-                        ⚠️ No permissions selected. User will have no access.
-                      </p>
-                    )}
-                  </div>
 
                   {/* Page access: what the new user can open, and do, on each page */}
                   <div>
@@ -1033,32 +953,6 @@ const AdminAccessControl = () => {
                         <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
                           <FontAwesomeIcon icon={faPhone} className="text-xs" />
                           <span className="truncate">{userItem.contact_number}</span>
-                        </div>
-                      )}
-
-                      {userItem.permissions && userItem.permissions.length > 0 && (
-                        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <FontAwesomeIcon icon={faShieldAlt} className="text-xs text-gray-500" />
-                            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                              Permissions ({userItem.permissions.length})
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {userItem.permissions.slice(0, 3).map(perm => (
-                              <span
-                                key={perm}
-                                className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs rounded"
-                              >
-                                {perm.replace(/_/g, ' ')}
-                              </span>
-                            ))}
-                            {userItem.permissions.length > 3 && (
-                              <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-600 text-gray-600 dark:text-gray-400 text-xs rounded">
-                                +{userItem.permissions.length - 3} more
-                              </span>
-                            )}
-                          </div>
                         </div>
                       )}
 
@@ -1313,45 +1207,6 @@ const AdminAccessControl = () => {
                     </div>
                   </div>
 
-                  {/* Permissions Section */}
-                  <div>
-                    <label className="block text-sm font-semibold mb-3 flex items-center space-x-2">
-                      <FontAwesomeIcon icon={faShieldAlt} />
-                      <span>Permissions</span>
-                      <span className="text-xs text-gray-500 font-normal">(Select explicitly)</span>
-                    </label>
-                    <div className="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-lg p-4 space-y-2 bg-gray-50 dark:bg-gray-700/50">
-                      {availablePermissions.length === 0 ? (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                          Loading permissions...
-                        </p>
-                      ) : (
-                        availablePermissions.map(permission => (
-                          <div key={permission.id} className="flex items-start space-x-3 p-2 hover:bg-white dark:hover:bg-gray-600 rounded">
-                            <input
-                              type="checkbox"
-                              id={`edit-permission-${permission.id}`}
-                              checked={editFormData.permissions.includes(permission.id)}
-                              onChange={() => handleEditPermissionChange(permission.id)}
-                              className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                              disabled={isSubmitting}
-                            />
-                            <label htmlFor={`edit-permission-${permission.id}`} className="flex-1 cursor-pointer">
-                              <div className="font-medium text-sm text-gray-900 dark:text-white">{permission.label}</div>
-                              {permission.description && (
-                                <div className="text-xs text-gray-500 dark:text-gray-400">{permission.description}</div>
-                              )}
-                            </label>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    {editFormData.permissions.length === 0 && (
-                      <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-2">
-                        ⚠️ No permissions selected. User will have no access.
-                      </p>
-                    )}
-                  </div>
 
                   {/* Page access: which pages the person can open and what they can do on each */}
                   <div>
