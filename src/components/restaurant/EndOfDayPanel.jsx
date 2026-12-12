@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import useMyDay, { accraDate } from '../../hooks/useMyDay';
 import StockSheetPanel from './StockSheetPanel';
+import DayOrders from './DayOrders';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD_LABEL = { cash: 'Cash', card: 'Card', room_charge: 'Room charge', momo: 'Mobile money', unknown: 'Other' };
@@ -23,6 +24,7 @@ const EndOfDayPanel = ({ onChanged }) => {
   const [confirming, setConfirming] = useState(false);
   const [closes, setCloses] = useState([]);
   const [log, setLog] = useState([]);
+  const [viewing, setViewing] = useState(null);   // a waiter's close whose orders a manager is looking at
   const isManager = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const canSeeAll = isManager || ['fb_manager', 'accountant'].includes(currentUser?.role);
 
@@ -112,6 +114,11 @@ const EndOfDayPanel = ({ onChanged }) => {
         {!summary?.closed && summary?.open_orders > 0 && <p className={`text-xs mt-2 ${muted}`}>{summary.open_orders} unpaid order(s) will carry over to tomorrow and stay open.</p>}
       </div>
 
+      <div className={card}>
+        <h3 className="font-bold mb-3">My orders — {summary?.business_date || accraDate()}</h3>
+        <DayOrders date={summary?.business_date || accraDate()} serverId={summary?.server_id} dark={dark} reloadKey={`${summary?.orders_count}-${summary?.open_orders}-${summary?.closed}`} />
+      </div>
+
       <StockSheetPanel dark={dark} />
 
       {canSeeAll && (
@@ -119,7 +126,7 @@ const EndOfDayPanel = ({ onChanged }) => {
           <h3 className="font-bold mb-2">Waiter closes — last 7 days</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className={th}>Date</th><th className={th}>Waiter</th><th className={th}>Sales</th><th className={th}>Bar</th><th className={th}>Kitchen</th><th className={th}>Cash</th><th className={th}>Counted</th><th className={th}>Over / short</th><th className={th}>Carried over</th><th className={th}>How</th>{isManager && <th className={th} />}</tr></thead>
+              <thead><tr><th className={th}>Date</th><th className={th}>Waiter</th><th className={th}>Sales</th><th className={th}>Bar</th><th className={th}>Kitchen</th><th className={th}>Cash</th><th className={th}>Counted</th><th className={th}>Over / short</th><th className={th}>Carried over</th><th className={th}>How</th><th className={th} /></tr></thead>
               <tbody>
                 {closes.length === 0 && <tr><td colSpan={11} className={`px-3 py-4 ${muted}`}>No closes yet.</td></tr>}
                 {closes.map((r) => (
@@ -134,12 +141,18 @@ const EndOfDayPanel = ({ onChanged }) => {
                     <td className={`px-3 py-2 ${r.over_short < 0 ? 'text-red-600' : ''}`}>{r.over_short == null ? '—' : money(r.over_short)}</td>
                     <td className="px-3 py-2">{r.open_orders ? `${r.open_orders} · ${money(r.open_amount)}` : '—'}</td>
                     <td className="px-3 py-2">{r.close_type === 'auto' ? 'Midnight' : 'Manual'}</td>
-                    {isManager && <td className="px-3 py-2"><button type="button" onClick={() => reopen(r)} className="text-blue-600 hover:underline inline-flex items-center"><FaUnlock className="mr-1" size={11} /> Reopen</button></td>}
+                    <td className="px-3 py-2"><button type="button" onClick={() => setViewing(viewing?.id === r.id ? null : r)} className="text-blue-600 hover:underline mr-3">{viewing?.id === r.id ? 'Hide orders' : 'Orders'}</button>{isManager && <button type="button" onClick={() => reopen(r)} className="text-blue-600 hover:underline inline-flex items-center"><FaUnlock className="mr-1" size={11} /> Reopen</button>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {viewing && (
+            <div className="mt-4">
+              <h4 className="font-semibold mb-2">{viewing.server_name || 'Waiter'} — orders on {viewing.business_date}</h4>
+              <DayOrders date={viewing.business_date} serverId={viewing.server_id} dark={dark} />
+            </div>
+          )}
           {log.length > 0 && (
             <details className="mt-4">
               <summary className={`cursor-pointer text-sm ${muted}`}>Audit log</summary>
