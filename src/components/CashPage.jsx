@@ -101,7 +101,13 @@ const CashPage = () => {
               <Field s={s} label="Notes"><input className={s.input} value={cu.notes} onChange={(e) => setCu({ ...cu, notes: e.target.value })} /></Field>
               <button type="submit" className={s.primary} disabled={busy}>Submit cash-up</button>
             </form>
-            {result && (
+            {result?.queued && (
+              <div className={`rounded-xl border p-4 ${s.card}`}>
+                <strong>Saved on this device</strong>
+                <p className="mt-1 text-sm">The cash-up is sent when the connection returns. The expected totals and any difference are worked out then.</p>
+              </div>
+            )}
+            {result && !result.queued && (
               <div className={`rounded-xl border p-4 ${s.card}`}>
                 <strong>Result</strong>
                 <p className="mt-1 text-sm">Expected cash {money(result.expected_cash)} · expected mobile money {money(result.expected_momo)} · expected card {money(result.expected_card)}</p>

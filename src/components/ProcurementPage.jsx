@@ -95,7 +95,7 @@ const ProcurementPage = () => {
   const doCount = (e) => {
     e.preventDefault();
     run(() => supabase.rpc('record_stock_count', { p_item: sc.item_id, p_counted: Number(sc.counted), p_note: sc.note || null }),
-      (r) => (Number(r.data?.difference) === 0 ? 'Count matches the books.' : `Difference of ${r.data?.difference} against ${r.data?.expected} expected. Management has been told.`))
+      (r) => (r.data?.queued ? 'Count saved on this device. It is checked against the books when it uploads.' : Number(r.data?.difference) === 0 ? 'Count matches the books.' : `Difference of ${r.data?.difference} against ${r.data?.expected} expected. Management has been told.`))
       .then((result) => { if (result) { setSc({ ...sc, counted: '', note: '' }); reloadCounts(); } });
   };
 
