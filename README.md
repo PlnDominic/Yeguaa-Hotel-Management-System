@@ -48,6 +48,13 @@ After one online visit the app opens and works without a connection (front desk 
 - Deploy the app after the database changes. Redeploy the legacy approval-email Edge function so it returns HTTP 410, or remove it from the hosted project. The administrator-only Next.js approval email route handles setup links.
 - At checkout, front-desk staff enter the payment and request manager confirmation when required. For an unpaid balance, request an approval from the checkout folio. Noncash payments require the provider reference. Pool QR check-ins appear as requests until a staff member records the visit and payment.
 
+### Posting to rooms
+
+Charges can only be posted to a room with a checked-in guest. Apply `supabase/migrations/20261124_room_posting_checked_in_only.sql`.
+
+- **Database**: a room-service/bar order to a room, or a request for a *priced* service, is refused unless a guest (or reservation) in that room is `Checked In`. Free requests (housekeeping, a vacant room being cleaned) are unrestricted. Only creating or moving a charge is checked, so an order already on the room can still be completed, paid or cancelled after the guest leaves.
+- **Screens**: the bar's Room charge list is fetched again every time it is chosen and when the window regains focus (`useCheckedInGuests`); the Service request form picks the room from checked-in guests, with "Another room (no charge)" for free requests. Test: `supabase/tests/room_posting.test.sql`.
+
 ### Taxes and levies
 
 Prices are **tax-inclusive**. Apply `supabase/migrations/20261122_tax_components.sql`, then set the rates under Accounting > Taxes & levies (managers edit, accountants read).

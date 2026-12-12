@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
+import useCheckedInGuests from '../hooks/useCheckedInGuests';
+
+const OTHER_ROOM = '__other__';
 
 const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave }) => {
   const { theme } = useTheme();
@@ -16,6 +19,8 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
     notes: ''
   });
   
+  const { guests: inHouse } = useCheckedInGuests(isOpen);
+  const [otherRoom, setOtherRoom] = useState(false);   // room typed by hand instead of picked from checked-in guests
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   
@@ -48,6 +53,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
   
   // If editing, populate form with service request data
   useEffect(() => {
+    setOtherRoom(false);
     if (serviceRequest) {
       setFormData({
         room: serviceRequest.room || '',
@@ -90,6 +96,22 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
     }
   };
   
+  const selectedService = services.find((s) => String(s.id) === String(formData.serviceId));
+  const isCharged = Number(selectedService?.price) > 0;
+  const roomValue = String(formData.room || '').replace(/^room\s*/i, '').trim();
+  const inHouseRooms = new Set(inHouse.map((g) => String(g.room)));
+  const roomIsCheckedIn = roomValue !== '' && (inHouseRooms.has(roomValue) || inHouse.some((g) => String(g.roomLabel) === roomValue));
+  // Editing an existing request keeps its room even if that guest has since left.
+  const editingSameRoom = Boolean(serviceRequest) && String(serviceRequest.room || '') === String(formData.room || '');
+
+  const pickRoom = (value) => {
+    if (value === '__current__') return;   // the room the request already has
+    if (value === OTHER_ROOM) { setOtherRoom(true); setFormData((prev) => ({ ...prev, room: '' })); return; }
+    setOtherRoom(false);
+    const guest = inHouse.find((g) => String(g.room) === value);
+    setFormData((prev) => ({ ...prev, room: value, requestedBy: prev.requestedBy || guest?.name || '' }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -103,6 +125,12 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
         return;
       }
       
+      if (isCharged && !roomIsCheckedIn && !editingSameRoom) {
+        setError('A charged service can only be posted to a room with a checked-in guest. Choose a checked-in room.');
+        setIsLoading(false);
+        return;
+      }
+
       const requestData = {
         room: formData.room,
         service_id: formData.serviceId ? parseInt(formData.serviceId) : null,
@@ -187,15 +215,33 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Room</label>
-            <input 
-              type="text" 
-              name="room"
-              value={formData.room}
-              onChange={handleChange}
+            <select
+              value={otherRoom ? OTHER_ROOM : (inHouseRooms.has(String(formData.room)) ? String(formData.room) : (formData.room && !otherRoom ? '__current__' : ''))}
+              onChange={(e) => pickRoom(e.target.value)}
               className={`w-full p-2 rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'}`}
-              placeholder="Room number"
-              required
-            />
+              required={!otherRoom}
+            >
+              <option value="">Choose a checked-in guest…</option>
+              {formData.room && !otherRoom && !inHouseRooms.has(String(formData.room)) && (
+                <option value="__current__">{formData.room} (not checked in)</option>
+              )}
+              {inHouse.map((g) => <option key={g.id} value={g.room}>Room {g.roomLabel} · {g.name}</option>)}
+              <option value={OTHER_ROOM}>Another room (no charge)…</option>
+            </select>
+            {otherRoom && (
+              <input
+                type="text"
+                name="room"
+                value={formData.room}
+                onChange={handleChange}
+                className={`mt-2 w-full p-2 rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'}`}
+                placeholder="Room number"
+                required
+              />
+            )}
+            {isCharged && !roomIsCheckedIn && !editingSameRoom && (
+              <p className="mt-1 text-sm text-amber-600">{selectedService?.name} is charged, so it can only go to a room with a checked-in guest.</p>
+            )}
           </div>
           
           <div className="mb-4">
@@ -208,7 +254,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
             >
               <option value="">Select a service...</option>
               {services.filter(s => s.available).map(service => (
-                <option key={service.id} value={service.id}>{service.name}</option>
+                <option key={service.id} value={service.id}>{service.name}{Number(service.price) > 0 ? ` · GH₵${Number(service.price).toFixed(2)}` : ''}</option>
               ))}
             </select>
             

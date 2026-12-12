@@ -9,6 +9,7 @@ import supabase from '../../supabaseClient';
 import ReceiptModal from '../ReceiptModal';
 import { issuerName } from '../../utils/tax';
 import { categoryHues, categoryTone } from '../../utils/categoryColors';
+import useCheckedInGuests from '../../hooks/useCheckedInGuests';
 
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
@@ -30,8 +31,8 @@ const BarPOS = ({ activeBar }) => {
   const [categoryId, setCategoryId] = useState('');
   const [cart, setCart] = useState([]);
   const [method, setMethod] = useState('cash');
+  const { guests, reload: reloadGuests } = useCheckedInGuests(method === 'room');   // checked-in guests, for room charge
   const [stock, setStock] = useState({});          // inventory_item_id -> units in this bar
-  const [guests, setGuests] = useState([]);        // checked-in guests, for room charge
   const [guestId, setGuestId] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -44,12 +45,11 @@ const BarPOS = ({ activeBar }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   useEffect(() => { setCart([]); loadStock(); }, [activeBar]);
 
+  // The list is fetched again every time Room charge is chosen, so a guest who has just checked out is not offered.
+  // If the chosen guest is no longer checked in, the choice is cleared.
   useEffect(() => {
-    if (method !== 'room' || guests.length) return;
-    supabase.from('guests').select('id, name, room').or('status.eq.checked_in,status.eq.Checked In')
-      .then(({ data }) => setGuests((data || []).filter((g) => g.room && String(g.room).trim() !== '')));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
-  }, [method]);
+    if (guestId && !guests.some((g) => String(g.id) === String(guestId))) setGuestId('');
+  }, [guests, guestId]);
 
   // How many of an item can still be sold; Infinity when it is not tied to stock or has no stock record.
   const maxFor = (item) => {
@@ -139,6 +139,7 @@ const BarPOS = ({ activeBar }) => {
       // Do not leave a half-made sale counted as completed.
       if (orderId) await supabase.from('restaurant_orders').update({ status: 'cancelled' }).eq('id', orderId);
       toast.error(`Sale failed: ${e.message}`);
+      if (/no checked-in guest/i.test(e.message || '')) reloadGuests();   // the list was out of date
     } finally {
       setBusy(false);
     }
@@ -248,7 +249,7 @@ const BarPOS = ({ activeBar }) => {
           {method === 'room' && (
             <select value={guestId} onChange={(e) => setGuestId(e.target.value)} className={`${field} w-full mb-3`}>
               <option value="">Choose a checked-in guest…</option>
-              {guests.map((g) => <option key={g.id} value={g.id}>{g.name} · Room {g.room}</option>)}
+              {guests.map((g) => <option key={g.id} value={g.id}>{g.name} · Room {g.roomLabel}</option>)}
             </select>
           )}
 
