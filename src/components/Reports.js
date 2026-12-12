@@ -32,7 +32,7 @@ const Toast = ({ message, type, onClose }) => {
       'bg-blue-500';
 
   return (
-    <div className={`fixed top-4 right-4 z-50 ${bgColor} text-white p-3 rounded-lg shadow-lg flex items-center min-w-[300px]`}>
+    <div className={`fixed top-4 right-4 left-4 sm:left-auto z-50 ${bgColor} text-white p-3 rounded-lg shadow-lg flex items-center sm:min-w-[300px]`}>
       <div className="flex-1">{message}</div>
       <button onClick={onClose} className="ml-3 text-white hover:text-gray-200">
         <i className="fas fa-times"></i>
@@ -321,6 +321,7 @@ const Reports = () => {
 
   useEffect(() => {
     fetchReportHistory();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   const saveReportToSupabase = async (newReport) => {

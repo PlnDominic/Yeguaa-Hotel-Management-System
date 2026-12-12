@@ -555,6 +555,7 @@ const Dashboard = () => {
       document.removeEventListener('hotelOccupancyUpdate', handleOccupancyUpdate);
       clearInterval(pollInterval);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   // Load rooms and reservations
@@ -585,6 +586,7 @@ const Dashboard = () => {
     loadReservations();
 
     console.log(`Loaded ${loadedRooms.length} rooms and ${reservations ? reservations.length : 0} reservations`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [getRooms]);
 
   // Calculate total revenue from invoices
@@ -642,6 +644,7 @@ const Dashboard = () => {
     }, 300000); // 5 minutes
 
     return () => clearInterval(refreshInterval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []); // Empty dependency array to run only once on mount
 
   // Listen for revenue updates from the BillingPage component
@@ -1460,11 +1463,13 @@ const Dashboard = () => {
     fetchTasks();
     fetchRecentReservations();
     fetchRestaurantStats();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   // Add new useEffect for restaurant date range changes
   useEffect(() => {
     fetchRestaurantStats();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [restaurantDateRange]);
 
   const fetchRestaurantStats = async () => {

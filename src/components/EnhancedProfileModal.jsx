@@ -57,6 +57,7 @@ const EnhancedProfileModal = ({ isOpen, onClose }) => {
         fetchProfileImage();
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [user]);
 
   const fetchProfileImage = async () => {

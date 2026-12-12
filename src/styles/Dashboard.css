@@ -225,14 +225,17 @@
 .db-kpi { display: flex; flex-direction: column; gap: 4px; color: var(--db-kpi-text, #fff); }
 .db-kpi[data-revenue-tone="rooms"] { background: linear-gradient(135deg, #5d3aa7, #402478); }
 .db-kpi[data-revenue-tone="restaurant"] {
-  background: #ffdf32;
-  --db-kpi-text: #241900;
-  --db-kpi-muted: #403000;
-  --db-kpi-pill: rgba(0, 0, 0, .08);
+  background: #ffe600;
+  --db-kpi-text: #fff;
+  --db-kpi-muted: #fff;
+  --db-kpi-pill: rgba(0, 0, 0, .28);
 }
+/* White on yellow needs a soft shadow to stay legible */
+.db-kpi[data-revenue-tone="restaurant"] :is(.db-label, .db-sub, .db-kpi-value, .db-pill) { text-shadow: 0 1px 3px rgba(60, 40, 0, .55); }
 .db-kpi[data-revenue-tone="pool"] {
-  background: var(--am-red);
-  --db-kpi-text: #160205;
+  background: #e60000;
+  --db-kpi-text: #fff;
+  --db-kpi-muted: #fff;
   --db-kpi-pill: rgba(255, 255, 255, .22);
 }
 .db-kpi :is(.db-label, .db-sub) { color: var(--db-kpi-muted, var(--db-kpi-text, rgba(255, 255, 255, .9))); }

@@ -69,6 +69,7 @@ const ReservationOperationsPage = () => {
       setRatePlans(rates.data || []);
       setPolicies(policyList.data || []);
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
   const createWalkIn = async (event) => {

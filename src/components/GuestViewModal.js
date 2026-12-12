@@ -47,27 +47,27 @@ const GuestViewModal = ({ isOpen, onClose, guest }) => {
         </div>
         
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Email:</div>
             <div className="col-span-2">{guest.email || '-'}</div>
           </div>
           
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Phone:</div>
             <div className="col-span-2">{guest.phone || '-'}</div>
           </div>
           
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Room:</div>
             <div className="col-span-2">{guest.room_name || (guest.room ? 'Room ' + guest.room : '-')}</div>
           </div>
           
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Check In:</div>
             <div className="col-span-2">{formatDate(guest.checkIn ?? guest.check_in)}</div>
           </div>
           
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'} text-sm`}>Check Out:</div>
             <div className="col-span-2">{formatDate(guest.checkOut ?? guest.check_out)}</div>
           </div>

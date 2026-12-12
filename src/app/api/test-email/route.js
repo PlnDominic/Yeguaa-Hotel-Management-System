@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { limitRequest } from '@/server/rateLimit';
 import { authorize, ADMIN_ROLES } from '@/server/auth';
 import { testEmailConfig, sendAlertEmail } from '@/server/emailService';
 
@@ -24,6 +25,8 @@ export async function GET(request) {
 
 // Sends one fixed test message to an address an admin types in, so the mail login can be proven end to end.
 export async function POST(request) {
+  const limited = limitRequest(request, 'test-email', 5, 600000);
+  if (limited) return limited;
   try {
     const auth = await authorize(request.headers.get('authorization'), ADMIN_ROLES);
     if (auth.error) return NextResponse.json(auth.error.body, { status: auth.error.status });

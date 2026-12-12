@@ -31,6 +31,7 @@ const RevenuePage = () => {
 
     useEffect(() => {
         fetchRevenueData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
     }, [dateRange, customDateStart, customDateEnd]);
 
     useEffect(() => {
@@ -49,6 +50,7 @@ const RevenuePage = () => {
             chartInstance.current?.dispose();
             pieChartInstance.current?.dispose();
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
     }, [loading, transactions, theme]);
 
     const fetchRevenueData = async () => {

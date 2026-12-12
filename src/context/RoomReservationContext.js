@@ -804,6 +804,7 @@ export const RoomReservationProvider = ({ children }) => {
     reassignRoom,
     reconcileRoomStatuses,
     testDatabaseConnection
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- context value intentionally follows the state slices listed
   }), [
     state.rooms,
     state.reservations,

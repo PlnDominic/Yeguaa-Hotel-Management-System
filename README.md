@@ -31,6 +31,16 @@ npm run dev                     # http://localhost:3000
 
 `SUPABASE_SERVICE_KEY` is server-only: never prefix it with `NEXT_PUBLIC_`.
 
+## Offline mode
+
+After one online visit the app opens and works without a connection (front desk Wi-Fi drops, power cuts):
+
+- **Pages**: `public/service-worker.js` saves every screen and its code on first load. A new deploy shows an "A new version is ready" chip; nothing is swapped under a half-finished form until staff tap Reload.
+- **Data**: every successful Supabase read is kept in IndexedDB per signed-in user (`src/offline`), so pages show the last synced data. It is cleared on log out.
+- **Sign-in**: a session that was already signed in on the device is restored offline. A first sign-in or password change always needs a connection.
+- **Changes made offline**: only the tables listed in `OFFLINE_WRITE_TABLES` (`src/offline/config.js`: tasks, housekeeping log, service requests, notifications) and queued SMS. They are saved on the device, shown immediately, and uploaded in order when the connection returns. Rejected changes appear under "need attention" with Retry / Discard.
+- **Everything else needs a connection on purpose**: payments, invoices, cash, accounting, reservations, room status, stock, users and every RPC are refused offline with a clear message, so two devices can never sell the same room or settle the same bill. Add a table to `OFFLINE_WRITE_TABLES` only if the server can safely re-validate it on upload.
+
 ### Security upgrade for existing installations
 
 - Apply migrations 20261109 through 20261114 in order. For databases that already have the November 8 alert-dispatch migration, the SQL Editor bundle is [yeguaa_security_upgrade.sql](supabase/yeguaa_security_upgrade.sql). For a fresh database use the full setup above.

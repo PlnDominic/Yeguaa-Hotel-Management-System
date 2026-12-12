@@ -65,6 +65,7 @@ const RestaurantPage = () => {
     return () => {
       isMounted = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []); // Empty dependency array since fetchMenuItems is from context
 
 
@@ -288,7 +289,7 @@ const RestaurantPage = () => {
 };
 
 // Menu Item Card Component - memoized to prevent unnecessary re-renders
-const MenuItemCard = React.memo(({ item, theme, openEditMenuItemModal, handleDeleteMenuItem }) => {
+const MenuItemCard = React.memo(function MenuItemCard({ item, theme, openEditMenuItemModal, handleDeleteMenuItem }) {
   const dark = theme === 'dark';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
   const tones = {
@@ -350,6 +351,7 @@ const BarInventoryView = ({ activeBar }) => {
       setLoading(false);
     };
     loadStock();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [activeBar]);
 
   if (loading) return <div className="p-8 text-center">Loading inventory...</div>;

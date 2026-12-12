@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { clearOfflineData } from '../offline';
+import { clearOfflineData, readStoredAuthUser } from '../offline';
 import supabase, { clearSessionReadCache } from '../supabaseClient';
 import { loadStaffUser } from '../services/staffSession';
 
@@ -150,13 +150,28 @@ export const UserProvider = ({ children }) => {
         const restoreUser = async () => {
             try {
                 localStorage.removeItem('currentUser');
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-                if (sessionError) throw sessionError;
-                if (!session || !isCurrent()) return;
-
-                const { data, error: authError } = await supabase.auth.getUser();
-                if (authError) throw authError;
-                const restoredUser = await loadStaffUser(data.user);
+                // Offline (or the network drops mid-start): trust the session kept on this device and load the
+                // staff profile from the saved copy. It is re-checked with the server as soon as we are back online.
+                const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+                let authUser = null;
+                if (offlineNow) {
+                    authUser = readStoredAuthUser();
+                    if (!authUser) return;
+                } else {
+                    try {
+                        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                        if (sessionError) throw sessionError;
+                        if (!session || !isCurrent()) return;
+                        const { data, error: authError } = await supabase.auth.getUser();
+                        if (authError) throw authError;
+                        authUser = data.user;
+                    } catch (netErr) {
+                        const networkProblem = /fetch|network|retry|retries|timeout/i.test(`${netErr?.name} ${netErr?.message}`);
+                        authUser = networkProblem ? readStoredAuthUser() : null;
+                        if (!authUser) throw netErr;
+                    }
+                }
+                const restoredUser = await loadStaffUser(authUser);
                 if (isCurrent()) await setCurrentUser(restoredUser);
             } catch (err) {
                 if (isCurrent()) {
@@ -174,6 +189,7 @@ export const UserProvider = ({ children }) => {
             disposed = true;
             subscription.unsubscribe();
         };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
     }, []);
 
     return (

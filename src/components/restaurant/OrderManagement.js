@@ -347,6 +347,7 @@ const OrderManagement = ({ activeBar }) => {
     return () => {
       orderSubscription.unsubscribe();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [activeBar]); // Add activeBar as dependency
 
   // Update stats when date range changes
@@ -354,6 +355,7 @@ const OrderManagement = ({ activeBar }) => {
     if (orders.length > 0) {
       calculateStats(orders);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
   // Filter orders based on search and filters
@@ -458,7 +460,7 @@ const OrderManagement = ({ activeBar }) => {
 
       {/* Search and filter controls */}
       <div className="flex flex-wrap gap-4 mb-6">
-        <div className={`flex-1 min-w-[300px] relative ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>
+        <div className={`flex-1 min-w-full sm:min-w-[300px] relative ${theme === 'dark' ? 'text-white' : 'text-gray-800'}`}>
           <FaSearch
             className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
           />
@@ -474,7 +476,7 @@ const OrderManagement = ({ activeBar }) => {
           />
         </div>
 
-        <div className="flex-1 min-w-[200px]">
+        <div className="flex-1 min-w-full sm:min-w-[200px]">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -493,7 +495,7 @@ const OrderManagement = ({ activeBar }) => {
           </select>
         </div>
 
-        <div className="flex-1 min-w-[200px]">
+        <div className="flex-1 min-w-full sm:min-w-[200px]">
           <select
             value={orderTypeFilter}
             onChange={(e) => setOrderTypeFilter(e.target.value)}

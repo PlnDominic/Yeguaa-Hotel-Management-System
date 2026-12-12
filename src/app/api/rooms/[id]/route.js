@@ -2,9 +2,12 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { limitRequest } from '@/server/rateLimit';
 import { authorize, isManager } from '@/server/auth';
 
 export async function GET(request, { params }) {
+  const limited = limitRequest(request, 'rooms-get', 120, 60000);
+  if (limited) return limited;
   try {
     const { id } = await params;
     const auth = await authorize(request.headers.get('authorization'));
@@ -25,6 +28,8 @@ const STAFF_FIELDS = ['status', 'guest', 'housekeeping_status'];
 const MANAGER_FIELDS = ['price', 'type', 'capacity', 'amenities', 'room_number'];
 
 export async function PUT(request, { params }) {
+  const limited = limitRequest(request, 'rooms-put', 60, 60000);
+  if (limited) return limited;
   try {
     const { id } = await params;
     const auth = await authorize(request.headers.get('authorization'));

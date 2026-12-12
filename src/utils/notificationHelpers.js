@@ -396,7 +396,7 @@ export const notifyScheduledMaintenance = async (maintenanceData) => {
   }
 };
 
-export default {
+const notificationHelpers = {
   // Reservations
   notifyNewReservation,
   notifyCheckIn,
@@ -430,3 +430,5 @@ export default {
   notifySystemUpdate,
   notifyScheduledMaintenance
 };
+
+export default notificationHelpers;

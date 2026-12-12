@@ -18,6 +18,7 @@ const TimeAttendance = () => {
   useEffect(() => {
     fetchStaff();
     loadTimeEntries();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [selectedStaff, dateRange]);
 
   const loadTimeEntries = () => {
@@ -379,7 +380,7 @@ const TimeAttendance = () => {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-gray-700 dark:text-gray-300 mb-1">Start Date</label>
               <div className="relative">

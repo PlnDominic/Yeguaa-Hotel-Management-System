@@ -53,13 +53,13 @@ const Navbar = ({ title, toggleSidebar }) => {
     };
 
     return (
-        <header data-am="navbar" className={`${isDarkMode ? 'bg-gray-900/80' : 'bg-white/90'} backdrop-blur-md border-b mb-8 sticky top-0 z-40 ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/70'} transition-all duration-300`}>
-            <div className="px-6 py-3 flex items-center justify-between">
-                <div className="flex items-center">
+        <header data-am="navbar" className={`${isDarkMode ? 'bg-gray-900/80' : 'bg-white/90'} backdrop-blur-md border-b mb-4 sm:mb-8 sticky top-0 z-40 ${isDarkMode ? 'border-gray-700/50' : 'border-gray-200/70'} transition-all duration-300`}>
+            <div className="px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+                <div className="flex items-center min-w-0">
                     {/* Mobile Sidebar Toggle Button */}
                     <button
                         onClick={toggleSidebar}
-                        className="md:hidden mr-4 text-gray-500 hover:text-gray-700 focus:outline-none"
+                        className="md:hidden mr-3 p-1 shrink-0 text-gray-500 hover:text-gray-700 focus:outline-none"
                         aria-label="Toggle Sidebar"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -70,7 +70,7 @@ const Navbar = ({ title, toggleSidebar }) => {
                     <h1 className="am-page-title">{title}</h1>
                 </div>
 
-                <div className="flex items-center space-x-5">
+                <div className="flex items-center space-x-2 sm:space-x-5 shrink-0">
                     {/* Notification Bell */}
                     <NotificationBell />
 

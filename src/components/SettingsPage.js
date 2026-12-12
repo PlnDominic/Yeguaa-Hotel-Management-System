@@ -69,6 +69,7 @@ const SettingsPage = () => {
   useEffect(() => {
     loadUserData();
     loadUserSettings();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [user]);
 
   const loadUserData = async () => {

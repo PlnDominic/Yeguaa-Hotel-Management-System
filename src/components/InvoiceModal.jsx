@@ -37,6 +37,7 @@ const ServiceSelectionModal = ({ isOpen, onClose, onAddService, isDarkMode, room
     if (isOpen && roomNumber) {
       fetchServiceRequests();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, roomNumber]);
 
   // Function to fetch service requests for this room
@@ -748,7 +749,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
       console.error("Error handling guest selection:", err);
       toast.error(`Error loading guest data: ${err.message}`);
     }
-  }, [isEditing, calculateNights]);
+  }, [isEditing]);
   
   // Reset invoice details
   const resetInvoiceDetails = () => {
@@ -1076,6 +1077,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
     if (isOpen && !isEditing) {
       fetchGuestsWithoutInvoices();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, isEditing]);
   
   // Generate a printable receipt

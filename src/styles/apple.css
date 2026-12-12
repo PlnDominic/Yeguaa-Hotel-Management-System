@@ -409,11 +409,11 @@ button[class*="bg-blue-500"], button[class*="bg-blue-600"], button[class*="bg-bl
 
 /* Shared room colors for the dashboard and room inventory. */
 [data-room-status="total"] { --room-accent: #8063cc; }
-[data-room-status="available"] { --room-accent: #63cf2a; --room-map-fill: #8ce83d; --room-map-ink: #152900; }
-[data-room-status="occupied"] { --room-accent: #eb3545; --room-map-fill: #ed3d4f; --room-map-ink: #190206; }
-[data-room-status="reserved"] { --room-accent: #318bf5; --room-map-fill: #176bce; --room-map-ink: #fff; }
+[data-room-status="available"] { --room-accent: #00a82d; --room-map-fill: #00a82d; --room-map-ink: #fff; }
+[data-room-status="occupied"] { --room-accent: #e60000; --room-map-fill: #e60000; --room-map-ink: #fff; }
+[data-room-status="reserved"] { --room-accent: #0a5cff; --room-map-fill: #0a5cff; --room-map-ink: #fff; }
 [data-room-status="cleaning"] { --room-accent: #168d9c; --room-map-fill: #087985; --room-map-ink: #fff; }
-[data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #bf850e; --room-map-fill: #f6b827; --room-map-ink: #302000; }
+[data-room-status="maintenance"], [data-room-status="out of service"] { --room-accent: #ffdd00; --room-map-fill: #ffdd00; --room-map-ink: #1a1500; }
 
 .room-status-card[data-room-status="available"] {
   --room-surface: #c4fa9e;
@@ -443,3 +443,26 @@ button[class*="bg-blue-500"], button[class*="bg-blue-600"], button[class*="bg-bl
 }
 .db-room.room-status-card :is(.db-sub, .db-room-price) { color: inherit; }
 .db-room.room-status-card .db-dot { background: currentColor; }
+
+/* ---------- Mobile responsiveness safety net ---------- */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+@media (max-width: 767px) {
+  /* Wide data tables scroll sideways inside their card instead of stretching the page */
+  main .overflow-auto, main .overflow-x-auto { -webkit-overflow-scrolling: touch; max-width: 100%; }
+  main table:not(.am-stack) { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  /* Multi-column line-item rows: stack fields, full width */
+  .grid.grid-cols-5, .grid.grid-cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.grid-cols-5 > [class*="col-span-"], .grid.grid-cols-6 > [class*="col-span-"] { grid-column: 1 / -1; }
+  /* Page headers: let title + action buttons wrap */
+  main h1, main h2 { overflow-wrap: anywhere; }
+  main .flex.justify-between:not(.flex-col):not(.flex-nowrap) { flex-wrap: wrap; gap: .5rem; }
+  /* Modals: use the full screen width, scroll inside */
+  div.fixed.inset-0 { padding: .5rem; }
+  div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div > div[class*="max-w-"]:not(.am-confirm),
+  div.fixed.inset-0 > div[style*="max-width"]:not(.am-confirm) { width: calc(100vw - 1rem) !important; max-height: calc(100dvh - 1rem); }
+  /* Comfortable tap targets and no iOS zoom-on-focus */
+  main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea { font-size: 16px !important; }
+  main button, main [role="button"] { min-height: 36px; }
+}

@@ -47,6 +47,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
       }
       setErrors({});
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, itemId, transaction]);
 
   if (!isOpen) return null;

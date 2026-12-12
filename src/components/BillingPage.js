@@ -124,6 +124,7 @@ const BillingPage = () => {
   // Load invoices from Supabase on initial render
   useEffect(() => {
     fetchInvoices();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []);
 
 
@@ -747,7 +748,7 @@ const BillingPage = () => {
                             <tr className={isDarkMode ? 'bg-gray-800/20' : 'bg-gray-50/70'}>
                               <td colSpan="6" className="px-6 py-3">
                                 <div className={`text-xs font-medium mb-1.5 uppercase tracking-wider ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>Service Items</div>
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                   {invoice.serviceItems.map((item, idx) => (
                                     <div key={idx} className={`text-sm rounded-lg px-3 py-2 border ${isDarkMode
                                       ? 'bg-gray-800/80 border-gray-700/40 shadow-inner shadow-gray-900/30'

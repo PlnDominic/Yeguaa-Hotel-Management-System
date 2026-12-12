@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { configureOffline, persistRead, queueRestWrite, readPersisted } from './offline';
 
 // Supabase URL and anon key come from NEXT_PUBLIC_* variables, which are inlined at BUILD time:
 // after adding or changing them, redeploy.
@@ -180,6 +181,31 @@ const cacheKey = (url, opts) => {
 
 const replay = (hit) => new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: hit.headers });
 
+
+// ---- Offline helpers ------------------------------------------------------------------------------
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const offlineError = (message) => new Response(JSON.stringify({ message, code: 'OFFLINE', details: null, hint: null }), {
+  status: 503, headers: { 'Content-Type': 'application/json', 'x-hms-offline': '1' },
+});
+const OFFLINE_WRITE_MESSAGE = "You're offline. This change needs a connection so it can be checked against the live records. Reconnect and try again.";
+
+// Writes go straight to the server. With no connection, a short list of safe tables is saved on the device
+// and uploaded later (see src/offline/config.js); everything else is refused with a clear message.
+const writeThrough = async (args, url, method, opts) => {
+  const headers = new Headers(opts?.headers || {});
+  const tryQueue = async () => {
+    const queued = await queueRestWrite(url, method, headers, opts?.body);
+    return queued || null;
+  };
+  if (isOffline()) return (await tryQueue()) || offlineError(OFFLINE_WRITE_MESSAGE);
+  try {
+    return await baseFetch(...args);
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw err;
+    return (await tryQueue()) || offlineError(OFFLINE_WRITE_MESSAGE);
+  }
+};
+
 const cachingFetch = async (...args) => {
   const [input, opts] = args;
   const url = typeof input === 'string' ? input : input?.url || String(input);
@@ -199,14 +225,18 @@ const cachingFetch = async (...args) => {
         if (d.includes('/rest/v1/' + table + '?') || d.includes('/rest/v1/' + table + '|') || d.includes(table + '(') || d.includes(table + '!')) readCache.delete(k);
       }
     }
-    return baseFetch(...args);
+    return writeThrough(args, url, method, opts);
   }
 
   const key = cacheKey(url, opts);
   const hit = readCache.get(key);
   const cacheGeneration = sessionCacheGeneration;
+  const reqHeaders = new Headers(opts?.headers || {});
+  // No connection: answer from the copy kept on this device (or say plainly that there is none).
+  if (isOffline()) return (await readPersisted(url, reqHeaders)) || offlineError('Offline: this page has no saved data on this device yet. Open it once while online.');
   const refresh = () => baseFetch(...args).then(async (res) => {
     if (res.ok) {
+      persistRead(url, reqHeaders, res);
       const body = await res.clone().arrayBuffer();
       if (sessionCacheGeneration === cacheGeneration) {
         readCache.set(key, { body, status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], t: Date.now() });
@@ -218,7 +248,14 @@ const cachingFetch = async (...args) => {
     refresh().catch(() => {});
     return replay(hit);
   }
-  return refresh();
+  try {
+    return await refresh();
+  } catch (err) {
+    // Flaky connection (browser says online but the request failed): fall back to the saved copy.
+    const saved = await readPersisted(url, reqHeaders);
+    if (saved) return saved;
+    throw err;
+  }
 };
 
 // Create a custom Supabase client with error handling
@@ -231,6 +268,14 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   global: { fetch: cachingFetch }
 });
 
+
+configureOffline({
+  getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token || null,
+  onSynced: () => {
+    clearSessionReadCache();
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('hms:synced'));
+  },
+});
 
 // Add RLS error logging to specific methods without breaking the API
 const originalFrom = supabase.from;

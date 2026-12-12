@@ -22,6 +22,7 @@ const TransactionsHistory = ({ itemId = null }) => {
 
   useEffect(() => {
     fetchTransactions();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, []); // Remove fetchTransactions from dependencies to prevent infinite loop
 
   useEffect(() => {

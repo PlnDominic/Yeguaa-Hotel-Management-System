@@ -57,22 +57,22 @@ const CheckInValidationModal = ({ reservation, room, onCancel, onConfirm }) => {
 
         <div className="space-y-3">
           <DuplicateGuestHint name={reservation.guest_name} phone={form.phone} email={form.email} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input aria-label="Phone" placeholder="Phone" value={form.phone} onChange={set('phone')} className={input} />
             <input aria-label="Email" placeholder="Email" value={form.email} onChange={set('email')} className={input} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <select aria-label="ID type" value={form.idType} onChange={set('idType')} className={input}>
               {ID_TYPES.map((type) => <option key={type}>{type}</option>)}
             </select>
             <input aria-label="ID number" placeholder="ID number" value={form.idNumber} onChange={set('idNumber')} className={input} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input aria-label="Deposit amount" type="number" min="0" step="0.01" placeholder="Deposit received (GH₵)" value={form.depositAmount} onChange={set('depositAmount')} className={input} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.paymentConfirmed} onChange={set('paymentConfirmed')} /> Payment confirmed</label>
           </div>
           {Number(form.depositAmount) > 0 && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select aria-label="Deposit payment method" value={form.depositMethod} onChange={set('depositMethod')} className={input}>
                 {['Cash', 'Mobile Money', 'Card', 'Bank Transfer'].map((m) => <option key={m}>{m}</option>)}
               </select>

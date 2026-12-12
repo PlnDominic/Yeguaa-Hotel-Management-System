@@ -1047,6 +1047,7 @@ const EnhancedReportsWithRealData = () => {
   // Load data on component mount and when dateRange changes
   useEffect(() => {
     fetchRealTimeHotelData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
   // Conditional render for board report

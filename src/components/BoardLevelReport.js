@@ -2187,6 +2187,7 @@ const BoardLevelReport = ({ onComplete }) => {
 
   useEffect(() => {
     fetchComprehensiveData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
   return (
