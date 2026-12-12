@@ -274,11 +274,10 @@ const errorText = async (res) => {
 
 export const flushQueue = async () => {
   if (!isBrowser || flushing || navigator.onLine === false) return;
+  flushing = true;   // claimed before any await, so two triggers at once (online + focus) cannot both upload
   const uid = currentUid();
-  if (!uid) return;
-  const entries = (await dbAll('queue').catch(() => [])).filter((e) => e.uid === uid && e.state !== 'attention');
-  if (entries.length === 0) { await refreshCounts(); return; }
-  flushing = true;
+  const entries = uid ? (await dbAll('queue').catch(() => [])).filter((e) => e.uid === uid && e.state !== 'attention') : [];
+  if (entries.length === 0) { flushing = false; await refreshCounts(); return; }
   setStatus({ syncing: true });
   let uploaded = 0;
   try {
