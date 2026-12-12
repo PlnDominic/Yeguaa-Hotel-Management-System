@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
+import { printGrn } from '../utils/grnPrint';
 import { Field, Grid, Notice, Tabs, fmtTime, money, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 
 const ProcurementPage = () => {
@@ -13,6 +14,7 @@ const ProcurementPage = () => {
   const [items] = useLoad(async () => (await supabase.from('inventory_items').select('id, name, unit_of_measure, unit_cost, current_stock').order('name')).data || [], []);
   const [orders, reloadOrders] = useLoad(async () => (await supabase.from('inventory_purchase_orders').select('*, inventory_purchase_order_items(*)').order('created_at', { ascending: false }).limit(60)).data || [], []);
   const [invoices, reloadInvoices] = useLoad(async () => (await supabase.from('supplier_invoices').select('*').order('created_at', { ascending: false }).limit(60)).data || [], []);
+  const [receipts, reloadReceipts] = useLoad(async () => (await supabase.from('goods_receipts').select('*, goods_receipt_items(po_item_id, quantity)').order('grn_no', { ascending: false }).limit(60)).data || [], []);
   const [counts, reloadCounts] = useLoad(async () => (await supabase.from('stock_counts').select('*').order('counted_at', { ascending: false }).limit(50)).data || [], []);
 
   const supplierName = (id) => (suppliers || []).find((x) => x.id === id)?.name || '';
@@ -40,8 +42,26 @@ const ProcurementPage = () => {
   const [receiving, setReceiving] = useState(null);   // { order, qty: {lineId: n} }
   const receive = () => {
     const picked = Object.entries(receiving.qty).filter(([, q]) => Number(q) > 0).map(([id, q]) => ({ po_item_id: id, quantity: Number(q) }));
-    run(() => supabase.rpc('receive_goods', { p_po: receiving.order.id, p_items: picked, p_note: null }), 'Goods received. Stock has been updated.').then((r) => { if (r) { setReceiving(null); reloadOrders(); } });
+    run(() => supabase.rpc('receive_goods', {
+      p_po: receiving.order.id, p_items: picked, p_note: receiving.note || null,
+      p_waybill_no: receiving.waybill || null, p_delivery_note_no: receiving.deliveryNote || null, p_delivered_by: receiving.deliveredBy || null
+    }), 'Goods received and stock updated. Print the goods received note from the Goods received tab.').then((r) => { if (r) { setReceiving(null); reloadOrders(); reloadReceipts(); } });
   };
+  const orderOf = (id) => (orders || []).find((o) => o.id === id);
+  const printReceipt = (g) => {
+    if (!printGrn({ grn: g, order: orderOf(g.purchase_order_id), received: g.goods_receipt_items || [], supplier: supplierName(orderOf(g.purchase_order_id)?.supplier_id), itemName })) {
+      setMessage({ ok: false, text: 'Allow pop-ups to print the note.' });
+    }
+  };
+
+  // --- document checks before payment ---
+  const [docs, setDocs] = useState(null);   // { invoice, proforma, proformaRef, tax, taxRef, waybill, waybillRef }
+  const openDocs = (v) => setDocs({ invoice: v, proforma: !!v.proforma_checked, proformaRef: v.proforma_ref || '', tax: !!v.tax_invoice_checked, taxRef: v.tax_invoice_ref || '', waybill: !!v.waybill_checked, waybillRef: v.waybill_ref || '' });
+  const saveDocs = () => run(() => supabase.rpc('set_invoice_documents', {
+    p_invoice: docs.invoice.id, p_proforma: docs.proforma, p_proforma_ref: docs.proformaRef, p_tax_invoice: docs.tax, p_tax_invoice_ref: docs.taxRef, p_waybill: docs.waybill, p_waybill_ref: docs.waybillRef
+  }), (r) => ((r.data?.warnings || []).length ? `Saved. Check: ${r.data.warnings.join('; ')}.` : r.data?.complete ? 'All documents checked. The invoice can be paid.' : 'Saved. Payment needs all three documents checked.'))
+    .then((r) => { if (r) { setDocs(null); reloadInvoices(); } });
+  const docsDone = (v) => v.proforma_checked && v.tax_invoice_checked && v.waybill_checked;
 
   // --- invoices ---
   const [inv, setInv] = useState({ supplier_id: '', po_id: '', invoice_no: '', invoice_date: today(), lines: [] });
@@ -82,7 +102,7 @@ const ProcurementPage = () => {
   return (
     <DashboardLayout activeLink="Procurement" title="Procurement">
       <div className="space-y-4 p-4 md:p-6">
-        <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }} tabs={[['orders', 'Purchase orders'], ['invoices', 'Supplier invoices'], ['counts', 'Stock counts']]} />
+        <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }} tabs={[['orders', 'Purchase orders'], ['grn', 'Goods received'], ['invoices', 'Supplier invoices'], ['counts', 'Stock counts']]} />
         <Notice message={message} />
 
         {tab === 'orders' && (
@@ -118,7 +138,7 @@ const ProcurementPage = () => {
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
                   <span key={o.id} className="flex gap-2">
                     {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && o.created_by !== s.user?.id && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
-                    {['approved', 'ordered'].includes(o.status) && <button type="button" className={s.ghost} onClick={() => setReceiving({ order: o, qty: {} })}>Receive</button>}
+                    {['approved', 'ordered'].includes(o.status) && <button type="button" className={s.ghost} onClick={() => setReceiving({ order: o, qty: {}, waybill: '', deliveryNote: '', deliveredBy: '', note: '' })}>Receive</button>}
                   </span>];
               })} />
 
@@ -133,10 +153,23 @@ const ProcurementPage = () => {
                     <input className={s.input} type="number" min="0" step="0.01" placeholder="Arrived now" value={receiving.qty[l.id] || ''} onChange={(e) => setReceiving({ ...receiving, qty: { ...receiving.qty, [l.id]: e.target.value } })} />
                   </div>
                 ))}
+                <div className="grid gap-3 md:grid-cols-4">
+                  <Field s={s} label="Waybill no."><input className={s.input} value={receiving.waybill} onChange={(e) => setReceiving({ ...receiving, waybill: e.target.value })} /></Field>
+                  <Field s={s} label="or Delivery note no."><input className={s.input} value={receiving.deliveryNote} onChange={(e) => setReceiving({ ...receiving, deliveryNote: e.target.value })} /></Field>
+                  <Field s={s} label="Delivered by"><input className={s.input} value={receiving.deliveredBy} onChange={(e) => setReceiving({ ...receiving, deliveredBy: e.target.value })} /></Field>
+                  <Field s={s} label="Note"><input className={s.input} value={receiving.note} onChange={(e) => setReceiving({ ...receiving, note: e.target.value })} /></Field>
+                </div>
+                <p className={`text-xs ${s.muted}`}>The supplier's waybill or delivery note number is required. You are recorded as the receiver.</p>
                 <div className="flex gap-2"><button type="button" className={s.primary} disabled={busy} onClick={receive}>Confirm receipt</button><button type="button" className={s.ghost} onClick={() => setReceiving(null)}>Cancel</button></div>
               </div>
             )}
           </>
+        )}
+
+        {tab === 'grn' && (
+          <Grid s={s} head={['GRN', 'Received', 'Supplier', 'Waybill / delivery note', 'Delivered by', 'Received by', '']}
+            rows={(receipts || []).map((g) => [`GRN-${g.grn_no}`, fmtTime(g.received_at), supplierName(orderOf(g.purchase_order_id)?.supplier_id), [g.waybill_no, g.delivery_note_no].filter(Boolean).join(' / ') || '—', g.delivered_by || '', g.received_by_name || who?.[g.received_by] || '',
+              <button key={g.id} type="button" className={s.ghost} onClick={() => printReceipt(g)}>Print</button>])} />
         )}
 
         {tab === 'invoices' && (
@@ -168,13 +201,28 @@ const ProcurementPage = () => {
                 <ul className="mt-1 list-disc pl-5 text-sm">{(invResult.issues || []).map((m, i) => <li key={i}>{m}</li>)}</ul>
               </div>
             )}
-            <Grid s={s} head={['Entered', 'Supplier', 'Invoice', 'Total', 'Status', 'Issues', '']}
-              rows={(invoices || []).map((v) => [fmtTime(v.created_at), supplierName(v.supplier_id), v.invoice_no, money(v.total), v.status, (v.issues || []).join('; '),
+            <Grid s={s} head={['Entered', 'Supplier', 'Invoice', 'Total', 'Status', 'Documents', 'Issues', '']}
+              rows={(invoices || []).map((v) => [fmtTime(v.created_at), supplierName(v.supplier_id), v.invoice_no, money(v.total), v.status, ['Proforma', 'Tax invoice', 'Waybill'].map((n, i) => `${[v.proforma_checked, v.tax_invoice_checked, v.waybill_checked][i] ? '☑' : '☐'} ${n}`).join('  '), (v.issues || []).join('; '),
                 <span key={v.id} className="flex gap-2">
                   {['matched', 'flagged'].includes(v.status) && s.isManager && <><button type="button" className={s.ghost} onClick={() => decideInvoice(v, false)}>Approve</button><button type="button" className={s.ghost} onClick={() => decideInvoice(v, true)}>Reject</button></>}
-                  {v.status === 'approved' && s.isFinance && <button type="button" className={s.ghost} onClick={() => payInvoice(v)}>Pay</button>}
+                  {s.isFinance && ['matched', 'flagged', 'approved'].includes(v.status) && <button type="button" className={s.ghost} onClick={() => openDocs(v)}>Check documents</button>}
+                  {v.status === 'approved' && s.isFinance && <button type="button" className={s.ghost} disabled={!docsDone(v)} title={docsDone(v) ? '' : 'Check the proforma invoice, tax invoice and waybill first'} onClick={() => payInvoice(v)}>Pay</button>}
                 </span>])} />
           </>
+        )}
+
+        {tab === 'invoices' && docs && (
+          <div className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
+            <strong>Documents for invoice {docs.invoice.invoice_no}</strong>
+            <p className={`text-sm ${s.muted}`}>Tick each document only when you have the paper in hand, and write its number. All three must be checked before the invoice can be paid.</p>
+            {[['proforma', 'proformaRef', 'Proforma invoice'], ['tax', 'taxRef', 'Tax invoice'], ['waybill', 'waybillRef', 'Waybill']].map(([flag, ref, label]) => (
+              <div key={flag} className="grid grid-cols-4 items-center gap-2 text-sm">
+                <label className="col-span-1 flex items-center gap-2"><input type="checkbox" checked={docs[flag]} onChange={(e) => setDocs({ ...docs, [flag]: e.target.checked })} /> {label}</label>
+                <input className={`${s.input} col-span-3`} placeholder={`${label} number`} disabled={!docs[flag]} value={docs[ref]} onChange={(e) => setDocs({ ...docs, [ref]: e.target.value })} />
+              </div>
+            ))}
+            <div className="flex gap-2"><button type="button" className={s.primary} disabled={busy} onClick={saveDocs}>Save</button><button type="button" className={s.ghost} onClick={() => setDocs(null)}>Cancel</button></div>
+          </div>
         )}
 
         {tab === 'counts' && (

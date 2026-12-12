@@ -301,7 +301,7 @@ SELECT pg_temp.check('staff cannot approve an order', :S, $$SELECT approve_purch
 SELECT pg_temp.check('manager approves the order', :M, $$SELECT approve_purchase_order('53000000-0000-0000-0000-000000000001')$$, expect_error => false);
 SELECT pg_temp.check('an approved order cannot be approved twice', :M, $$SELECT approve_purchase_order('53000000-0000-0000-0000-000000000001')$$, expect_error => true);
 SELECT pg_temp.check('cannot receive more than ordered', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":101}]')$$, expect_error => true);
-SELECT pg_temp.check('receive part of the order', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":60},{"po_item_id":"54000000-0000-0000-0000-000000000002","quantity":10}]')$$, expect_error => false);
+SELECT pg_temp.check('receive part of the order', :S, $$SELECT receive_goods('53000000-0000-0000-0000-000000000001', '[{"po_item_id":"54000000-0000-0000-0000-000000000001","quantity":60},{"po_item_id":"54000000-0000-0000-0000-000000000002","quantity":10}]', NULL, 'WB-1')$$, expect_error => false);
 SELECT pg_temp.act(:M);
 DO $$ BEGIN
   IF (SELECT current_stock FROM inventory_items WHERE name = 'Rice') <> 70 THEN RAISE EXCEPTION 'FAIL: stock not raised by receipt (got %)', (SELECT current_stock FROM inventory_items WHERE name = 'Rice'); END IF;

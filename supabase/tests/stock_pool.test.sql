@@ -42,7 +42,7 @@ RESET ROLE;
 
 SELECT pg_temp.stock_actor(3);
 SET LOCAL ROLE authenticated;
-SELECT public.receive_goods((SELECT id FROM public.inventory_purchase_orders WHERE supplier_id = '99420000-0000-0000-0000-000000000001'), jsonb_build_array(jsonb_build_object('po_item_id', (SELECT id FROM public.inventory_purchase_order_items WHERE item_id = '99430000-0000-0000-0000-000000000001'), 'quantity', 4)));
+SELECT public.receive_goods((SELECT id FROM public.inventory_purchase_orders WHERE supplier_id = '99420000-0000-0000-0000-000000000001'), jsonb_build_array(jsonb_build_object('po_item_id', (SELECT id FROM public.inventory_purchase_order_items WHERE item_id = '99430000-0000-0000-0000-000000000001'), 'quantity', 4)), NULL, 'WB-TEST');
 INSERT INTO public.inventory_transactions (item_id, transaction_type, quantity, notes)
 VALUES ('99430000-0000-0000-0000-000000000001', 'consumption', 1, 'Normal stock usage');
 SELECT public.transfer_inventory_stock('99430000-0000-0000-0000-000000000001', 2, 'Main Store', 'Supermarket');

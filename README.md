@@ -153,6 +153,14 @@ Two roles sit between staff and hotel managers: `fb_manager` (F&B Manager) and `
 - The Housekeeping panel shows the manager a daily report (rooms awaiting inspection, tasks awaiting check/completed today, open and resolved tickets).
 - Migration `20261127_housekeeping_workflow.sql`; test `supabase/tests/housekeeping_workflow.test.sql`. Supplies requisition for housekeeping comes with the store requisition step.
 
+## Procurement: requisitions, goods received notes and payment checks
+
+- **Store requisition** (Inventory > Requisitions): any staff member asks the Main Store for items for a department location. The department head (F&B manager, housekeeping manager) or a hotel manager approves, and may lower the quantities. A *different* person with Inventory access issues the items, which moves the stock from the Main Store to that location (partial issues are allowed). Nobody approves or issues their own requisition, and status can no longer be edited by hand.
+- **Goods received note**: receiving goods now needs the supplier's **waybill or delivery note number**, and records who delivered and the receiver's name. The Procurement > *Goods received* tab prints the numbered GRN with signature lines. GRNs cannot be edited.
+- **Checks before payment**: on each supplier invoice finance ticks and numbers the **proforma invoice**, the **tax invoice** and the **waybill**. The Pay button, and the database, refuse payment until all three are checked. A waybill number that differs from the one recorded at goods receipt is flagged.
+- Purchase orders keep their existing two-person approval; supplier invoices keep three-way matching against the order and goods received.
+- Migration `20261128_procurement_workflow.sql`; test `supabase/tests/procurement_workflow.test.sql`.
+
 ## Still to do for Yeguaa
 
 - Replace placeholder logos in `public/` and the hero photos (`public/hero1.jpg`, `public/1.jpg`, `src/assets/hero.jpg` are still Nhyiraba's).

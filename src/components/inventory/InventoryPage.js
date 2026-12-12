@@ -30,6 +30,7 @@ import CategoryModal from './CategoryModal';
 import TransactionModal from './TransactionModal';
 import TransactionsHistory from './TransactionsHistory';
 import TransferStockModal from './TransferStockModal';
+import StoreRequisitions from './StoreRequisitions';
 import DashboardLayout from '../DashboardLayout';
 
 import usePermission from '../../hooks/usePermission';
@@ -60,6 +61,7 @@ const InventoryPage = () => {
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isHistoryVisible, setIsHistoryVisible] = useState(false);
+  const [isRequisitionsVisible, setIsRequisitionsVisible] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
 
@@ -297,6 +299,15 @@ const InventoryPage = () => {
 
             <div className="w-full sm:w-auto">
               <button
+                onClick={() => setIsRequisitionsVisible(!isRequisitionsVisible)}
+                className={`w-full flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg font-medium text-sm sm:text-base ${isRequisitionsVisible ? 'bg-indigo-600 text-white' : theme === 'dark' ? 'bg-gray-700 hover:bg-gray-600 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-800'} transition-colors duration-200`}
+              >
+                Requisitions
+              </button>
+            </div>
+
+            <div className="w-full sm:w-auto">
+              <button
                 onClick={() => setIsHistoryVisible(!isHistoryVisible)}
                 className={`w-full flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg font-medium text-sm sm:text-base ${isHistoryVisible
                   ? theme === 'dark'
@@ -416,6 +427,8 @@ const InventoryPage = () => {
             </div>
           </motion.div>
         </div>
+
+        {isRequisitionsVisible && <div className="mb-8"><StoreRequisitions /></div>}
 
         {/* Transactions History (conditionally rendered) */}
         {isHistoryVisible && (
