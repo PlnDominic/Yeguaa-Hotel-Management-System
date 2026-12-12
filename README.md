@@ -209,3 +209,7 @@ Run `supabase/migrations/20261202_adb_account.sql`. Ledger account 1020 is now *
 ### Lateness and emergency contacts (20261203_payroll_lateness.sql)
 
 Run `supabase/migrations/20261203_payroll_lateness.sql` after the HR migration. On a rostered day, a clock-in later than the shift start plus the grace period (default 15 minutes) counts the whole delay as late minutes, deducted at the hourly rate (basic ÷ pay days ÷ hours per day). HR can waive a line's lateness, or charge it again, with a reason; the payroll shows and prints it. Change the grace period or switch lateness off under HR & Payroll → Rates & rules. The emergency contact moved off the staff table (like salary) into the private HR record; the Staff Directory form now points to HR & Payroll → People instead of asking for it.
+
+## Orders: only your own, or a manager's
+
+Run `supabase/migrations/20261204_own_orders_only.sql`. In the restaurant Orders tab, a staff member can change or delete only an order they took themselves; managers and the F&B manager can change any order. The database enforces it (including the order's items, so an order cannot be emptied line by line), and the buttons are greyed out with the waiter's name. A guest's room-charge order can still be settled at checkout by anyone, and the kitchen page still moves tickets along.

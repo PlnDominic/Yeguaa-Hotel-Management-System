@@ -21,6 +21,10 @@ const OrderManagement = ({ activeBar }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [orderTypeFilter, setOrderTypeFilter] = useState('');
+  // An order can be changed or deleted only by the waiter who took it, a manager or the F&B manager.
+  const canChangeOrder = (order) => !order?.server_id || order.server_id === currentUser?.id
+    || ['admin', 'administrator', 'manager', 'fb_manager'].includes(currentUser?.role);
+  const notYoursMessage = (order) => `This order was taken by ${order?.server_name || 'a colleague'}. Only that person or a manager can change it.`;
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -158,6 +162,8 @@ const OrderManagement = ({ activeBar }) => {
 
   // Update order status
   const updateOrderStatus = async (orderId, newStatus) => {
+    const target = orders.find((o) => o.id === orderId);
+    if (target && !canChangeOrder(target)) { toast.error(notYoursMessage(target)); return; }
     try {
       const updates = {
         status: newStatus,
@@ -194,6 +200,8 @@ const OrderManagement = ({ activeBar }) => {
 
   // Delete order
   const deleteOrder = async (orderId) => {
+    const target = orders.find((o) => o.id === orderId);
+    if (target && !canChangeOrder(target)) { toast.error(notYoursMessage(target)); return; }
     // Security check: Prevent Food & Beverage staff from deleting orders
     if (isFoodBeverageStaff) {
       toast.error('You do not have permission to delete orders');
@@ -630,12 +638,12 @@ const OrderManagement = ({ activeBar }) => {
                             updateOrderStatus(order.id, nextStatus);
                           }
                         }}
-                        disabled={!['pending', 'preparing', 'ready', 'delivered'].includes(order.status)}
-                        className={`p-2 rounded-full ${['pending', 'preparing', 'ready', 'delivered'].includes(order.status)
+                        disabled={!canChangeOrder(order) || !['pending', 'preparing', 'ready', 'delivered'].includes(order.status)}
+                        className={`p-2 rounded-full ${canChangeOrder(order) && ['pending', 'preparing', 'ready', 'delivered'].includes(order.status)
                             ? theme === 'dark' ? 'hover:bg-gray-600 text-green-400' : 'hover:bg-gray-200 text-green-600'
                             : theme === 'dark' ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 cursor-not-allowed'
                           }`}
-                        title="Advance Status"
+                        title={canChangeOrder(order) ? 'Advance Status' : notYoursMessage(order)}
                       >
                         <FaCheck />
                       </button>
@@ -649,13 +657,13 @@ const OrderManagement = ({ activeBar }) => {
                       </button>
                       <button
                         onClick={() => deleteOrder(order.id)}
-                        disabled={isFoodBeverageStaff}
+                        disabled={isFoodBeverageStaff || !canChangeOrder(order)}
                         className={`p-2 rounded-full ${
-                          isFoodBeverageStaff
+                          isFoodBeverageStaff || !canChangeOrder(order)
                             ? theme === 'dark' ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 cursor-not-allowed'
                             : theme === 'dark' ? 'hover:bg-gray-600 text-red-400' : 'hover:bg-gray-200 text-red-600'
                         }`}
-                        title={isFoodBeverageStaff ? "Delete not allowed for Food & Beverage staff" : "Delete Order"}
+                        title={!canChangeOrder(order) ? notYoursMessage(order) : isFoodBeverageStaff ? "Delete not allowed for Food & Beverage staff" : "Delete Order"}
                       >
                         <FaTrash />
                       </button>
