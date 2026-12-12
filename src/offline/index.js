@@ -194,6 +194,35 @@ export const queueRestWrite = async (url, method, headers, rawBody) => {
   return new Response(null, { status: 204, headers: { 'x-hms-offline': '1' } });
 };
 
+// A photo or document upload (receipt, staff ID): the file is kept on the device and sent when the connection returns.
+export const queueStorageUpload = async (url, method, headers, body) => {
+  const uid = currentUid();
+  if (!uid || !/\/storage\/v1\/object\//.test(url) || !['POST', 'PUT'].includes(method) || body == null) return null;
+  try {
+    const wrapped = new Response(body);   // turns FormData / Blob / text into bytes plus the right content-type
+    const buf = await wrapped.arrayBuffer();
+    if (buf.byteLength > 8 * 1024 * 1024) return null;
+    const keep = {};
+    ['apikey', 'x-upsert', 'cache-control'].forEach((h) => { if (headers.get(h)) keep[h] = headers.get(h); });
+    keep['content-type'] = wrapped.headers.get('content-type') || headers.get('content-type') || 'application/octet-stream';
+    await dbPut('queue', { kind: 'storage', uid, url, method, table: 'file', headers: keep, buf, createdAt: new Date().toISOString(), state: 'pending', error: null });
+    await refreshCounts();
+    const path = decodeURIComponent(url.split('/storage/v1/object/')[1] || '');
+    return json(200, { Key: path, Id: uuid(), queued: true });
+  } catch (e) { return null; }
+};
+
+// A call to one of this app's own server routes (e.g. the booking confirmation email), sent when the connection returns.
+export const enqueueApi = async (path, bodyText) => {
+  const uid = currentUid();
+  if (!uid) return { queued: false };
+  try {
+    await dbPut('queue', { kind: 'api', uid, path, body: bodyText, table: 'message', createdAt: new Date().toISOString(), state: 'pending', error: null });
+    await refreshCounts();
+    return { queued: true };
+  } catch (e) { return { queued: false }; }
+};
+
 // Units sold offline at one location that the server has not seen yet, per inventory item.
 export const pendingSaleUnits = async (location) => {
   const uid = currentUid();
@@ -271,6 +300,20 @@ export const flushQueue = async () => {
         if (res.status === 401) { setStatus({ authRequired: true }); break; }
         if (res.status >= 500) break;
         await dbPut('queue', { ...e, state: 'attention', error: await errorText(res) });
+        continue;
+      }
+
+      if (e.kind === 'api' || e.kind === 'storage') {
+        let r2;
+        try {
+          r2 = e.kind === 'api'
+            ? await fetch(`${API_BASE_URL}${e.path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: e.body })
+            : await fetch(e.url, { method: e.method, headers: { ...e.headers, Authorization: `Bearer ${token}` }, body: e.buf });
+        } catch (err) { break; }
+        if (r2.ok || r2.status === 404 || (e.kind === 'storage' && r2.status === 409)) { await dbDelete('queue', e.id); uploaded += 1; continue; }
+        if (r2.status === 401) { setStatus({ authRequired: true }); break; }
+        if (r2.status >= 500 || r2.status === 429) break;
+        await dbPut('queue', { ...e, state: 'attention', error: await errorText(r2) });
         continue;
       }
 

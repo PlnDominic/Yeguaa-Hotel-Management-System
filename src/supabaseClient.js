@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { configureOffline, persistRead, queueRestWrite, readPersisted } from './offline';
+import { configureOffline, persistRead, queueRestWrite, queueStorageUpload, readPersisted } from './offline';
 import { READ_RPC } from './offline/config';
 
 // Supabase URL and anon key come from NEXT_PUBLIC_* variables, which are inlined at BUILD time:
@@ -212,6 +212,14 @@ const cachingFetch = async (...args) => {
   const url = typeof input === 'string' ? input : input?.url || String(input);
   const method = (opts?.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
   const isRest = url.includes('/rest/v1/');
+  if (!isRest && /\/storage\/v1\/object\//.test(url) && ['POST', 'PUT'].includes(method)) {
+    const saveForLater = () => queueStorageUpload(url, method, new Headers(opts?.headers || {}), opts?.body);
+    if (isOffline()) return (await saveForLater()) || offlineError(OFFLINE_WRITE_MESSAGE);
+    try { return await baseFetch(...args); } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      return (await saveForLater()) || offlineError(OFFLINE_WRITE_MESSAGE);
+    }
+  }
   if (!isRest) return baseFetch(...args);
   // Read-only server functions (reports, folios, queues): keep the last answer for each set of arguments for offline use.
   const rpcName = method === 'POST' ? /\/rest\/v1\/rpc\/([^/?]+)/.exec(url)?.[1] : null;

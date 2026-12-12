@@ -7,6 +7,8 @@ import { readStoredAuthUser } from '../offline';
 
 const describe = (entry) => {
   if (entry.kind === 'sms') return `Text message (${String(entry.event || '').replace(/_/g, ' ')})${entry.phone ? ` to ${entry.phone}` : ''}`;
+  if (entry.kind === 'storage') return 'File upload';
+  if (entry.kind === 'api') return 'Email to guest';
   if (entry.table === 'rpc') return `Action: ${String(entry.rpc || '').replace(/_/g, ' ')}`;
   const verb = { POST: 'Add to', PUT: 'Save to', PATCH: 'Change', DELETE: 'Remove from' }[entry.method] || 'Change';
   return `${verb} ${String(entry.table || 'data').replace(/_/g, ' ')}`;
