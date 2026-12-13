@@ -84,10 +84,10 @@ const InventoryPage = () => {
 
     // Apply search filter
     if (searchTerm) {
+      const needle = searchTerm.trim().toLowerCase();
       filtered = filtered.filter(item =>
-        item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+        [item.name, item.sku, item.description, item.location, item.unit_of_measure, item.inventory_categories?.name]
+          .some(v => String(v ?? '').toLowerCase().includes(needle))
       );
     }
 

@@ -3,12 +3,15 @@ import { useInventory } from '../../context/InventoryContext';
 import { useUser } from '../../context/UserContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaPlus, FaPencilAlt } from 'react-icons/fa';
+import toast from 'react-hot-toast';
+import supabase from '../../supabaseClient';
 
 const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
-  const { categories, addInventoryItem, updateInventoryItem } = useInventory();
+  const { categories, addInventoryItem, updateInventoryItem, fetchInventoryItems } = useInventory();
   const { theme } = useTheme();
   const { user } = useUser();
   const canSetOpeningBalance = !itemToEdit && ['admin', 'administrator', 'manager'].includes(user?.role);
+  const canCorrectCost = Boolean(itemToEdit) && ['admin', 'administrator', 'manager'].includes(user?.role);
   const isDarkMode = theme === 'dark';
 
   const initialFormState = {
@@ -16,11 +19,11 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
     description: '',
     sku: '',
     unit_of_measure: '',
-    minimum_stock: 0,
-    reorder_point: 0,
-    current_stock: 0,
-    unit_cost: 0,
-    selling_price: 0,
+    minimum_stock: '',
+    reorder_point: '',
+    current_stock: '',
+    unit_cost: '',
+    selling_price: '',
     is_for_sale: false,
     location: ''
   };
@@ -50,11 +53,11 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
           description: itemToEdit.description || '',
           sku: itemToEdit.sku || '',
           unit_of_measure: itemToEdit.unit_of_measure || '',
-          minimum_stock: itemToEdit.minimum_stock || 0,
-          reorder_point: itemToEdit.reorder_point || 0,
-          current_stock: itemToEdit.current_stock || 0,
-          unit_cost: itemToEdit.unit_cost || 0,
-          selling_price: itemToEdit.selling_price || 0,
+          minimum_stock: itemToEdit.minimum_stock ? String(itemToEdit.minimum_stock) : '',
+          reorder_point: itemToEdit.reorder_point ? String(itemToEdit.reorder_point) : '',
+          current_stock: itemToEdit.current_stock ? String(itemToEdit.current_stock) : '',
+          unit_cost: itemToEdit.unit_cost ? String(itemToEdit.unit_cost) : '',
+          selling_price: itemToEdit.selling_price ? String(itemToEdit.selling_price) : '',
           is_for_sale: itemToEdit.is_for_sale || false,
           location: itemToEdit.location || ''
         });
@@ -73,7 +76,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
 
     // Convert numeric fields to numbers
     const numericFields = ['minimum_stock', 'reorder_point', 'current_stock', 'unit_cost', 'selling_price'];
-    const processedValue = numericFields.includes(name) ? parseFloat(value) || 0 :
+    const processedValue = numericFields.includes(name) ? value :
       name === 'is_for_sale' ? e.target.checked : value;
 
     const newFormData = {
@@ -144,11 +147,20 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
     try {
       setLoading(true);
 
+      const payload = { ...formData };
+      for (const f of ['minimum_stock', 'reorder_point', 'current_stock', 'unit_cost', 'selling_price']) payload[f] = Number(payload[f]) || 0;
+
       const { error } = itemToEdit
-        ? await updateInventoryItem(itemToEdit.id, formData)
-        : await addInventoryItem(formData);
+        ? await updateInventoryItem(itemToEdit.id, payload)
+        : await addInventoryItem(payload);
 
       if (error) return;
+      // Managers can correct the unit cost of an existing item; the change is logged permanently.
+      if (itemToEdit && canCorrectCost && payload.unit_cost !== Number(itemToEdit.unit_cost || 0)) {
+        const { error: costError } = await supabase.rpc('inventory_set_unit_cost', { p_id: itemToEdit.id, p_cost: payload.unit_cost });
+        if (costError) toast.error(`Item saved, but the cost was not changed: ${costError.message}`);
+        else await fetchInventoryItems();
+      }
       onClose();
       setFormData(initialFormState);
     } catch (error) {
@@ -270,7 +282,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                 step="0.01"
                 className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.current_stock ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                   }`}
-                placeholder="0"
+                placeholder="0" onFocus={(e) => e.target.select()}
               />
               {errors.current_stock && (
                 <p className="mt-1 text-sm text-red-600">{errors.current_stock}</p>
@@ -291,7 +303,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                 step="1"
                 className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.minimum_stock ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                   }`}
-                placeholder="0"
+                placeholder="0" onFocus={(e) => e.target.select()}
               />
               {errors.minimum_stock && (
                 <p className="mt-1 text-sm text-red-600">{errors.minimum_stock}</p>
@@ -312,7 +324,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                 step="1"
                 className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.reorder_point ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                   }`}
-                placeholder="0"
+                placeholder="0" onFocus={(e) => e.target.select()}
               />
               {errors.reorder_point && (
                 <p className="mt-1 text-sm text-red-600">{errors.reorder_point}</p>
@@ -332,14 +344,14 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                 <input
                   type="number"
                   name="unit_cost"
-                  readOnly={!canSetOpeningBalance}
+                  readOnly={!canSetOpeningBalance && !canCorrectCost}
                   value={formData.unit_cost}
                   onChange={handleChange}
                   min="0"
                   step="0.01"
                   className={`w-full px-3 py-2 border rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.unit_cost ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                     }`}
-                  placeholder="0.00"
+                  placeholder="0.00" onFocus={(e) => e.target.select()}
                 />
               </div>
               {errors.unit_cost && (
@@ -403,7 +415,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
                       step="0.01"
                       className={`w-full px-3 py-2 border rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.selling_price ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'
                         }`}
-                      placeholder="0.00"
+                      placeholder="0.00" onFocus={(e) => e.target.select()}
                     />
                   </div>
                   {errors.selling_price && (
