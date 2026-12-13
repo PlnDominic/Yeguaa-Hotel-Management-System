@@ -9,3 +9,6 @@ export function addReportLogo(doc, image, x, y, width, height) {
   doc.addImage(image, fileType, x + (width - fittedWidth) / 2, y + (height - fittedHeight) / 2,
     fittedWidth, fittedHeight);
 }
+
+// Printed on payslips next to "Location:". Set it to the hotel's town.
+export const HOTEL_LOCATION = '';

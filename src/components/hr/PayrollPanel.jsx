@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
-import { printPayslip } from '../../utils/payslipPrint';
+import { printPayslip, printPayeSchedule } from '../../utils/payslipPrint';
 import { Field, Grid, Notice, money, monthStart, useAction, useLoad } from '../finance/shared';
 import { MonthField } from '../ui/DateField';
 
@@ -62,6 +62,7 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <Field s={s} label="Pay month"><MonthField className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
+        {r && data.lines.length > 0 && <button type="button" className={s.ghost} onClick={() => printPayeSchedule(data.lines, r.month)}>PAYE schedule</button>}
         {isHr && (!r || r.status === 'draft') && <button type="button" className={s.primary} disabled={busy} onClick={prepare}>{r ? 'Refresh from attendance' : 'Prepare payroll'}</button>}
         {isHr && r?.status === 'draft' && data.lines.length > 0 && <button type="button" className={s.ghost} disabled={busy} onClick={submit}>Submit for approval</button>}
         {canApprove && r?.status === 'submitted' && <>
