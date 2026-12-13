@@ -251,7 +251,7 @@ html.light { --am-input-bg: #ececef; }
 .sm-brand, .sm-h1 { font-family: var(--am-font) !important; letter-spacing: -.02em; }
 .sm-btn { height: 40px !important; border-radius: 999px !important; font-size: 14px !important; font-weight: 600 !important; padding: 0 24px !important; background: var(--am-select) !important; border: 0 !important; color: var(--am-text) !important; }
 .sm-btn--primary, .sm-btn--success { background: var(--am-red) !important; color: #fff !important; padding: 0 30px !important; }
-.sm-input, .sm-select, .sm-textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+.sm-input, .sm-select, .sm-textarea { background: var(--am-input-bg) !important; border: 0 !important; border-radius: 10px !important; color: var(--am-text) !important; }
 
 /* Panels built from Tailwind: same surface, border, radius */
 div.fixed.inset-0 > div[class*="max-w-"]:not(.am-confirm),
@@ -273,12 +273,12 @@ div.fixed.inset-0 label:has(input[type="checkbox"]), div.fixed.inset-0 label:has
 /* controls: same height, radius, tint, red focus ring */
 div.fixed.inset-0 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 div.fixed.inset-0 select, div.fixed.inset-0 textarea {
-  background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important;
+  background: var(--am-input-bg) !important; border: 0 !important; border-radius: 10px !important; color: var(--am-text) !important;
   min-height: var(--am-ctl-h); font-size: 14px; box-shadow: none !important;
 }
 div.fixed.inset-0 textarea { min-height: 88px; }
 div.fixed.inset-0 input:focus, div.fixed.inset-0 select:focus, div.fixed.inset-0 textarea:focus, .sm-input:focus, .sm-select:focus, .sm-textarea:focus {
-  outline: none !important; border-color: var(--am-red) !important; box-shadow: 0 0 0 3px rgba(250,36,60,.25) !important;
+  outline: none !important; border: 0 !important; box-shadow: 0 0 0 2px rgba(250,36,60,.5) !important;
 }
 /* footer buttons: red primary, grey secondary, all pills of the same height */
 div.fixed.inset-0 button[type="submit"], div.fixed.inset-0 button.bg-blue-500, div.fixed.inset-0 button.bg-blue-600, div.fixed.inset-0 button.bg-green-500, div.fixed.inset-0 button.bg-green-600,
@@ -314,7 +314,7 @@ div.fixed.inset-0 > .futuristic-modal { width: min(1240px, calc(100vw - var(--am
 .futuristic-modal .next-button, .futuristic-modal .submit-button { background: var(--am-red) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
 .futuristic-modal .back-button { background: var(--am-select) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 999px !important; }
 .futuristic-modal .modal-body i[class*="fa-user"], .futuristic-modal .modal-body h3 i { color: var(--am-red) !important; }
-.futuristic-modal input, .futuristic-modal select, .futuristic-modal textarea { background: var(--am-input-bg) !important; border: 1px solid var(--am-line) !important; border-radius: 10px !important; color: var(--am-text) !important; }
+.futuristic-modal input, .futuristic-modal select, .futuristic-modal textarea { background: var(--am-input-bg) !important; border: 0 !important; border-radius: 10px !important; color: var(--am-text) !important; }
 /* pool modal selects use a custom dark class; make them match the other fields */
 div.fixed.inset-0 select { background-color: var(--am-input-bg) !important; }
 
@@ -489,3 +489,7 @@ div.fixed.inset-0 .borderless-form textarea:focus,
   box-shadow: 0 0 0 2px rgba(250, 36, 60, .5) !important;
 }
 .borderless-form input:disabled, .borderless-form select:disabled { opacity: .6; }
+
+/* Borderless: the reservation wizard's own controls follow the same style */
+.sm-counter { border: 0 !important; background: var(--am-input-bg) !important; }
+.sm-field--error .sm-input, .sm-field--error .sm-select, .sm-field--error .sm-textarea { box-shadow: 0 0 0 2px var(--sm-danger, #f87171) !important; }
