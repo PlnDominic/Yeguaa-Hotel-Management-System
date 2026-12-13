@@ -11,7 +11,9 @@ import OrderDetailsModal from './OrderDetailsModal';
 
 import Select from '../ui/Select';
 import { HOTEL_BAR_RESTAURANT_PHONE } from '../../lib/hotelBrand';
+import useTaxSettings from '../../hooks/useTaxSettings';
 const OrderManagement = ({ activeBar }) => {
+  const { split: taxSplit } = useTaxSettings();
   const { theme } = useTheme();
   const { currentUser } = useUser();
   const [orders, setOrders] = useState([]);
@@ -269,7 +271,18 @@ const OrderManagement = ({ activeBar }) => {
       `;
     }).join('');
 
-    // Print document content
+    // Tax breakdown (prices include the taxes and levies)
+    const orderDept = /restaurant/i.test(order.bar_location || '') ? 'restaurant' : 'bar';
+    const tax = taxSplit(order.total_amount, orderDept);
+    const taxHtml = tax.components.length ? `
+      <div class="tax">
+        <div class="row"><span>Net amount</span><span>GH₵${tax.net.toFixed(2)}</span></div>
+        ${tax.components.map((c) => `<div class="row"><span>${escapePrintText(c.name)} (${escapePrintText(c.rate)}%)</span><span>GH₵${c.amount.toFixed(2)}</span></div>`).join('')}
+        <div class="row"><span>Total tax</span><span>GH₵${tax.tax.toFixed(2)}</span></div>
+        <div class="note">Prices include ${escapePrintText(tax.ratePercent)}% taxes and levies.</div>
+      </div>` : '';
+
+    // Print document content (80 mm receipt roll, no wasted paper)
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -277,54 +290,45 @@ const OrderManagement = ({ activeBar }) => {
           <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
           <title>Order #${escapePrintText(order.id.slice(0, 8))}</title>
           <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; color: #000; font-weight: 600; font-size: 15px; }
-            h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; font-weight: 800; }
-            h2 { text-align: center; margin-top: 5px; }
-            .hotel-name { text-align: center; font-size: 1.8em; font-weight: 800; margin-bottom: 2px; color: #000; }
-            .tel { text-align: center; font-size: 1.15em; font-weight: 800; margin-bottom: 8px; }
-            .order-details { margin-bottom: 20px; }
-            .order-details div { margin-bottom: 5px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #000; padding: 8px; text-align: left; font-weight: 700; }
-            th { background-color: #e5e5e5; font-weight: 800; }
-            .total { font-weight: 800; font-size: 1.25em; text-align: right; margin-top: 20px; }
-            .footer { margin-top: 30px; text-align: center; font-size: 0.9em; color: #000; font-weight: 700; }
+            @page { size: 80mm auto; margin: 0; }
+            html, body { margin: 0; padding: 0; }
+            body { width: 76mm; padding: 2mm; font-family: Arial, sans-serif; line-height: 1.25; color: #000; font-weight: 700; font-size: 15px; }
+            .hotel-name { text-align: center; font-size: 22px; font-weight: 900; text-transform: uppercase; }
+            .tel { text-align: center; font-size: 16px; font-weight: 900; margin-bottom: 4px; }
+            .title { text-align: center; font-weight: 800; border-top: 2px dashed #000; border-bottom: 2px dashed #000; padding: 2px 0; margin-bottom: 4px; }
+            .row { display: flex; justify-content: space-between; gap: 6px; }
+            table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+            th, td { border-bottom: 1px solid #000; padding: 2px 0; text-align: left; font-weight: 700; }
+            th { border-top: 1px solid #000; font-weight: 900; }
+            td:nth-child(2), th:nth-child(2) { text-align: center; }
+            td:last-child, th:last-child { text-align: right; }
+            .tax { margin: 4px 0; }
+            .note { font-size: 13px; }
+            .total { font-weight: 900; font-size: 20px; border-top: 2px solid #000; padding-top: 2px; display: flex; justify-content: space-between; }
+            .footer { margin-top: 6px; text-align: center; font-size: 13px; font-weight: 800; }
           </style>
         </head>
         <body>
           <div class="hotel-name">Yeguaa Hotel</div>
           <div class="tel">Tel: ${escapePrintText(HOTEL_BAR_RESTAURANT_PHONE)}</div>
-          <h1>Order Receipt</h1>
-          <div class="order-details">
-            <div><strong>Order ID:</strong> ${escapePrintText(order.id)}</div>
-            <div><strong>Date:</strong> ${escapePrintText(formatDate(order.created_at))}</div>
-            <div><strong>Type:</strong> ${escapePrintText(order.order_type.replace('-', ' '))}</div>
-            <div><strong>Location:</strong> ${escapePrintText(order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A')}</div>
-            <div><strong>Bar:</strong> ${escapePrintText(order.bar_location || 'N/A')}</div>
-            <div><strong>Waiter:</strong> ${escapePrintText(order.server_name || 'N/A')}</div>
-            <div><strong>Status:</strong> ${escapePrintText(order.status.charAt(0).toUpperCase() + order.status.slice(1))}</div>
-          </div>
-          
+          <div class="title">Order Receipt</div>
+          <div class="row"><span>Order:</span><span>#${escapePrintText(order.id.slice(0, 8).toUpperCase())}</span></div>
+          <div class="row"><span>Date:</span><span>${escapePrintText(formatDate(order.created_at))}</span></div>
+          <div class="row"><span>Type:</span><span>${escapePrintText(order.order_type.replace('-', ' '))}</span></div>
+          <div class="row"><span>Location:</span><span>${escapePrintText(order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A')}</span></div>
+          <div class="row"><span>Bar:</span><span>${escapePrintText(order.bar_location || 'N/A')}</span></div>
+          <div class="row"><span>Waiter:</span><span>${escapePrintText(order.server_name || 'N/A')}</span></div>
           <table>
             <thead>
-              <tr>
-                <th>Item</th>
-                <th>Quantity</th>
-                <th>Subtotal</th>
-              </tr>
+              <tr><th>Item</th><th>Qty</th><th>Amount</th></tr>
             </thead>
             <tbody>
               ${itemsHtml}
             </tbody>
           </table>
-          
-          <div class="total">
-            Total: GH₵${order.total_amount.toFixed(2)}
-          </div>
-          
-          <div class="footer">
-            Thank you for dining with us at Hotel Management System!
-          </div>
+          ${taxHtml}
+          <div class="total"><span>TOTAL</span><span>GH₵${order.total_amount.toFixed(2)}</span></div>
+          <div class="footer">Thank you for dining with us!</div>
         </body>
       </html>
     `);
