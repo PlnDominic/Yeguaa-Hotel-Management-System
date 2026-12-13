@@ -33,6 +33,7 @@ import TransferStockModal from './TransferStockModal';
 import StoreRequisitions from './StoreRequisitions';
 import DashboardLayout from '../DashboardLayout';
 
+import { useUser } from '../../context/UserContext';
 import usePermission from '../../hooks/usePermission';
 import Select from '../ui/Select';
 const InventoryPage = () => {
@@ -45,8 +46,11 @@ const InventoryPage = () => {
     error,
 
     fetchInventoryItems,
-    deleteInventoryItem
+    deleteInventoryItem,
+    writeOffAndRemoveInventoryItem
   } = useInventory();
+  const { currentUser } = useUser();
+  const isManagerRole = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
 
   const { theme } = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,6 +69,8 @@ const InventoryPage = () => {
   const [isRequisitionsVisible, setIsRequisitionsVisible] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState(null);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
+  const [writeOffReason, setWriteOffReason] = useState('');
+  const [writeOffOpen, setWriteOffOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Inventory Management | Hotel Management System';
@@ -961,6 +967,45 @@ const InventoryPage = () => {
                 <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
                   This action cannot be undone. All data associated with this item will be lost.
                 </p>
+                {isManagerRole && (
+                  <div className="mt-4">
+                    {!writeOffOpen ? (
+                      <button type="button" onClick={() => setWriteOffOpen(true)} className="text-sm font-medium text-red-500 underline">
+                        Still has stock? Write off and remove (admin/manager)
+                      </button>
+                    ) : (
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Reason for write-off (required, kept in the audit trail)</label>
+                        <textarea
+                          value={writeOffReason}
+                          onChange={(e) => setWriteOffReason(e.target.value)}
+                          rows={2}
+                          className={`w-full rounded-lg border px-3 py-2 text-sm ${theme === 'dark' ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'}`}
+                          placeholder="e.g. Spoiled, discontinued line"
+                        />
+                        <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+                          All stock in Main Store and departments is posted as a wastage loss, then the item is removed.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={writeOffReason.trim().length < 5}
+                          onClick={async () => {
+                            const { error: woError } = await writeOffAndRemoveInventoryItem(deleteConfirmItem.id, writeOffReason.trim());
+                            if (woError) return;
+                            setIsDeleteModalOpen(false);
+                            setDeleteConfirmItem(null);
+                            setWriteOffOpen(false);
+                            setWriteOffReason('');
+                            fetchInventoryItems();
+                          }}
+                          className="mt-2 px-4 py-2 rounded-lg font-medium bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                        >
+                          Write off stock and remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className={`px-4 sm:px-6 py-3 sm:py-4 border-t ${theme === 'dark' ? 'border-gray-700' : 'border-gray-200'}`}>
@@ -969,6 +1014,8 @@ const InventoryPage = () => {
                     onClick={() => {
                       setIsDeleteModalOpen(false);
                       setDeleteConfirmItem(null);
+                      setWriteOffOpen(false);
+                      setWriteOffReason('');
                     }}
                     className={`px-4 py-2 rounded-lg font-medium ${theme === 'dark'
                       ? 'bg-gray-700 hover:bg-gray-600 text-white'

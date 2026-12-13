@@ -150,6 +150,23 @@ export const InventoryProvider = ({ children }) => {
     }
   };
 
+  // Admin/manager shortcut: write off remaining stock (posted to the ledger and
+  // audited) and remove the item in one step.
+  const writeOffAndRemoveInventoryItem = async (id, reason) => {
+    try {
+      const { data, error } = await supabase.rpc('inventory_writeoff_and_remove', { p_id: id, p_reason: reason });
+      if (error) throw error;
+      setInventoryItems(prev => prev.filter(item => item.id !== id));
+      const v = Number(data?.value_written_off || 0).toFixed(2);
+      toast.success(`${data?.outcome === 'archived' ? 'Item archived' : 'Item deleted'}. Stock written off: GHS ${v}`);
+      return { error: null, result: data };
+    } catch (error) {
+      console.error('Error writing off inventory item:', error);
+      toast.error(`Could not write off and remove: ${error.message}`);
+      return { error };
+    }
+  };
+
   // Add a new category
   const addCategory = async (categoryData) => {
     try {
@@ -303,6 +320,7 @@ export const InventoryProvider = ({ children }) => {
     addInventoryItem,
     updateInventoryItem,
     deleteInventoryItem,
+    writeOffAndRemoveInventoryItem,
     fetchCategories,
     addCategory,
     updateCategory,
