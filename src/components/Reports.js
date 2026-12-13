@@ -1,4 +1,4 @@
-import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo } from '../lib/hotelBrand';
+import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo, loadBrandLogo } from '../lib/hotelBrand';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as echarts from 'echarts';
 import { useTheme } from '../context/ThemeContext';
@@ -430,8 +430,9 @@ const Reports = () => {
   const generateFinancialPdfReport = async () => {
     const days = { '7days': 7, '30days': 30, '90days': 90, '12months': 365 }[dateRange] || 7;
     const periodText = `${format(subDays(new Date(), days), 'd MMMM yyyy')} - ${format(new Date(), 'd MMMM yyyy')}`;
+    const logo = logoDataUrl || await loadBrandLogo();
     const doc = buildFinancialReportPdf({ periodText, invoices: financialData, poolVisits },
-      user?.fullName || user?.username || 'Management', logoDataUrl);
+      user?.fullName || user?.username || 'Management', logo);
 
     // Save Report
     const pdfOutput = doc.output('datauristring');
@@ -543,14 +544,15 @@ const Reports = () => {
       if (selectedReportType === 'daily') {
         const data = await fetchDailyReport(supabase, dailyDate);
         const preparedBy = user?.fullName || user?.username || '';
+        const logo = logoDataUrl || await loadBrandLogo();
         // Keep a PDF copy in Report History (it can be downloaded or previewed there), then open the print dialog.
-        const pdf = dailyReportPdf(data, preparedBy, logoDataUrl).output('datauristring');
+        const pdf = dailyReportPdf(data, preparedBy, logo).output('datauristring');
         await saveReportToSupabase({
           id: uuidv4(), name: `Daily Report ${dailyDate}`, date: new Date().toISOString(), type: 'DAILY', format: 'pdf',
           generatedBy: preparedBy || 'System', filename: `Daily_Report_${dailyDate}.pdf`, fileContent: pdf, previewData: pdf,
         });
         fetchReportHistory();
-        if (!printDailyReport(data, preparedBy)) toast.error('Saved to Report History, but the print dialog could not open');
+        if (!printDailyReport(data, preparedBy, logo)) toast.error('Saved to Report History, but the print dialog could not open');
         else toast.success('Daily report saved to Report History and sent to print');
         return;
       }

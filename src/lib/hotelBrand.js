@@ -16,3 +16,16 @@ export const HOTEL_LOCATION = 'Asante Bekwai';
 
 // Printed on bar and restaurant receipts.
 export const HOTEL_BAR_RESTAURANT_PHONE = '0555174715';
+
+/** The hotel wordmark as a data URL (for PDFs and print pages), or null when it cannot be loaded. Cached after the first load. */
+let logoPromise = null;
+export const loadBrandLogo = () => {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (!logoPromise) {
+    logoPromise = fetch(HOTEL_WORDMARK)
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('logo not found'))))
+      .then((blob) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); }))
+      .catch(() => { logoPromise = null; return null; });
+  }
+  return logoPromise;
+};

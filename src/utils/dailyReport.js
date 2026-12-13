@@ -42,7 +42,7 @@ export const fetchDailyReport = async (supabase, date) => {
   };
 };
 
-export const dailyReportHtml = (d, preparedBy = '') => {
+export const dailyReportHtml = (d, preparedBy = '', logo = null) => {
   const rev = d.revenue;
   const kv = (rows) => rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${v}</td></tr>`).join('');
   const dash = (v) => (v == null ? '—' : esc(v));
@@ -52,7 +52,7 @@ export const dailyReportHtml = (d, preparedBy = '') => {
     : kv(Object.entries(d.payments.byDept).map(([k, v]) => [DEPT[k] || k, money(v)]));
   const expTotal = d.expenses.filter((e) => e.status !== 'rejected').reduce((s, e) => s + Number(e.amount || 0), 0);
   return `<!doctype html><html><head><meta charset="utf-8"><title>Daily report ${esc(d.date)}</title><style>${PRINT_CSS}${BOARD_CSS}</style></head><body>
-<p class="label">${esc(HOTEL_NAME)} | Daily Operations Report</p><h1>${esc(d.date)}</h1><h2>Business day</h2><p class="sub">Printed ${esc(new Date().toLocaleString())}</p>
+${logo ? `<img src="${esc(logo)}" alt="" style="height:44px;margin:0 0 6px">` : ''}<p class="label">${esc(HOTEL_NAME)} | Daily Operations Report</p><h1>${esc(d.date)}</h1><h2>Business day</h2><p class="sub">Printed ${esc(new Date().toLocaleString())}</p>
 <div class="kpis"><div class="kpi">Collected<b>${money(d.payments.total)}</b></div><div class="kpi">Arrivals<b>${dash(d.arrivals)}</b></div><div class="kpi">Departures<b>${dash(d.departures)}</b></div><div class="kpi">In house<b>${dash(d.inHouse)}</b></div><div class="kpi">Occupancy<b>${occ}</b></div></div>
 <h3>${rev?.departments?.length ? 'Revenue by department (net of taxes and levies)' : 'Collections by department'}</h3>
 <table><tbody>${deptRows || '<tr><td>No takings</td><td class="r">—</td></tr>'}</tbody>${rev ? `<tfoot><tr><td>Net revenue</td><td class="r">${money(rev.net_revenue)}</td></tr><tr><td>Taxes and levies</td><td class="r">${money(rev.tax_total)}</td></tr><tr><td>Gross (what guests paid)</td><td class="r">${money(rev.gross_revenue)}</td></tr></tfoot>` : ''}</table>
@@ -63,6 +63,6 @@ export const dailyReportHtml = (d, preparedBy = '') => {
 <div class="sig"><div>Prepared by: ${esc(preparedBy)}</div><div>Checked by</div><div>Approved by (manager)</div></div></body></html>`;
 };
 
-export const printDailyReport = (d, preparedBy) => printHtml(dailyReportHtml(d, preparedBy));
+export const printDailyReport = (d, preparedBy, logo = null) => printHtml(dailyReportHtml(d, preparedBy, logo));
 
 export { buildDailyReportPdf as dailyReportPdf } from './reportPdf';
