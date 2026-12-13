@@ -25,6 +25,16 @@ const CashPage = () => {
   const { currentUser } = useUser();
   const isAdmin = ['admin', 'administrator'].includes(currentUser?.role);
 
+  // --- payments (administrators only): find and remove a payment that was recorded twice ---
+  const [payments, reloadPayments] = useLoad(async () => (isAdmin ? (await supabase.from('payments').select('*').order('paid_at', { ascending: false }).limit(150)).data || [] : []), [isAdmin]);
+  const likelyDuplicate = (p, list) => list.some((o) => o.id !== p.id && o.department === p.department && o.method === p.method && Number(o.amount) === Number(p.amount)
+    && (o.payer || '') === (p.payer || '') && Math.abs(new Date(o.paid_at) - new Date(p.paid_at)) < 10 * 60 * 1000);
+  const deletePayment = (p) => {
+    const reason = window.prompt(`Delete this payment as a duplicate?\n${p.department} · ${p.method.replace('_', ' ')} · ${money(p.amount)}${p.payer ? ` · ${p.payer}` : ''}\n\nIts ledger entry is reversed and a permanent copy is kept. Reason:`, 'duplicate entry');
+    if (!reason || reason.trim().length < 3) return;
+    run(async () => { const res = await supabase.rpc('admin_delete_duplicate_payment', { p_id: p.id, p_reason: reason.trim() }); if (!res.error) await reloadPayments(); return res; }, 'Duplicate payment deleted');
+  };
+
   const voidCashUp = (c) => {
     const reason = window.prompt('Void this cash-up? It stays on record as voided and its cash over/short entry is reversed.\n\nReason (for example: duplicate entry):');
     if (!reason || reason.trim().length < 3) return;
@@ -93,7 +103,7 @@ const CashPage = () => {
   return (
     <DashboardLayout activeLink="Cash & Expenses" title="Cash & Expenses">
       <div className="space-y-4 p-4 md:p-6">
-        <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }} tabs={[['cashup', 'Daily cash-up'], ['petty', 'Petty cash'], ['expenses', 'Expenses']]} />
+        <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }} tabs={[['cashup', 'Daily cash-up'], ['petty', 'Petty cash'], ['expenses', 'Expenses'], ...(isAdmin ? [['payments', 'Payments']] : [])]} />
         <Notice message={message} />
 
         {tab === 'cashup' && (
@@ -190,6 +200,16 @@ const CashPage = () => {
                 </form>
               </div>
             )}
+          </>
+        )}
+
+        {tab === 'payments' && isAdmin && (
+          <>
+            <p className={`text-sm ${s.muted}`}>The 150 most recent payments. Payments are locked, so a payment recorded twice can only be removed here. Possible duplicates (same department, method, amount and payer within 10 minutes) are marked.</p>
+            <Grid s={s} head={['When', 'Dept', 'Method', 'Amount', 'Payer', 'Reference', 'Received by', '']}
+              rows={(payments || []).map((p) => [fmtTime(p.paid_at), p.department, p.method.replace('_', ' '), money(p.amount), p.payer || '', p.reference || '', who?.[p.received_by] || '',
+                <span key={p.id} className="whitespace-nowrap">{likelyDuplicate(p, payments) && <span className="mr-2 text-xs text-amber-600">Possible duplicate</span>}
+                  <button type="button" className="text-red-600 text-sm" disabled={busy} onClick={() => deletePayment(p)}>Delete duplicate</button></span>])} />
           </>
         )}
 

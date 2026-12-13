@@ -17,7 +17,7 @@ export const tableQueueable = (table) => !!table && table !== 'rpc' && !OFFLINE_
 // Server functions that only read are answered from the saved copy of their last result.
 export const READ_RPC = /^(get_|list_|detect_|my_day_summary$|my_staff_profile$|stock_|kitchen_queue$|kitchen_day_report$|waiter_day_orders$|checkout_folio$|owner_dashboard$|recon_daily$|recipe_costing$|gl_|revenue_report$|over_short_report$|petty_cash_balance$|housekeeping_daily_report$|payroll_prepare_preview$)/;
 // Server functions that must never run from the offline queue.
-export const NEVER_OFFLINE_RPC = /^(run_sql_query|payroll_decide|payroll_pay|reopen_period|reopen_day|permanently_delete_guest|void_cash_up|release_alert_dispatch|send_notification_to_users)$/;
+export const NEVER_OFFLINE_RPC = /^(run_sql_query|payroll_decide|payroll_pay|reopen_period|reopen_day|permanently_delete_guest|void_cash_up|admin_delete_duplicate_payment|release_alert_dispatch|send_notification_to_users)$/;
 export const rpcQueueable = (name) => !!name && !READ_RPC.test(name) && !NEVER_OFFLINE_RPC.test(name);
 
 // Rows made offline keep the time they were made, not the time they were uploaded.
