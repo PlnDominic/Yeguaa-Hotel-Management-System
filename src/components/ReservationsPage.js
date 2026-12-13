@@ -5,6 +5,7 @@ import NewReservationModal from './NewReservationModal';
 import ReservationsList from './ReservationsList';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import usePermission from '../hooks/usePermission';
+import FrontDeskEndOfDay from './FrontDeskEndOfDay';
 import '../styles/Reservations.css'; // Import new styles
 
 const ReservationsPage = () => {
@@ -12,6 +13,7 @@ const ReservationsPage = () => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [tab, setTab] = useState('reservations');
   const { refreshData } = useRoomReservation();
 
   const handleAddReservation = (newReservation) => {
@@ -33,6 +35,14 @@ const ReservationsPage = () => {
     <DashboardLayout title="Reservations" activeLink="Reservations">
       <div className="reservations-backdrop h-full">
         <div className="reservations-glass-panel">
+          <div className="am-seg mb-4" role="tablist" aria-label="Reservations sections">
+            <button type="button" role="tab" aria-selected={tab === 'reservations'} className={`am-seg-btn${tab === 'reservations' ? ' is-on' : ''}`} onClick={() => setTab('reservations')}>Reservations</button>
+            <button type="button" role="tab" aria-selected={tab === 'eod'} className={`am-seg-btn${tab === 'eod' ? ' is-on' : ''}`} onClick={() => setTab('eod')}>
+              <i className="fas fa-moon" /> End of Day
+            </button>
+          </div>
+          {tab === 'eod' && <FrontDeskEndOfDay inline dark={isDarkMode} />}
+          {tab === 'reservations' && (<>
           <div className="reservations-header">
             {can('reservations', 'create') && (
 <button
@@ -49,6 +59,7 @@ const ReservationsPage = () => {
           <div className="reservations-list-container">
             <ReservationsList key="reservation-list" />
           </div>
+          </>)}
         </div>
       </div>
 
