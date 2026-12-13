@@ -38,6 +38,10 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
       const res = await supabase.from('payroll_lines').select('*').eq('run_id', runRow.id).order('name');
       if (res.error) throw res.error;
       lines = res.data;
+      const ids = [...new Set(lines.map((l) => l.staff_id))];
+      const { data: nos } = ids.length ? await supabase.from('staff').select('id, staff_no').in('id', ids) : { data: [] };
+      const byId = Object.fromEntries((nos || []).map((x) => [x.id, x.staff_no]));
+      lines = lines.map((l) => ({ ...l, staff_no: byId[l.staff_id] || null }));
     }
     const { data: all } = await supabase.from('payroll_runs').select('month, status, total_gross, total_net').order('month', { ascending: false }).limit(12);
     return { run: runRow, lines, history: all || [] };

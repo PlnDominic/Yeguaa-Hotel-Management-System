@@ -10,5 +10,5 @@ export function addReportLogo(doc, image, x, y, width, height) {
     fittedWidth, fittedHeight);
 }
 
-// Printed on payslips next to "Location:". Set it to the hotel's town.
-export const HOTEL_LOCATION = '';
+// Printed on payslips next to "Location:".
+export const HOTEL_LOCATION = 'Asante Bekwai';

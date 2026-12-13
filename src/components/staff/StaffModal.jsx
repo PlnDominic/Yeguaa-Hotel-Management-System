@@ -106,7 +106,8 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                   {viewMode ? 'Staff Member Details' : staff ? 'Edit Staff Member' : 'Add New Staff Member'}
                 </h2>
                 <p className="text-sm mt-1" style={{ color: 'var(--am-sub)' }}>
-                  {viewMode ? 'View staff member information' : staff ? 'Update staff member information' : 'Fill in the details to add a new staff member'}
+                  {viewMode ? 'View staff member information' : staff ? 'Update staff member information' : 'Fill in the details to add a new staff member. A staff number is given automatically.'}
+                  {staff?.staff_no ? ` · Staff no. ${staff.staff_no}` : ''}
                 </p>
               </div>
               <button

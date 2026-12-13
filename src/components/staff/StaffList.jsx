@@ -54,7 +54,7 @@ const StaffList = ({ staff, onEdit, onDelete, hr }) => {
                     )}
                     <div className="ml-3">
                       <div className="text-sm font-medium">{member.first_name} {member.last_name}</div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">{member.email}</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">{member.staff_no ? `${member.staff_no} · ` : ""}{member.email}</div>
                     </div>
                   </div>
                 </td>
