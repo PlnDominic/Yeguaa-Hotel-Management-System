@@ -466,3 +466,26 @@ img, video, canvas, svg { max-width: 100%; }
   main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea { font-size: 16px !important; }
   main button, main [role="button"] { min-height: 36px; }
 }
+
+/* Borderless forms: fields are a soft tonal fill with no outline; focus shows a thin accent ring instead of a border.
+   (Written with the same selector weight as the generic modal field rules above, so it wins inside modals.) */
+div.fixed.inset-0 .borderless-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+div.fixed.inset-0 .borderless-form select,
+div.fixed.inset-0 .borderless-form textarea,
+.borderless-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.borderless-form select,
+.borderless-form textarea {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--am-input-bg) !important;
+  color: var(--am-text) !important;
+}
+div.fixed.inset-0 .borderless-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+div.fixed.inset-0 .borderless-form select:focus,
+div.fixed.inset-0 .borderless-form textarea:focus,
+.borderless-form input:focus, .borderless-form select:focus, .borderless-form textarea:focus {
+  border: 0 !important;
+  box-shadow: 0 0 0 2px rgba(250, 36, 60, .5) !important;
+}
+.borderless-form input:disabled, .borderless-form select:disabled { opacity: .6; }

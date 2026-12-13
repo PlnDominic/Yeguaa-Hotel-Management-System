@@ -85,16 +85,15 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
 
   if (!isOpen) return null;
 
-  const inputClass = isDarkMode
-    ? `border-gray-600 bg-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:bg-gray-600 ${viewMode ? 'cursor-not-allowed opacity-75' : ''}`
-    : `border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 ${viewMode ? 'cursor-not-allowed opacity-75' : ''}`;
+  // Borderless fields: a soft tonal fill (see .borderless-form in styles/apple.css), no outline
+  const inputClass = viewMode ? 'cursor-not-allowed opacity-75' : '';
 
   const labelClass = isDarkMode ? 'text-gray-300' : 'text-gray-700';
   const iconClass = isDarkMode ? 'text-gray-400' : 'text-gray-500';
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={onClose}>
-      <div className="relative w-full max-w-4xl animate-scaleIn" onClick={(e) => e.stopPropagation()}>
+      <div className="borderless-form relative w-full max-w-4xl animate-scaleIn" onClick={(e) => e.stopPropagation()}>
 
         <div className="relative overflow-hidden">
           {/* Header - Enhanced */}
@@ -125,7 +124,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
             <form onSubmit={handleSubmit} className="space-y-6">
 
               {/* Personal Information Section */}
-              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+              <div className="py-1">
                 <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaUser className="mr-2" />
                   Personal Information
@@ -145,7 +144,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                         placeholder="Enter first name"
                       />
                     </div>
@@ -164,7 +163,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                         placeholder="Enter last name"
                       />
                     </div>
@@ -173,7 +172,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
               </div>
 
               {/* Contact Information Section */}
-              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+              <div className="py-1">
                 <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaEnvelope className="mr-2" />
                   Contact Information
@@ -193,7 +192,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                         placeholder="email@example.com"
                       />
                     </div>
@@ -212,7 +211,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                         placeholder="+1 (555) 000-0000"
                       />
                     </div>
@@ -230,7 +229,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                       value={formData.address}
                       onChange={handleChange}
                       readOnly={viewMode}
-                      className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none resize-none`}
+                      className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none resize-none`}
                       placeholder="Enter full address"
                       rows="2"
                     ></textarea>
@@ -239,7 +238,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
               </div>
 
               {/* Employment Information Section */}
-              <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+              <div className="py-1">
                 <h3 className="text-base font-semibold mb-4 flex items-center" style={{ color: 'var(--am-text)' }}>
                   <FaUserTie className="mr-2" />
                   Employment Information
@@ -259,7 +258,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                         placeholder="e.g., Front Desk Manager"
                       />
                     </div>
@@ -277,7 +276,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         onChange={handleChange}
                         required={!viewMode}
                         disabled={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer`}
                       >
                         <option value="">Select Department</option>
                         <option value="Front Desk">Front Desk</option>
@@ -308,7 +307,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         value={formData.hire_date}
                         onChange={handleChange}
                         readOnly={viewMode}
-                        className={`pl-10 w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
+                        className={`pl-10 w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
                       />
                     </div>
                   </div>
@@ -322,7 +321,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                       value={formData.status}
                       onChange={handleChange}
                       disabled={viewMode}
-                      className={`w-full p-3.5 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer`}
+                      className={`w-full p-3.5 rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer`}
                     >
                       <option value="Active">Active</option>
                       <option value="Inactive">Inactive</option>
@@ -335,7 +334,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
 
               {/* Private HR record: only for people who may see it (HR, managers, finance) */}
               {hr !== undefined && (
-                <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                <div className="py-1">
                   <h3 className="text-base font-semibold mb-1 flex items-center" style={{ color: 'var(--am-text)' }}>
                     <FaIdCard className="mr-2" />
                     HR record: Ghana Card, emergency contact and pay
