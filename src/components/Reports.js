@@ -20,6 +20,7 @@ import { generateBoardReportDirectly } from './BoardLevelReport';
 import Select from './ui/Select';
 import { DateField } from './ui/DateField';
 import { fetchDailyReport, printDailyReport, dailyReportPdf } from '../utils/dailyReport';
+import { buildFinancialReportPdf } from '../utils/reportPdf';
 // Simple Toast Notification Component
 const Toast = ({ message, type, onClose }) => {
   useEffect(() => {
@@ -427,48 +428,10 @@ const Reports = () => {
 
   // Generate Financial Report PDF
   const generateFinancialPdfReport = async () => {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-
-    // Add Header
-    if (logoDataUrl) {
-      try {
-        addReportLogo(doc, logoDataUrl, 15, 15, 43, 21);
-      } catch (e) { console.error('Logo error', e); }
-    }
-
-    doc.setFontSize(22);
-    doc.setTextColor(44, 62, 80);
-    doc.text('Financial Report', pageWidth / 2, 25, { align: 'center' });
-
-    doc.setFontSize(10);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`${HOTEL_CONFIG.name}`, pageWidth - 15, 20, { align: 'right' });
-    doc.text(`${format(new Date(), 'PPP')}`, pageWidth - 15, 25, { align: 'right' });
-
-    let yPos = 50;
-
-    // Calculate Financials
-    const roomRevenue = financialData.reduce((sum, inv) => sum + (parseFloat(inv.room_total) || 0), 0);
-    const serviceRevenue = financialData.reduce((sum, inv) => sum + (parseFloat(inv.service_total) || 0), 0);
-    const poolRevenue = poolVisits.reduce((sum, visit) => sum + (parseFloat(visit.amount) || 0), 0);
-    const totalRevenue = roomRevenue + serviceRevenue + poolRevenue;
-
-    // Summary Table
-    autoTable(doc, {
-      startY: yPos,
-      head: [['Revenue Source', 'Amount']],
-      body: [
-        ['Room Revenue', `GH₵ ${roomRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-        ['Restaurant/Bar Revenue', `GH₵ ${serviceRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-        ['Pool Revenue', `GH₵ ${poolRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`],
-        ['Total Revenue', `GH₵ ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`]
-      ],
-      theme: 'grid',
-      headStyles: { fillColor: [41, 128, 185], textColor: 255 },
-      foot: [['Net Total', `GH₵ ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`]],
-      footStyles: { fillColor: [241, 196, 15], textColor: 0, fontStyle: 'bold' }
-    });
+    const days = { '7days': 7, '30days': 30, '90days': 90, '12months': 365 }[dateRange] || 7;
+    const periodText = `${format(subDays(new Date(), days), 'd MMMM yyyy')} - ${format(new Date(), 'd MMMM yyyy')}`;
+    const doc = buildFinancialReportPdf({ periodText, invoices: financialData, poolVisits },
+      user?.fullName || user?.username || 'Management', logoDataUrl);
 
     // Save Report
     const pdfOutput = doc.output('datauristring');

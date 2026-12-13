@@ -91,7 +91,7 @@ export const bullets = (doc, margin, y, items) => {
   return y + 4;
 };
 
-const paragraph = (doc, margin, y, text) => {
+export const paragraph = (doc, margin, y, text) => {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...C.dark);
   const lines = doc.splitTextToSize(text, doc.internal.pageSize.width - margin * 2);
   y = room(doc, margin, y, lines.length * 5.5 + 4);
@@ -99,13 +99,14 @@ const paragraph = (doc, margin, y, text) => {
   return y + lines.length * 5.5 + 3;
 };
 
-export const coverPage = (doc, logo, periodText, preparedBy) => {
+export const coverPage = (doc, logo, periodText, preparedBy, opts = {}) => {
+  const { titles = ['Board of Directors', 'Executive Report'], note = 'CONFIDENTIAL - FOR BOARD MEMBERS ONLY' } = opts;
   const w = doc.internal.pageSize.width; const h = doc.internal.pageSize.height;
   doc.setFillColor(...C.primary); doc.rect(0, 0, w, 6, 'F');
   if (logo) { try { addReportLogo(doc, logo, w / 2 - 60, 40, 120, 48); } catch (e) { /* logo is optional */ } }
   doc.setTextColor(...C.dark); doc.setFont('helvetica', 'bold'); doc.setFontSize(30);
-  doc.text('Board of Directors', w / 2, 130, { align: 'center' });
-  doc.text('Executive Report', w / 2, 144, { align: 'center' });
+  doc.text(titles[0], w / 2, 130, { align: 'center' });
+  doc.text(titles[1], w / 2, 144, { align: 'center' });
   doc.setDrawColor(...C.primary); doc.setLineWidth(1.2); doc.line(w / 2 - 18, 154, w / 2 + 18, 154);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.setTextColor(...C.grey);
   doc.text(HOTEL_NAME, w / 2, 168, { align: 'center' });
@@ -115,18 +116,18 @@ export const coverPage = (doc, logo, periodText, preparedBy) => {
   doc.setFontSize(11); doc.setTextColor(...C.grey);
   doc.text(`Prepared by ${preparedBy}  -  ${format(new Date(), 'd MMMM yyyy, HH:mm')}`, w / 2, 207, { align: 'center' });
   doc.setFontSize(9);
-  doc.text('CONFIDENTIAL - FOR BOARD MEMBERS ONLY', w / 2, h - 24, { align: 'center' });
+  doc.text(note, w / 2, h - 24, { align: 'center' });
 };
 
-export const addFooters = (doc) => {
+export const addFooters = (doc, label = 'Board Report', dateText = null) => {
   const total = doc.internal.getNumberOfPages();
   const w = doc.internal.pageSize.width; const h = doc.internal.pageSize.height;
   for (let i = 2; i <= total; i += 1) {
     doc.setPage(i);
     doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(20, h - 16, w - 20, h - 16);
     doc.setTextColor(...C.grey); doc.setFontSize(8.5); doc.setFont('helvetica', 'normal');
-    doc.text(`${HOTEL_NAME} - Board Report`, 20, h - 9);
-    doc.text(format(new Date(), 'MMMM yyyy'), w / 2, h - 9, { align: 'center' });
+    doc.text(`${HOTEL_NAME} - ${label}`, 20, h - 9);
+    doc.text(dateText || format(new Date(), 'MMMM yyyy'), w / 2, h - 9, { align: 'center' });
     doc.text(`Page ${i - 1} of ${total - 1}`, w - 20, h - 9, { align: 'right' });
   }
 };
@@ -293,7 +294,7 @@ export const lineChart = (doc, x, y, w, h, title, labels, series, fmt = compact)
 
 const CH = 62; // chart block height
 /** Draw one or two charts side by side. Each entry is (x, y, w, h) => void. */
-const chartRow = (doc, margin, y, ...fns) => {
+export const chartRow = (doc, margin, y, ...fns) => {
   y = room(doc, margin, y, CH + 8);
   const total = doc.internal.pageSize.width - margin * 2; const gap = 8;
   const w = (total - gap * (fns.length - 1)) / fns.length;
