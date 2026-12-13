@@ -105,25 +105,25 @@ const ReportModal = ({
     : 'from-indigo-100 via-white to-slate-50';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-black/60 backdrop-blur-sm flex items-center justify-center">
-      <div className={`relative w-11/12 max-w-5xl rounded-3xl shadow-[0_40px_80px_-60px_rgba(10, 10, 10,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900'} overflow-hidden m-4`}>
-        <div className="flex justify-between items-center mb-4">
+    <div className="fixed inset-0 z-50 overflow-auto bg-black/60 backdrop-blur-sm flex items-center justify-center am-rep-backdrop">
+      <div className="am-rep-modal relative w-11/12 max-w-5xl overflow-hidden m-4">
+        <div className="flex justify-end items-center px-4 pt-4 mb-2">
           <h2 className="text-xl font-bold sr-only">{title}</h2>
-          <button onClick={onClose} className={`${darkMode ? 'text-white/60 hover:text-white/90' : 'text-slate-500 hover:text-slate-700'} transition`}
+          <button onClick={onClose} className="am-rep-close"
             aria-label="Close modal">
             <FaTimesCircle size={20} />
           </button>
         </div>
         <div className="px-6">
-          <div className="flex border-b border-white/10 mb-6">
+          <div className="am-seg mb-6">
             <button
-              className={`py-2 px-4 text-sm font-semibold transition ${activeTab === 'preview' ? (darkMode ? 'text-indigo-300 border-b-2 border-indigo-400' : 'text-indigo-600 border-b-2 border-indigo-500') : (darkMode ? 'text-slate-400' : 'text-slate-500')}`}
+              className={`am-seg-btn${activeTab === 'preview' ? ' is-on' : ''}`}
               onClick={() => setActiveTab('preview')}
             >
               Preview
             </button>
             <button
-              className={`py-2 px-4 text-sm font-semibold transition ${activeTab === 'share' ? (darkMode ? 'text-indigo-300 border-b-2 border-indigo-400' : 'text-indigo-600 border-b-2 border-indigo-500') : (darkMode ? 'text-slate-400' : 'text-slate-500')}`}
+              className={`am-seg-btn${activeTab === 'share' ? ' is-on' : ''}`}
               onClick={() => setActiveTab('share')}
             >
               Share
@@ -135,7 +135,7 @@ const ReportModal = ({
           <div className="px-6 pb-6 space-y-6" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
             {/* Preview Content */}
             {previewSource && isPdfFormat ? (
-              <div className={`rounded-3xl border overflow-hidden ${darkMode ? 'border-white/10 bg-black/20' : 'border-slate-200 bg-slate-50'} shadow-2xl`}>
+              <div className="am-rep-frame overflow-hidden">
                 <object data={previewSource} type="application/pdf" width="100%" height="600px">
                   <p className="p-6 text-center text-sm">
                     Your browser does not support inline PDF preview. <a href={previewSource} target="_blank" rel="noopener noreferrer" className="underline">Download the report</a>.
@@ -143,7 +143,7 @@ const ReportModal = ({
                 </object>
               </div>
             ) : (
-              <div className={`rounded-3xl border py-20 text-center ${darkMode ? 'border-white/10 text-slate-300' : 'border-slate-200 text-slate-500'}`}>
+              <div className="am-rep-frame py-20 text-center">
                 Preview not available for this format.
               </div>
             )}
@@ -158,7 +158,7 @@ const ReportModal = ({
                     link.click();
                     document.body.removeChild(link);
                   }}
-                  className={`px-5 py-3 rounded-full text-sm font-medium shadow ${darkMode ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-indigo-500 hover:bg-indigo-600 text-white'} transition`}
+                  className="am-btn am-btn-primary"
                 >
                   Download Report
                 </button>
@@ -178,10 +178,10 @@ const ReportModal = ({
                   value={shareEmail}
                   onChange={(e) => setShareEmail(e.target.value)}
                   placeholder="Enter recipient's email"
-                  className={`flex-1 p-2 rounded border ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+                  className="am-field flex-1"
                   required
                 />
-                <button type="submit" className="p-2 rounded bg-blue-500 text-white hover:bg-blue-600">
+                <button type="submit" className="am-btn am-btn-primary">
                   <FaEnvelope className="mr-2 inline" /> Send
                 </button>
               </form>
@@ -203,10 +203,10 @@ const PreviewModal = ({ isOpen, onClose, report, hotelLogo, hotelConfig }) => {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className={`w-full max-w-6xl max-h-[92vh] overflow-hidden rounded-3xl shadow-[0_40px_80px_-60px_rgba(10, 10, 10,0.9)] ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-800'}`}>
-        <div className="p-4 flex justify-between items-center border-b border-gray-200 dark:border-gray-700">
+      <div className="am-rep-modal w-full max-w-6xl max-h-[92vh] overflow-hidden">
+        <div className="p-4 flex justify-between items-center am-rep-bar">
           <h2 className="text-xl font-bold">{report.name}</h2>
-          <button onClick={onClose}><FaTimesCircle size={24} /></button>
+          <button onClick={onClose} className="am-rep-close" aria-label="Close"><FaTimesCircle size={22} /></button>
         </div>
         <div className="p-4 h-full overflow-auto">
           {previewSource && (report.format === 'pdf' || report.type === 'PDF') ? (

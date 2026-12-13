@@ -813,3 +813,15 @@ main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !impo
 .Toastify__toast-body { color: var(--am-text) !important; }
 .Toastify__close-button { color: var(--am-sub) !important; }
 .Toastify__progress-bar { background: var(--am-red) !important; }
+.am-rep-modal { background: var(--am-card) !important; color: var(--am-text) !important; border-radius: 20px !important; box-shadow: 0 24px 60px rgba(0,0,0,.45) !important; }
+.am-rep-bar { border-bottom: 1px solid var(--am-line); }
+.am-rep-close { background: var(--am-input-bg) !important; color: var(--am-sub) !important; border-radius: 999px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; }
+.am-rep-close:hover { color: var(--am-text) !important; }
+.am-rep-frame { background: var(--am-input-bg); border-radius: 14px; color: var(--am-sub); }
+.am-rep-modal .am-seg { margin-left: 24px; display: inline-flex; }
+/* Enhanced / Board-level report screens (not linked from the menu today): flat Apple tiles, no gradients */
+.enhanced-reports { background: transparent !important; color: var(--am-text) !important; }
+.enhanced-reports [class*="bg-gradient"] { background: var(--am-card) !important; color: var(--am-text) !important; border-radius: 16px !important; box-shadow: var(--am-card-shadow) !important; }
+.enhanced-reports button[class*="bg-gradient"] { background: var(--am-red) !important; color: #fff !important; border-radius: 999px !important; box-shadow: none !important; }
+.enhanced-reports h1 { color: var(--am-text) !important; }
+.enhanced-reports select, .enhanced-reports input { background: var(--am-input-bg) !important; border: 0 !important; border-radius: 10px !important; color: var(--am-text) !important; }
