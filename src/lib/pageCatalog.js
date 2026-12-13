@@ -68,7 +68,7 @@ const DEPARTMENT_PAGES = {
   hr: ['dashboard', 'staff', 'hr', 'reports'],
   human_resources: ['dashboard', 'staff', 'hr', 'reports'],
 };
-const FINANCE_PAGES = ['accounting', 'reconciliation', 'procurement', 'recipes', 'revenue', 'hr'];
+const FINANCE_PAGES = ['billing', 'accounting', 'reconciliation', 'procurement', 'recipes', 'revenue', 'hr'];
 
 // Department managers: a role of their own, so they get their department's management pages without the hotel-wide
 // access of the 'manager' role. Their pages are added to whatever their department already gives them.

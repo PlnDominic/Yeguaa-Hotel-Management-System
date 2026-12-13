@@ -1,5 +1,5 @@
 import { useUser } from '../context/UserContext';
-import { pageKeyForName, pageByKey, ROLE_PAGES } from '../lib/pageCatalog';
+import { pageKeyForName, pageByKey, ROLE_PAGES, defaultAccess } from '../lib/pageCatalog';
 
 // ROLE_PAGES uses page keys; the sidebar asks by page name.
 const ROLE_PAGE_NAMES = Object.fromEntries(Object.entries(ROLE_PAGES).map(([role, keys]) => [role, keys.map((k) => pageByKey(k)?.legacy).filter(Boolean)]));
@@ -87,6 +87,12 @@ const usePermission = () => {
     // Department managers get their department's management pages on top of the department defaults
     const managerPages = ROLE_PAGE_NAMES[currentUser.role];
     if (managerPages?.includes(page)) return true;
+
+    // Accountants: the finance pages (billing, accounting, reconciliation, procurement…)
+    if (currentUser.role === 'accountant') {
+      const key = pageKeyForName(page);
+      if (key && defaultAccess(currentUser, key).view) return true;
+    }
 
     // Universal pages everyone can access
     const universalPages = ['End Shift', 'Logout', 'Time & Attendance'];
