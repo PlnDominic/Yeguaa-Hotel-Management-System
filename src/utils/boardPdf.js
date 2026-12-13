@@ -157,7 +157,7 @@ export async function fetchBoardData(supabase, startDate, endDate) {
     rows(range('service_requests')),
     rows(range('restaurant_orders')),
     rows(supabase.from('restaurant_order_items').select('quantity, total_price, status, created_at, restaurant_menu_items(name)').gte('created_at', a).lte('created_at', b)),
-    rows(supabase.from('inventory_items').select('*')),
+    rows(supabase.from('inventory_items').select('*')).then((r) => r.filter((i) => i.is_active !== false)),
     rows(range('inventory_transactions')),
     rows(supabase.from('staff').select('*')),
     rows(supabase.from('staff_schedules').select('*').gte('shift_date', from).lte('shift_date', to)),

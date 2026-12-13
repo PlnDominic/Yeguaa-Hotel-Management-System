@@ -83,7 +83,7 @@ const ControlCentrePage = () => {
   useEffect(() => { loadNames(); }, [loadNames]);
   useEffect(() => {
     if (tab !== 'approvals') return;
-    supabase.from('inventory_items').select('id, name').order('name').then(({ data }) => setItems(data || []));
+    supabase.from('inventory_items').select('*').order('name').then(({ data }) => setItems((data || []).filter((i) => i.is_active !== false)));
   }, [tab]);
 
   const loadAlerts = useCallback(async () => {

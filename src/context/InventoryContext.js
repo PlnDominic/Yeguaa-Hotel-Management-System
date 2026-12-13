@@ -27,8 +27,9 @@ export const InventoryProvider = ({ children }) => {
         .order('name');
 
       if (error) throw error;
-      setInventoryItems(data || []);
-      return data;
+      const live = (data || []).filter((i) => i.is_active !== false);
+      setInventoryItems(live);
+      return live;
     } catch (error) {
       console.error('Error fetching inventory items:', error);
       setError(error.message);
@@ -130,24 +131,19 @@ export const InventoryProvider = ({ children }) => {
     }
   };
 
-  // Delete an inventory item
+  // Remove an inventory item. An item nobody ever used is deleted; one with history (stock counts, purchases, recipes...) is archived
+  // so that history stays intact. The database decides which.
   const deleteInventoryItem = async (id) => {
     try {
-
-      const { error } = await supabase
-        .from('inventory_items')
-        .delete()
-        .eq('id', id);
-
+      const { data, error } = await supabase.rpc('inventory_remove_item', { p_id: id });
       if (error) throw error;
-
       setInventoryItems(prev => prev.filter(item => item.id !== id));
-      toast.success('Item deleted successfully');
-      return { error: null };
+      toast.success(data === 'archived' ? 'Item archived: it has history, so it is hidden from lists but its records are kept.' : 'Item deleted successfully');
+      return { error: null, result: data };
     } catch (error) {
       console.error('Error deleting inventory item:', error);
       setError(error.message);
-      toast.error(`Failed to delete item: ${error.message}`);
+      toast.error(`Could not remove item: ${error.message}`);
       return { error };
     } finally {
       setLoading(false);

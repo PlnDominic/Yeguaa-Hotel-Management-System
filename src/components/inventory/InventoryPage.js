@@ -980,8 +980,8 @@ const InventoryPage = () => {
                   <button
                     onClick={async () => {
                       try {
-                        await deleteInventoryItem(deleteConfirmItem.id);
-                        toast.success(`${deleteConfirmItem.name} has been deleted.`);
+                        const { error: removeError } = await deleteInventoryItem(deleteConfirmItem.id);
+                        if (removeError) return;
                         setIsDeleteModalOpen(false);
                         setDeleteConfirmItem(null);
                         fetchInventoryItems();

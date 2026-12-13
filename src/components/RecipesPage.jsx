@@ -13,7 +13,7 @@ const RecipesPage = () => {
     return data;
   }, []);
   const [menu] = useLoad(async () => (await supabase.from('restaurant_menu_items').select('id, name, price, inventory_item_id').order('name')).data || [], []);
-  const [items] = useLoad(async () => (await supabase.from('inventory_items').select('id, name, unit_of_measure, unit_cost').order('name')).data || [], []);
+  const [items] = useLoad(async () => ((await supabase.from('inventory_items').select('*').order('name')).data || []).filter((i) => i.is_active !== false), []);
   const [recipes, reloadRecipes] = useLoad(async () => (await supabase.from('recipes').select('*, recipe_ingredients(*)')).data || [], []);
   const [editing, setEditing] = useState(null);   // { menu_item_id, yield_portions, ingredients: [{item_id, quantity}] }
 

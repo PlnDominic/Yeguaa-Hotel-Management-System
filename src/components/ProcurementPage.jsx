@@ -13,7 +13,7 @@ const ProcurementPage = () => {
   const [who] = useLoad(names, []);
 
   const [suppliers, reloadSuppliers] = useLoad(async () => (await supabase.from('inventory_suppliers').select('id, name').order('name')).data || [], []);
-  const [items] = useLoad(async () => (await supabase.from('inventory_items').select('id, name, unit_of_measure, unit_cost, current_stock').order('name')).data || [], []);
+  const [items] = useLoad(async () => ((await supabase.from('inventory_items').select('*').order('name')).data || []).filter((i) => i.is_active !== false), []);
   const [orders, reloadOrders] = useLoad(async () => (await supabase.from('inventory_purchase_orders').select('*, inventory_purchase_order_items(*)').order('created_at', { ascending: false }).limit(60)).data || [], []);
   const [invoices, reloadInvoices] = useLoad(async () => (await supabase.from('supplier_invoices').select('*').order('created_at', { ascending: false }).limit(60)).data || [], []);
   const [receipts, reloadReceipts] = useLoad(async () => (await supabase.from('goods_receipts').select('*, goods_receipt_items(po_item_id, quantity)').order('grn_no', { ascending: false }).limit(60)).data || [], []);
