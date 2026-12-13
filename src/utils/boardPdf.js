@@ -61,13 +61,13 @@ export const heading = (doc, margin, y, text) => {
 
 // Plain table. `bold` is a set of row indexes (or 'last') to emphasise, `numeric` columns are right-aligned (all but the first by default).
 export const plainTable = (doc, margin, y, head, body, opts = {}) => {
-  const { bold = [], numeric } = opts;
+  const { bold = [], numeric, compact: tight } = opts;
   const rightCols = numeric || head.map((_, i) => i).filter((i) => i > 0);
   const boldRows = bold === 'last' ? [body.length - 1] : bold;
   if (!body.length) body = [[...head.map((_, i) => (i === 0 ? 'Nothing recorded in this period.' : ''))]];
   autoTable(doc, {
     startY: y, head: [head], body, theme: 'plain',
-    styles: { fontSize: 9.5, cellPadding: { top: 2, bottom: 2, left: 2, right: 2 }, textColor: C.dark, lineColor: C.line, lineWidth: { bottom: 0.2 } },
+    styles: { fontSize: tight ? 9 : 9.5, cellPadding: tight ? { top: 1.3, bottom: 1.3, left: 2, right: 2 } : { top: 2, bottom: 2, left: 2, right: 2 }, textColor: C.dark, lineColor: C.line, lineWidth: { bottom: 0.2 } },
     headStyles: { fontSize: 8, fontStyle: 'bold', textColor: C.grey, lineWidth: { bottom: 0.5 }, lineColor: C.dark },
     columnStyles: rightCols.reduce((o, i) => ({ ...o, [i]: { halign: 'right' } }), {}),
     didParseCell: (d) => {
@@ -141,7 +141,8 @@ export async function fetchBoardData(supabase, startDate, endDate) {
   const a = startDate.toISOString(); const b = endDate.toISOString();
   const range = (t) => supabase.from(t).select('*').gte('created_at', a).lte('created_at', b);
   const [ledger, overShort, tb, bs, periods, rooms, reservations, guests, invoices, invoiceItems, tasks, services, orders, orderItems, inventory, inventoryTx,
-    staff, schedules, pool, supermarket, tickets, housekeeping, supplierInvoices, payrollRuns, leaves, expenses, flags, deptStock, accounts, bankAccounts] = await Promise.all([
+    staff, schedules, pool, supermarket, tickets, housekeeping, supplierInvoices, payrollRuns, leaves, expenses, flags, deptStock, accounts, bankAccounts,
+    approvals, cashUpVoids, paymentDeletions, budgets] = await Promise.all([
     one(supabase.rpc('revenue_report', { p_from: from, p_to: to })),
     one(supabase.rpc('over_short_report', { p_from: from, p_to: to })),
     rows(supabase.rpc('gl_trial_balance', { p_from: from, p_to: to })),
@@ -171,10 +172,14 @@ export async function fetchBoardData(supabase, startDate, endDate) {
     rows(supabase.from('red_flags').select('*')),
     rows(supabase.from('department_stock').select('*')),
     rows(supabase.from('gl_accounts').select('id, code, name, type')),
-    rows(supabase.from('bank_accounts').select('*'))
+    rows(supabase.from('bank_accounts').select('*')),
+    rows(supabase.from('approval_requests').select('*').gte('requested_at', a).lte('requested_at', b)),
+    rows(supabase.from('cash_up_voids').select('*').gte('created_at', a).lte('created_at', b)),
+    rows(supabase.from('payment_deletions').select('*').gte('created_at', a).lte('created_at', b)),
+    rows(supabase.from('expense_budgets').select('*').gte('month', `${to.slice(0, 7)}-01`).lte('month', to))
   ]);
   return { from, to, ledger, overShort, tb, bs, periods, rooms, reservations, guests, invoices, invoiceItems, tasks, services, orders, orderItems, inventory, inventoryTx,
-    staff, schedules, pool, supermarket, tickets, housekeeping, supplierInvoices, payrollRuns, leaves, expenses, flags, deptStock, accounts, bankAccounts };
+    staff, schedules, pool, supermarket, tickets, housekeeping, supplierInvoices, payrollRuns, leaves, expenses, flags, deptStock, accounts, bankAccounts, approvals, cashUpVoids, paymentDeletions, budgets };
 }
 
 // ---------- charts (drawn natively, no images) ----------
@@ -241,21 +246,21 @@ export const pieChart = (doc, x, y, w, h, title, slices, fmt = compact) => {
   if (!total) return empty(doc, x, y + 6, w, h - 6);
   const r = Math.min(h - 10, w * 0.4) / 2; const cx = x + r + 1; const cy = y + 8 + r;
   let a0 = -Math.PI / 2;
-  if (data.length === 1) { doc.setFillColor(...PALETTE[0]); doc.circle(cx, cy, r, 'F'); }
+  if (data.length === 1) { doc.setFillColor(...(data[0].color || PALETTE[0])); doc.circle(cx, cy, r, 'F'); }
   else data.forEach((s, i) => {
     const sweep = (s.value / total) * Math.PI * 2;
     const steps = Math.max(2, Math.ceil(sweep / 0.12));
     const pts = [[cx, cy]];
     for (let k = 0; k <= steps; k += 1) pts.push([cx + r * Math.cos(a0 + (sweep * k) / steps), cy + r * Math.sin(a0 + (sweep * k) / steps)]);
     const rel = pts.slice(1).map((p, k) => [p[0] - pts[k][0], p[1] - pts[k][1]]);
-    doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.4);
+    doc.setFillColor(...(s.color || PALETTE[i % PALETTE.length])); doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.4);
     doc.lines(rel, pts[0][0], pts[0][1], [1, 1], 'FD', true);
     a0 += sweep;
   });
   const lx = cx + r + 6;
   data.slice(0, 8).forEach((s, i) => {
     const ly = y + 11 + i * 6.2;
-    doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.roundedRect(lx, ly - 2.6, 3, 3, 0.6, 0.6, 'F');
+    doc.setFillColor(...(s.color || PALETTE[i % PALETTE.length])); doc.roundedRect(lx, ly - 2.6, 3, 3, 0.6, 0.6, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...C.dark);
     doc.text(`${short(s.label, x + w - lx > 52 ? 12 : 20)}  ${((s.value / total) * 100).toFixed(0)}%`, lx + 5, ly);
     if (x + w - lx > 52) { doc.setTextColor(...C.grey); doc.text(fmt(s.value), x + w, ly, { align: 'right' }); }
@@ -345,9 +350,46 @@ export function renderBoardSections(doc, margin, d) {
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Net revenue by department', deps, money0),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Revenue, costs and profit', [{ label: 'Revenue', value: revenue }, { label: 'Cost of sales', value: cogs }, { label: 'Expenses', value: expenses }, { label: netProfit < 0 ? 'Net loss' : 'Net profit', value: netProfit }]));
     y = heading(doc, margin, y, 'What follows');
-    return bullets(doc, margin, y + 2, ['Financial performance and the detailed accounts: profit and loss, balance sheet, trial balance, cash, payables and month close',
+    return bullets(doc, margin, y + 2, ['Matters for the board: the items the system found that need a decision or follow-up',
+      'Financial performance and the detailed accounts: profit and loss, balance sheet, trial balance, cash, payables and month close',
       'Each department in turn: rooms, restaurant and bar, pool and supermarket, housekeeping and maintenance, inventory, HR and payroll, guest services',
       'Controls and risk, then notes on how every figure is produced']);
+  });
+
+  // Matters for the board: everything in the data that needs a decision or follow-up
+  add('Matters for the board', (y) => {
+    const items = [];
+    const push = (level, area, text) => items.push({ level, area, text });
+    const openFlags = d.flags.filter((f) => f.status === 'open');
+    const highFlags = openFlags.filter((f) => f.severity === 'high');
+    const tbDiff = Math.abs(sum(d.tb, (r) => r.debit) - sum(d.tb, (r) => r.credit));
+    const lowStock = d.inventory.filter((i) => num(i.current_stock) <= num(i.minimum_stock));
+    const unpaid = d.supplierInvoices.filter((s) => !s.paid_at && s.status !== 'rejected');
+    const urgent = d.tickets.filter((t) => (is(t.status, 'open') || is(t.status, 'in progress')) && (is(t.priority, 'urgent') || is(t.priority, 'high')));
+    const pendingApprovals = d.approvals.filter((a) => a.status === 'pending');
+    const openMonths = d.periods.filter((p) => is(p.status, 'open'));
+    if (tbDiff > 0.01) push('High', 'Accounting', `The trial balance is out of balance by ${GHS(tbDiff)}. The accountant should find and correct the cause before these figures are relied on.`);
+    if (netProfit < 0) push('High', 'Finance', `The period ended with a net loss of ${GHS(Math.abs(netProfit))}. Expenses were ${pct(expenses, revenue)} of revenue.`);
+    if (num(L?.cash_over_short) < 0) push('High', 'Cash control', `Cash counts were short by ${GHS(Math.abs(num(L.cash_over_short)))} overall. Repeat shortages by the same person should be reviewed.`);
+    if (highFlags.length) push('High', 'Controls', `${plural(highFlags.length, 'high-severity red flag is', 'high-severity red flags are')} still open (${highFlags.slice(0, 3).map((f) => String(f.rule).replace(/_/g, ' ')).join(', ')}).`);
+    if (urgent.length) push('High', 'Maintenance', `${plural(urgent.length, 'high or urgent maintenance ticket is', 'high or urgent maintenance tickets are')} unresolved and may affect room availability.`);
+    if (unpaid.length) push('Medium', 'Payables', `${plural(unpaid.length, 'supplier invoice', 'supplier invoices')} worth ${GHS(sum(unpaid, (s) => s.total))} remain unpaid.`);
+    if (lowStock.length) push('Medium', 'Inventory', `${plural(lowStock.length, 'item is', 'items are')} at or below the minimum stock level (${lowStock.slice(0, 4).map((i) => i.name).join(', ')}${lowStock.length > 4 ? ', ...' : ''}).`);
+    if (pendingApprovals.length) push('Medium', 'Approvals', `${plural(pendingApprovals.length, 'request is', 'requests are')} waiting for a second person to approve.`);
+    if (openMonths.length) push('Medium', 'Accounting', `${plural(openMonths.length, 'month is', 'months are')} not yet closed (${openMonths.slice(0, 3).map((p) => String(p.month).slice(0, 7)).join(', ')}).`);
+    if (rs.occupancy_pct != null && num(rs.occupancy_pct) < 40) push('Medium', 'Rooms', `Occupancy of ${rs.occupancy_pct}% is below 40%. Pricing and promotion should be reviewed.`);
+    if (d.payrollRuns[0] && is(d.payrollRuns[0].status, 'draft')) push('Low', 'Payroll', `The ${String(d.payrollRuns[0].month).slice(0, 7)} payroll is still a draft awaiting approval.`);
+    if (d.cashUpVoids.length) push('Low', 'Cash control', `${plural(d.cashUpVoids.length, 'cash-up was', 'cash-ups were')} voided by an administrator in the period.`);
+    if (d.paymentDeletions.length) push('Low', 'Payments', `${plural(d.paymentDeletions.length, 'duplicate payment was', 'duplicate payments were')} deleted by an administrator in the period.`);
+    const order = { High: 0, Medium: 1, Low: 2 };
+    items.sort((a, b2) => order[a.level] - order[b2.level]);
+    const nHigh = items.filter((i) => i.level === 'High').length;
+    y = paragraph(doc, margin, y, items.length
+      ? `The system found ${plural(items.length, 'matter', 'matters')} for the board's attention${nHigh ? `, ${nHigh} of them high priority` : ''}. They are listed below in order of priority. Each comes straight from the figures in this report.`
+      : 'The system found nothing that needs the board\'s attention in this period: the books balance, no red flags are open and no payables, stock or maintenance items are overdue.');
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Matters by priority', ['High', 'Medium', 'Low'].map((k, n) => ({ label: k, value: items.filter((i) => i.level === k).length, color: [PALETTE[0], PALETTE[2], PALETTE[6]][n] })), (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Matters by area', rank(by(items, (i) => i.area)), (v) => String(Math.round(v))));
+    return plainTable(doc, margin, y, ['Priority', 'Area', 'What needs attention'], items.map((i) => [i.level, i.area, i.text]), { numeric: [] });
   });
 
   // 2 Financial performance
@@ -423,7 +465,7 @@ export function renderBoardSections(doc, margin, d) {
     y = paragraph(doc, margin, y, `The trial balance lists every ledger account with activity between ${d.from} and ${d.to}. Total debits are ${GHS(dr)} and total credits ${GHS(cr)}: ${ok ? 'they agree, which is the basic proof that every journal was posted in balance.' : `they differ by ${GHS(Math.abs(dr - cr))}, which needs investigating.`}`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Debits and credits', [{ label: 'Debits', value: dr, color: PALETTE[1] }, { label: 'Credits', value: cr, color: PALETTE[0] }]),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Balance by account type', groups.map((g) => ({ label: g.label, value: g.total }))));
-    return plainTable(doc, margin, y, ['Account', 'Debit', 'Credit'], body, { bold });
+    return plainTable(doc, margin, y, ['Account', 'Debit', 'Credit'], body, { bold, compact: true });
   });
 
   // 6 Cash, expenses, payables
@@ -437,6 +479,14 @@ export function renderBoardSections(doc, margin, d) {
     const acct = Object.fromEntries(d.accounts.map((a) => [a.id, a.name]));
     y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Cash, bar and stock differences', [{ label: 'Cash-ups', value: num(os.cash_up_total) }, { label: 'Bar EOD', value: num(os.bar_close_total) }, { label: 'Stock', value: num(os.stock_total) }]),
       (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Approved expenses by account', rank(by(approved, (e) => acct[e.account_id]), (v) => sum(v, (e) => e.amount)), money0));
+    const budgetRows = d.budgets.map((b2) => { const a = d.accounts.find((x) => x.id === b2.account_id); const actual = a ? num((d.tb.find((r) => r.code === a.code) || {}).debit) - num((d.tb.find((r) => r.code === a.code) || {}).credit) : 0; return { name: a ? `${a.code}  ${a.name}` : 'Account', budget: num(b2.amount), actual }; });
+    if (budgetRows.length) {
+      y = paragraph(doc, margin, y, `Against this month's expense budgets of ${GHS(sum(budgetRows, (r) => r.budget))}, actual spending is ${GHS(sum(budgetRows, (r) => r.actual))} (${pct(sum(budgetRows, (r) => r.actual), sum(budgetRows, (r) => r.budget))} used).`);
+      y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Budget against actual (GHS)', budgetRows.slice(0, 6).flatMap((r) => [{ label: `${short(r.name.slice(6), 8)} B`, value: r.budget, color: PALETTE[6] }, { label: `${short(r.name.slice(6), 8)} A`, value: r.actual, color: r.actual > r.budget ? PALETTE[0] : PALETTE[3] }])),
+        (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Expense claims per day (GHS)', dayLabels, [{ name: 'Claims', values: dailyTotals(d.expenses, 'expense_date', (e) => e.amount, dayList) }]));
+      y = heading(doc, margin, y, 'Expense budgets');
+      y = plainTable(doc, margin, y + 2, ['Account', 'Budget', 'Actual', 'Variance'], budgetRows.map((r) => [r.name, GHS(r.budget), GHS(r.actual), GHS(r.budget - r.actual)]), { numeric: [1, 2, 3] });
+    }
     y = heading(doc, margin, y, 'Differences found');
     y = plainTable(doc, margin, y + 2, ['Date', 'Source', 'Person', 'Expected', 'Counted', 'Difference'],
       (os.rows || []).slice(0, 40).map((r) => [r.business_date, ({ cash_up: 'Cash-up', bar_close: 'Bar End of Day', stock_count: 'Stock count' })[r.source] || r.source, r.person_name, GHS(r.expected), GHS(r.counted), GHS(r.difference)]), { numeric: [3, 4, 5] });
@@ -504,11 +554,18 @@ export function renderBoardSections(doc, margin, d) {
     const urgent = open.filter((t) => is(t.priority, 'urgent') || is(t.priority, 'high'));
     const doneT = d.tasks.filter((t) => is(t.status, 'completed'));
     y = paragraph(doc, margin, y, `${open.length} maintenance ticket${open.length === 1 ? ' is' : 's are'} open, ${urgent.length} of them high or urgent priority. Housekeeping changed room status ${count(d.housekeeping.length)} times in the period. ` +
-      `${count(d.tasks.length)} tasks were assigned and ${pct(doneT.length, d.tasks.length)} are completed.`);
+      `${d.tasks.length ? `${plural(d.tasks.length, 'task was', 'tasks were')} assigned and ${pct(doneT.length, d.tasks.length)} are completed.` : 'No tasks were assigned in the period.'}`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Maintenance tickets by status', rank(by(d.tickets, (t) => t.status))),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Open tickets by priority', rank(by(open, (t) => t.priority))));
     y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Room status changes per day', dayLabels, [{ name: 'Changes', values: dailyTotals(d.housekeeping, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Tasks by status', rank(by(d.tasks, (t) => t.status))));
+    const resolved = d.tickets.filter((t) => t.resolved_at && t.created_at);
+    const hrs = (t) => (new Date(t.resolved_at) - new Date(t.created_at)) / 3600000;
+    if (resolved.length) {
+      y = paragraph(doc, margin, y, `${plural(resolved.length, 'ticket has', 'tickets have')} been resolved, taking ${(sum(resolved, hrs) / resolved.length).toFixed(1)} hours on average from report to fix.`);
+      y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Average hours to resolve, by priority', rank(by(resolved, (t) => t.priority), (v) => sum(v, hrs) / v.length), (v) => v.toFixed(1)),
+        (x, yy, w, h) => hBarChart(doc, x, yy, w, h, 'Rooms with most tickets', rank(by(d.tickets, (t) => `Room ${t.room_id}`)), (v) => String(Math.round(v))));
+    }
     y = heading(doc, margin, y, 'Maintenance tickets by status');
     y = plainTable(doc, margin, y + 2, ['Status', 'Tickets'], Object.entries(by(d.tickets, (t) => t.status)).map(([k, v]) => [k, count(v.length)]));
     y = heading(doc, margin, y, 'Tasks by status');
@@ -524,6 +581,9 @@ export function renderBoardSections(doc, margin, d) {
       `${low.length} item${low.length === 1 ? ' is' : 's are'} at or below the minimum level and should be reordered. ${count(d.inventoryTx.length)} stock movements were recorded in the period.`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Stock value by category', cats, money0),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Stock held by department (units)', rank(by(d.deptStock, (s) => s.department_name), (v) => sum(v, (s) => s.current_stock))));
+    const topValue = d.inventory.map((i) => ({ label: i.name, value: num(i.current_stock) * num(i.unit_cost) })).sort((a, b2) => b2.value - a.value);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => hBarChart(doc, x, yy, w, h, 'Highest-value stock items (GHS)', topValue, money0),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Stock movements by type', rank(by(d.inventoryTx, (t) => t.transaction_type)), (v) => String(Math.round(v))));
     y = heading(doc, margin, y, 'Items needing reorder');
     y = plainTable(doc, margin, y + 2, ['Item', 'In stock', 'Minimum'], low.slice(0, 30).map((i) => [i.name, count(i.current_stock), count(i.minimum_stock)]));
     y = heading(doc, margin, y, 'Stock value by category');
@@ -602,12 +662,22 @@ export function renderBoardSections(doc, margin, d) {
   add('Controls and risk', (y) => {
     const open = d.flags.filter((f) => f.status === 'open');
     const high = open.filter((f) => f.severity === 'high');
-    y = paragraph(doc, margin, y, `The system's automatic checks have raised ${count(d.flags.length)} red flag${d.flags.length === 1 ? '' : 's'} in total; ${open.length} ${open.length === 1 ? 'is' : 'are'} still open, ${high.length} of high severity. ` +
+    const atRisk = sum(open, (f) => f.amount);
+    const decided = d.approvals.filter((a) => a.status !== 'pending');
+    y = paragraph(doc, margin, y, `The system's automatic checks have raised ${plural(d.flags.length, 'red flag', 'red flags')} in total; ${open.length} ${open.length === 1 ? 'is' : 'are'} still open, ${high.length} of high severity, with ${GHS(atRisk)} of value attached to the open ones. ` +
       `Cash differences for the period total ${GHS(L?.cash_over_short)}. Open flags should be reviewed and resolved or explained by the responsible manager.`);
-    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Open flags by severity', rank(by(open, (f) => f.severity)), (v) => String(Math.round(v))),
-      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Flags by rule', rank(by(d.flags, (f) => String(f.rule).replace(/_/g, ' '))), (v) => String(Math.round(v))));
+    y = paragraph(doc, margin, y, `Sensitive actions need a second person: ${plural(d.approvals.length, 'approval request was', 'approval requests were')} made in the period, ${decided.filter((a) => a.status === 'approved').length} approved, ${decided.filter((a) => a.status === 'rejected').length} rejected and ${d.approvals.length - decided.length} still pending. ` +
+      `Administrators voided ${plural(d.cashUpVoids.length, 'cash-up', 'cash-ups')} and deleted ${plural(d.paymentDeletions.length, 'duplicate payment', 'duplicate payments')}; each is recorded permanently with a reason.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Open flags by severity', ['high', 'medium', 'low'].map((k, n) => ({ label: k, value: open.filter((f) => f.severity === k).length, color: [PALETTE[0], PALETTE[2], PALETTE[6]][n] })), (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Flags by rule', rank(by(d.flags, (f) => String(f.rule).replace(/_/g, ' '))), (v) => String(Math.round(v))));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Red flags detected per day', dayLabels, [{ name: 'Flags', values: dailyTotals(d.flags, 'detected_at', () => 1, dayList) }], (v) => String(Math.round(v))),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Approval requests by kind', rank(by(d.approvals, (a) => a.kind)), (v) => String(Math.round(v))));
     y = heading(doc, margin, y, 'Open red flags');
-    return plainTable(doc, margin, y + 2, ['Detected', 'Rule', 'Severity', 'Summary', 'Amount'], open.slice(0, 25).map((f) => [format(new Date(f.detected_at), 'd MMM'), String(f.rule).replace(/_/g, ' '), f.severity, f.summary, f.amount == null ? '' : GHS(f.amount)]), { numeric: [4] });
+    y = plainTable(doc, margin, y + 2, ['Detected', 'Rule', 'Severity', 'Summary', 'Amount'], open.slice(0, 25).map((f) => [format(new Date(f.detected_at), 'd MMM'), String(f.rule).replace(/_/g, ' '), f.severity, f.summary, f.amount == null ? '' : GHS(f.amount)]), { numeric: [4] });
+    y = heading(doc, margin, y, 'Approval requests');
+    y = plainTable(doc, margin, y + 2, ['Kind', 'Requests', 'Approved', 'Rejected', 'Pending', 'Value'], Object.entries(by(d.approvals, (a) => a.kind)).map(([k, v]) => [k, count(v.length), count(v.filter((a) => a.status === 'approved').length), count(v.filter((a) => a.status === 'rejected').length), count(v.filter((a) => a.status === 'pending').length), GHS(sum(v, (a) => a.amount))]), { numeric: [1, 2, 3, 4, 5] });
+    y = heading(doc, margin, y, 'Administrator corrections');
+    return plainTable(doc, margin, y + 2, ['Action', 'Count'], [['Cash-ups voided', count(d.cashUpVoids.length)], ['Duplicate payments deleted', count(d.paymentDeletions.length)]]);
   });
 
   // 15 Notes
@@ -616,6 +686,7 @@ export function renderBoardSections(doc, margin, d) {
     'Revenue, taxes, receipts, occupancy, ADR and RevPAR come from the same ledger-backed report as the Accounting page. Prices are tax-inclusive; levies are shown separately.',
     'Profit and loss, balance sheet and trial balance are taken from the general ledger. The balance sheet is as at the last day of the period.',
     'Occupancy = room nights sold / room nights available. ADR = room revenue / room nights sold. RevPAR = room revenue / room nights available. Room nights are counted from guest check-outs.',
+    'Matters for the board are generated from the data: an out-of-balance ledger, a net loss, cash shortages, open high-severity flags, unresolved urgent tickets (high priority); unpaid supplier invoices, low stock, pending approvals, unclosed months, occupancy under 40% (medium); draft payroll and administrator corrections (low).',
     'Daily charts group records by the day they were created. Pie charts show the share of each category; bar charts compare totals; line charts show the trend through the period.',
     'Amounts are in Ghana cedis (shown as GHS in this PDF). The accounting day closes at 12:00 AM Africa/Accra.']));
 
