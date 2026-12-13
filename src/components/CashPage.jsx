@@ -3,6 +3,7 @@ import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { Field, Grid, Notice, Tabs, fmtTime, money, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
+import { useUser } from '../context/UserContext';
 
 import Select from './ui/Select';
 const DEPARTMENTS = ['rooms', 'restaurant', 'bar', 'pool', 'services'];
@@ -21,10 +22,19 @@ const CashPage = () => {
   const [tab, setTab] = useState('cashup');
   const { busy, message, setMessage, run } = useAction();
   const [who] = useLoad(names, []);
+  const { currentUser } = useUser();
+  const isAdmin = ['admin', 'administrator'].includes(currentUser?.role);
+
+  const voidCashUp = (c) => {
+    const reason = window.prompt('Void this cash-up? It stays on record as voided and its cash over/short entry is reversed.\n\nReason (for example: duplicate entry):');
+    if (!reason || reason.trim().length < 3) return;
+    run(async () => { const res = await supabase.rpc('void_cash_up', { p_id: c.id, p_reason: reason.trim() }); if (!res.error) { await reloadVoids(); await reloadCashUps(); } return res; }, 'Cash-up voided');
+  };
 
   // --- cash-up ---
   const [cu, setCu] = useState({ department: 'restaurant', date: today(), shift: 'day', cash: '', momo: '', card: '', notes: '' });
   const [result, setResult] = useState(null);
+  const [voids, reloadVoids] = useLoad(async () => Object.fromEntries(((await supabase.from('cash_up_voids').select('cash_up_id, reason')).data || []).map((v) => [v.cash_up_id, v.reason])), []);
   const [cashUps, reloadCashUps] = useLoad(async () => (await supabase.from('cash_ups').select('*').order('created_at', { ascending: false }).limit(50)).data || [], []);
   const submitCashUp = (e) => {
     e.preventDefault();
@@ -118,8 +128,11 @@ const CashPage = () => {
                 </p>
               </div>
             )}
-            <Grid s={s} head={['Date', 'Dept', 'Shift', 'Cashier', 'Expected cash', 'Counted cash', 'Variance']}
-              rows={(cashUps || []).map((c) => [c.business_date, c.department, c.shift, who?.[c.cashier] || '', money(c.expected_cash), money(c.counted_cash), money(c.variance)])} />
+            <Grid s={s} head={['Date', 'Dept', 'Shift', 'Cashier', 'Expected cash', 'Counted cash', 'Variance', '']}
+              rows={(cashUps || []).map((c) => [c.business_date, c.department, c.shift, who?.[c.cashier] || '', money(c.expected_cash), money(c.counted_cash), money(c.variance),
+                voids?.[c.id] !== undefined
+                  ? <span key="v" className="text-xs text-red-600" title={voids[c.id]}>Voided · {voids[c.id]}</span>
+                  : isAdmin && <button key="b" type="button" className="text-blue-600 text-sm" disabled={busy} onClick={() => voidCashUp(c)}>Void</button>])} />
           </>
         )}
 
