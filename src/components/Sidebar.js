@@ -79,7 +79,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
       show: isAdmin || isManager || isDepartmentManager ||
         currentUser?.department === 'Housekeeping'
     },
-    { name: 'Bar', path: '/restaurant', icon: faUtensils },
+    { name: 'Bar', label: 'Bar & Restaurant', path: '/restaurant', icon: faUtensils },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
     { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
     { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },

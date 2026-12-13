@@ -349,7 +349,7 @@ const RestaurantPage = () => {
   );
 
   return (
-    <DashboardLayout activeLink="Bar" title="Bar">
+    <DashboardLayout activeLink="Bar" title="Bar & Restaurant">
       {pageContent}
     </DashboardLayout>
   );
