@@ -4,6 +4,7 @@ import { FaPrint, FaTimes } from 'react-icons/fa';
 import { useTheme } from '../context/ThemeContext';
 import { useReactToPrint } from 'react-to-print';
 import useTaxSettings from '../hooks/useTaxSettings';
+import { HOTEL_BAR_RESTAURANT_PHONE } from '../lib/hotelBrand';
 
 const ReceiptModal = ({ isOpen, onClose, saleData }) => {
     const { theme } = useTheme();
@@ -15,15 +16,15 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
         contentRef: componentRef,
         content: () => componentRef.current,
         // the paper copy is always black on white, whatever the screen theme
-        pageStyle: '@page{margin:8mm} *{color:#000 !important;background:#fff !important;border-color:#999 !important}',
+        pageStyle: '@page{margin:8mm} *{color:#000 !important;background:#fff !important;border-color:#000 !important;font-weight:600 !important} h2,th,.receipt-total,.receipt-total *{font-weight:800 !important} body{-webkit-print-color-adjust:exact;print-color-adjust:exact}',
     });
 
     if (!isOpen || !saleData) return null;
 
-    const sub = isDarkMode ? 'text-gray-300' : 'text-gray-600';
-    const sub2 = isDarkMode ? 'text-gray-400' : 'text-gray-500';
-    const bd = isDarkMode ? 'border-gray-600' : 'border-gray-300';
-    const bd2 = isDarkMode ? 'border-gray-800' : 'border-gray-100';
+    const sub = isDarkMode ? 'text-gray-200' : 'text-gray-900';
+    const sub2 = isDarkMode ? 'text-gray-300' : 'text-gray-800';
+    const bd = isDarkMode ? 'border-gray-500' : 'border-gray-700';
+    const bd2 = isDarkMode ? 'border-gray-700' : 'border-gray-400';
     const bd3 = isDarkMode ? 'border-gray-300' : 'border-gray-800';
 
     const tax = split(saleData.total_amount, saleData.department);
@@ -49,28 +50,28 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                     </div>
 
                     {/* Receipt Content (Printable Area) */}
-                    <div className={`p-6 ${isDarkMode ? 'bg-gray-900 text-gray-100' : 'bg-white text-black'}`} ref={componentRef}>
+                    <div className={`p-6 font-medium ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-black'}`} ref={componentRef}>
                         <div className="text-center mb-6">
-                            <h2 className="text-xl font-bold uppercase tracking-wider">Yeguaa Hotel</h2>
-                            <p className={`text-sm ${sub}`}>{saleData.department_label || 'Sales'} Department</p>
-                            <p className={`text-sm ${sub}`}>Tel: +233 00 000 0000</p>
+                            <h2 className="text-2xl font-extrabold uppercase tracking-wider">Yeguaa Hotel</h2>
+                            <p className={`text-base font-semibold ${sub}`}>{saleData.department_label || 'Sales'} Department</p>
+                            <p className="text-base font-bold">Tel: {HOTEL_BAR_RESTAURANT_PHONE}</p>
                         </div>
 
                         <div className={`border-b-2 border-dashed ${bd} my-4`}></div>
 
-                        <div className="flex justify-between text-sm mb-2">
+                        <div className="flex justify-between text-base mb-2">
                             <span className={`${sub}`}>Receipt No:</span>
                             <span className="font-mono font-bold">{saleData.receipt_number}</span>
                         </div>
-                        <div className="flex justify-between text-sm mb-4">
+                        <div className="flex justify-between text-base mb-4">
                             <span className={`${sub}`}>Date:</span>
                             <span>{new Date(saleData.created_at).toLocaleString()}</span>
                         </div>
 
-                        <table className="w-full text-sm mb-4">
+                        <table className="w-full text-base mb-4">
                             <thead>
                                 <tr className={`border-b ${bd}`}>
-                                    <th className="text-left py-2">Item</th>
+                                    <th className="text-left py-2 font-bold">Item</th>
                                     <th className="text-center py-2">Qty</th>
                                     <th className="text-right py-2">Price</th>
                                     <th className="text-right py-2">Total</th>
@@ -89,7 +90,7 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                         </table>
 
                         {tax.components.length > 0 && (
-                            <div className={`text-sm ${sub} space-y-1 mb-3`}>
+                            <div className={`text-base font-medium ${sub} space-y-1 mb-3`}>
                                 <div className="flex justify-between"><span>Net amount</span><span>₵{tax.net.toFixed(2)}</span></div>
                                 {tax.components.map((c) => (
                                     <div key={c.code} className="flex justify-between">
@@ -100,30 +101,30 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                             </div>
                         )}
 
-                        <div className={`border-t-2 ${bd3} pt-2 mt-4`}>
-                            <div className="flex justify-between items-center text-lg font-bold">
+                        <div className={`border-t-2 ${bd3} pt-2 mt-4 receipt-total`}>
+                            <div className="flex justify-between items-center text-xl font-extrabold">
                                 <span>TOTAL</span>
                                 <span>₵{parseFloat(saleData.total_amount).toFixed(2)}</span>
                             </div>
-                            <div className={`flex justify-between items-center text-sm ${sub} mt-1`}>
+                            <div className={`flex justify-between items-center text-base font-semibold ${sub} mt-1`}>
                                 <span>Payment Method</span>
                                 <span className="uppercase">{saleData.payment_method}</span>
                             </div>
                             {saleData.waiter && (
-                                <div className={`flex justify-between items-center text-sm ${sub} mt-1`}>
+                                <div className={`flex justify-between items-center text-base font-semibold ${sub} mt-1`}>
                                     <span>Waiter</span>
                                     <span>{saleData.waiter}</span>
                                 </div>
                             )}
                             {saleData.issued_by && (
-                                <div className={`flex justify-between items-center text-sm ${sub} mt-1`}>
+                                <div className={`flex justify-between items-center text-base font-semibold ${sub} mt-1`}>
                                     <span>Issued by</span>
                                     <span>{saleData.issued_by}</span>
                                 </div>
                             )}
                         </div>
 
-                        <div className={`mt-8 text-center text-xs ${sub2}`}>
+                        <div className={`mt-8 text-center text-sm font-semibold ${sub2}`}>
                             <p>Thank you for shopping with us!</p>
                             <p>Please come again.</p>
                         </div>

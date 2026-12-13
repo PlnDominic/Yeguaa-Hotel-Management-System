@@ -13,3 +13,6 @@ export function addReportLogo(doc, image, x, y, width, height) {
 
 // Printed on payslips next to "Location:".
 export const HOTEL_LOCATION = 'Asante Bekwai';
+
+// Printed on bar and restaurant receipts.
+export const HOTEL_BAR_RESTAURANT_PHONE = '0555174715';

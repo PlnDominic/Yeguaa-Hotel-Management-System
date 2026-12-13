@@ -10,6 +10,7 @@ import OrderModal from './OrderModal';
 import OrderDetailsModal from './OrderDetailsModal';
 
 import Select from '../ui/Select';
+import { HOTEL_BAR_RESTAURANT_PHONE } from '../../lib/hotelBrand';
 const OrderManagement = ({ activeBar }) => {
   const { theme } = useTheme();
   const { currentUser } = useUser();
@@ -276,21 +277,23 @@ const OrderManagement = ({ activeBar }) => {
           <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
           <title>Order #${escapePrintText(order.id.slice(0, 8))}</title>
           <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }
-            h1 { text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 10px; }
+            body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; color: #000; font-weight: 600; font-size: 15px; }
+            h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; font-weight: 800; }
             h2 { text-align: center; margin-top: 5px; }
-            .hotel-name { text-align: center; font-size: 1.5em; font-weight: bold; margin-bottom: 5px; color: #2c5e2e; }
+            .hotel-name { text-align: center; font-size: 1.8em; font-weight: 800; margin-bottom: 2px; color: #000; }
+            .tel { text-align: center; font-size: 1.15em; font-weight: 800; margin-bottom: 8px; }
             .order-details { margin-bottom: 20px; }
             .order-details div { margin-bottom: 5px; }
             table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; }
-            .total { font-weight: bold; text-align: right; margin-top: 20px; }
-            .footer { margin-top: 30px; text-align: center; font-size: 0.8em; color: #666; }
+            th, td { border: 1px solid #000; padding: 8px; text-align: left; font-weight: 700; }
+            th { background-color: #e5e5e5; font-weight: 800; }
+            .total { font-weight: 800; font-size: 1.25em; text-align: right; margin-top: 20px; }
+            .footer { margin-top: 30px; text-align: center; font-size: 0.9em; color: #000; font-weight: 700; }
           </style>
         </head>
         <body>
           <div class="hotel-name">Yeguaa Hotel</div>
+          <div class="tel">Tel: ${escapePrintText(HOTEL_BAR_RESTAURANT_PHONE)}</div>
           <h1>Order Receipt</h1>
           <div class="order-details">
             <div><strong>Order ID:</strong> ${escapePrintText(order.id)}</div>
