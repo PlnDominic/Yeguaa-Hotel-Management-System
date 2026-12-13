@@ -524,3 +524,60 @@ select:disabled { cursor: not-allowed; }
 .am-popover .border-b { border-bottom: 0 !important; box-shadow: inset 0 -1px 0 var(--am-line); }
 .am-popover .border-t { border-top: 0 !important; box-shadow: inset 0 1px 0 var(--am-line); }
 html.light .am-popover { box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 14px 36px rgba(0,0,0,.14) !important; }
+
+/* ---------- Date pickers (Apple Calendar feel) ----------
+   The popup calendar (react-datepicker) and the native date / month / time fields. Larger rounded popover, no border,
+   quiet weekday labels, round day cells, today in red, the chosen day a solid red circle. */
+div.react-datepicker, .react-datepicker.futuristic-calendar, .react-datepicker.light-calendar, .react-datepicker[class] {
+  border: 0 !important; border-radius: 18px !important; background: var(--am-card) !important; color: var(--am-text) !important;
+  box-shadow: 0 0 0 1px rgba(128,128,128,.10), 0 18px 48px rgba(0,0,0,.45) !important;
+  font-family: var(--am-font) !important; padding: 14px 14px 10px; overflow: hidden;
+}
+html.light div.react-datepicker { box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 18px 48px rgba(0,0,0,.18) !important; }
+.react-datepicker__triangle, .react-datepicker__triangle::before, .react-datepicker__triangle::after { display: none !important; }
+.react-datepicker__header { background: transparent !important; border: 0 !important; padding: 0 !important; }
+.react-datepicker__current-month, .react-datepicker-year-header, .react-datepicker__header__dropdown { color: var(--am-text) !important; font-size: 17px !important; font-weight: 600 !important; letter-spacing: -.02em; text-align: left; padding: 2px 6px 10px 6px; }
+.react-datepicker__day-names { margin: 0 !important; display: flex; }
+.react-datepicker__day-name { color: var(--am-sub) !important; font-size: 11px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; width: 2.4rem !important; line-height: 1.8rem !important; margin: 0 !important; }
+.react-datepicker__month { margin: 0 !important; }
+.react-datepicker__week { display: flex; }
+.react-datepicker__day { width: 2.4rem !important; height: 2.4rem !important; line-height: 2.4rem !important; margin: 1px 0 !important; border-radius: 50% !important; color: var(--am-text) !important; font-size: 15px; font-weight: 400; background: transparent !important; transition: background .12s; }
+.react-datepicker__day:hover { background: var(--am-select) !important; }
+.react-datepicker__day--today { color: var(--am-red) !important; font-weight: 700 !important; }
+.react-datepicker__day--outside-month { color: var(--am-sub) !important; opacity: .45; }
+.react-datepicker__day--disabled, .react-datepicker__day--disabled:hover { color: var(--am-sub) !important; opacity: .35; background: transparent !important; cursor: not-allowed; }
+.react-datepicker__day--keyboard-selected, .react-datepicker__day--in-range, .react-datepicker__day--in-selecting-range { background: rgba(250,36,60,.16) !important; color: var(--am-text) !important; }
+.react-datepicker__day--selected, .react-datepicker__day--range-start, .react-datepicker__day--range-end,
+.react-datepicker__day--selected:hover { background: var(--am-red) !important; color: #fff !important; font-weight: 600 !important; }
+.react-datepicker__navigation { top: 12px !important; width: 30px !important; height: 30px !important; border-radius: 50% !important; background: var(--am-select) !important; }
+.react-datepicker__navigation:hover { background: var(--am-input-bg) !important; }
+.react-datepicker__navigation--previous { right: 48px !important; left: auto !important; }
+.react-datepicker__navigation--next { right: 12px !important; }
+.react-datepicker__navigation-icon::before { border-color: var(--am-red) !important; border-width: 2px 2px 0 0 !important; width: 7px !important; height: 7px !important; }
+.react-datepicker__navigation-icon { top: 0 !important; }
+.react-datepicker__month-select, .react-datepicker__year-select { border-radius: 8px !important; }
+.react-datepicker__time-container, .react-datepicker__time-container .react-datepicker__time { background: transparent !important; border: 0 !important; color: var(--am-text) !important; }
+.react-datepicker__time-list-item { color: var(--am-text) !important; border-radius: 8px; }
+.react-datepicker__time-list-item--selected { background: var(--am-red) !important; color: #fff !important; }
+.react-datepicker__input-container input { width: 100%; }
+
+/* Native date / month / time fields: the same fill as other fields, a red calendar glyph, and a popup that follows the theme */
+input[type="date"], input[type="month"], input[type="time"], input[type="datetime-local"], input[type="week"] {
+  accent-color: var(--am-red); color-scheme: dark;
+}
+html.light input[type="date"], html.light input[type="month"], html.light input[type="time"], html.light input[type="datetime-local"], html.light input[type="week"] { color-scheme: light; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator, input[type="week"]::-webkit-calendar-picker-indicator {
+  opacity: 1; cursor: pointer; width: 18px; height: 18px; padding: 2px; border-radius: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23FA243C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='3'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: center; background-size: 18px 18px; filter: none;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover, input[type="month"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover { background-color: var(--am-select); }
+input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 1; cursor: pointer; width: 18px; height: 18px; background-size: 18px 18px; background-repeat: no-repeat; background-position: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23FA243C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); filter: none;
+}
+input[type="date"]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input[type="date"]::-webkit-datetime-edit-day-field:focus, input[type="date"]::-webkit-datetime-edit-month-field:focus, input[type="date"]::-webkit-datetime-edit-year-field:focus,
+input[type="time"]::-webkit-datetime-edit-hour-field:focus, input[type="time"]::-webkit-datetime-edit-minute-field:focus { background: rgba(250,36,60,.22); color: var(--am-text); border-radius: 5px; outline: none; }
