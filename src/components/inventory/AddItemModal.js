@@ -130,6 +130,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
     const stockChanged = canCorrectCost && Number(formData.current_stock || 0) !== Number(itemToEdit.current_stock || 0);
     if (canCorrectCost && Number(formData.current_stock || 0) < 0) newErrors.current_stock = 'Current stock cannot be negative';
     if (stockChanged && stockReason.trim().length < 5) newErrors.stock_reason = 'Give a reason for the stock change (at least 5 characters)';
+    else if (stockChanged && /re[-_ ]?stock/i.test(stockReason)) newErrors.stock_reason = 'Restocking is a purchase: receive the goods through Procurement. Use a correction only for stock count errors.';
 
     if (formData.unit_cost < 0) {
       newErrors.unit_cost = 'Unit cost cannot be negative';

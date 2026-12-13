@@ -10,3 +10,6 @@ DO $$ DECLARE r JSONB; BEGIN
   PERFORM pg_temp.check('permanent record kept', (SELECT count(*) FROM public.inventory_stock_corrections WHERE item_name = 'Test sugar') = 2);
 END $$;
 DO $$ BEGIN PERFORM public.inventory_set_stock('cccccccc-0000-0000-0000-000000000001', 1, 'x'); RAISE NOTICE 'FAIL : short reason'; EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'PASS : a short reason is refused'; END $$;
+DO $$ BEGIN PERFORM public.inventory_set_stock('cccccccc-0000-0000-0000-000000000001', 20, 'Restocking'); RAISE NOTICE 'FAIL : restock refused'; EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'PASS : a restocking reason is refused'; END $$;
+DO $$ BEGIN PERFORM public.inventory_set_stock('cccccccc-0000-0000-0000-000000000001', 20, 'new RE-STOCK delivery'); RAISE NOTICE 'FAIL : re-stock refused'; EXCEPTION WHEN invalid_parameter_value THEN RAISE NOTICE 'PASS : re-stock spelling is refused too'; END $$;
+DO $$ BEGIN PERFORM pg_temp.check('stock unchanged by refused restocks', (SELECT current_stock FROM public.inventory_items WHERE id = 'cccccccc-0000-0000-0000-000000000001') = 8); END $$;
