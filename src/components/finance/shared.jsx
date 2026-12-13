@@ -25,11 +25,11 @@ export const useFinanceStyles = () => {
     isManager: MANAGER_ROLES.includes(role),
     isFinance: FINANCE_ROLES.includes(role),
     isAdmin: ['admin', 'administrator'].includes(role),
-    card: dark ? 'bg-gray-800 border-gray-700 text-gray-100' : 'bg-white border-gray-200 text-gray-900',
-    muted: dark ? 'text-gray-400' : 'text-gray-500',
-    input: `w-full rounded-lg border px-3 py-2 text-sm ${dark ? 'bg-gray-900 border-gray-700 text-gray-100' : 'bg-white border-gray-300 text-gray-900'}`,
-    primary: 'rounded-lg px-3 py-1.5 text-sm font-medium bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50',
-    ghost: `rounded-lg px-3 py-1.5 text-sm font-medium border ${dark ? 'border-gray-600 hover:bg-gray-700' : 'border-gray-300 hover:bg-gray-100'}`,
+    card: 'am-surface',
+    muted: 'am-muted',
+    input: 'am-field',
+    primary: 'am-btn am-btn-primary',
+    ghost: 'am-btn am-btn-ghost',
     rule: dark ? '#3A3A3C' : '#E5E5E5'
   };
 };

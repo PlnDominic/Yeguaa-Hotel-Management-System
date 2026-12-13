@@ -780,3 +780,16 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-export-btn i { color: var(--am-red); font-size: 12px; }
 .am-export-btn:disabled { opacity: .55; cursor: wait; }
 .am-export-note { font-size: 12px; color: var(--am-red); }
+
+/* ---- Finance pages (Cash, Reconciliation, Tax, ADB, Reports…): shared tokens from useFinanceStyles ---- */
+.am-surface { background: var(--am-card) !important; color: var(--am-text) !important; border: 0 !important; border-radius: 16px !important; box-shadow: var(--am-card-shadow); }
+.am-muted { color: var(--am-sub) !important; }
+.am-field, input.am-field, textarea.am-field { background: var(--am-input-bg) !important; border: 0 !important; border-radius: 10px !important; color: var(--am-text) !important; min-height: 40px; padding: 8px 12px !important; box-shadow: none !important; }
+.am-field:focus { outline: 2px solid var(--am-red) !important; outline-offset: -2px; }
+.am-btn { border-radius: 999px !important; min-height: 36px; padding: 0 18px !important; font-size: 14px; font-weight: 500; border: 0 !important; box-shadow: none !important; cursor: pointer; transition: filter .15s, background .15s; }
+.am-btn:disabled { opacity: .45; cursor: not-allowed; }
+.am-btn-primary { background: var(--am-red) !important; color: #fff !important; }
+.am-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.am-btn-ghost { background: var(--am-input-bg) !important; color: var(--am-text) !important; }
+.am-btn-ghost:hover:not(:disabled) { filter: brightness(1.12); }
+main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !important; }

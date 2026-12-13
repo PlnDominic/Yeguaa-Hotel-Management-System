@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { printRevenueReport } from '../../utils/revenueReportPrint';
-import { Field, Grid, Notice, money, today, useAction, useLoad } from './shared';
+import { Field, Grid, Kpis, Notice, money, today, useAction, useLoad } from './shared';
 import { DateField } from '../ui/DateField';
 
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
@@ -40,11 +40,7 @@ export const RevenueReportPanel = ({ s }) => {
       <Notice message={message || (error ? { ok: false, text: error } : null)} />
       {r && (
         <>
-          <div className="grid gap-3 md:grid-cols-4">
-            {[['Net revenue', r.net_revenue], ['Taxes and levies', r.tax_total], ['Gross (guests paid)', r.gross_revenue], ['Room revenue (net)', rooms.rooms_net_revenue]].map(([label, v]) => (
-              <div key={label} className={`rounded-xl border p-4 ${s.card}`}><div className={`text-xs uppercase ${s.muted}`}>{label}</div><div className="mt-1 text-2xl font-semibold">{money(v)}</div></div>
-            ))}
-          </div>
+          <Kpis items={[{ label: 'Net revenue', value: money(r.net_revenue) }, { label: 'Taxes and levies', value: money(r.tax_total) }, { label: 'Gross (guests paid)', value: money(r.gross_revenue) }, { label: 'Room revenue (net)', value: money(rooms.rooms_net_revenue) }]} />
           <div className="grid gap-4 md:grid-cols-2">
             <Grid s={s} head={['Department', 'Net revenue']} rows={[...(r.departments || []).map((d) => [d.name, money(d.net)]), ['Total', money(r.net_revenue)]]} />
             <Grid s={s} head={['Tax or levy', 'Collected']} rows={[...(r.taxes || []).map((t) => [t.name, money(t.amount)]), ['Total', money(r.tax_total)]]} />
@@ -87,12 +83,7 @@ export const OverShortPanel = ({ s }) => {
       <Notice message={error ? { ok: false, text: error } : null} />
       {r && (
         <>
-          <div className="grid gap-3 md:grid-cols-3">
-            {[['Cash-ups (booked to Cash over and short)', r.cash_up_total], ['Declared at bar End of Day (not booked)', r.bar_close_total], ['Stock counts, valued at cost (not booked)', r.stock_total]].map(([label, v]) => (
-              <div key={label} className={`rounded-xl border p-4 ${s.card}`}><div className={`text-xs uppercase ${s.muted}`}>{label}</div>
-                <div className={`mt-1 text-2xl font-semibold ${Number(v) < 0 ? 'text-red-600' : ''}`}>{money(v)}</div></div>
-            ))}
-          </div>
+          <Kpis items={[['Cash-ups (booked to Cash over and short)', r.cash_up_total], ['Declared at bar End of Day (not booked)', r.bar_close_total], ['Stock counts, valued at cost (not booked)', r.stock_total]].map(([label, v]) => ({ label, value: money(v), tone: Number(v) < 0 ? 'bad' : undefined }))} />
           <Grid s={s} head={['Date', 'Source', 'Person', 'Area', 'Expected', 'Counted', 'Difference', 'Detail']}
             rows={r.rows.map((x) => [x.business_date, SOURCE[x.source] || x.source, x.person_name, x.area, money(x.expected), money(x.counted),
               <span key={x.business_date + x.person_id + x.source + x.detail} className={Number(x.difference) < 0 ? 'text-red-600' : 'text-amber-600'}>{money(x.difference)} {Number(x.difference) < 0 ? 'short' : 'over'}</span>, x.detail || ''])}
