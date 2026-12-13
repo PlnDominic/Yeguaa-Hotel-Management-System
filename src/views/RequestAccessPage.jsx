@@ -54,7 +54,7 @@ const RequestAccessPage = () => {
     { value: 'management', label: 'Management' },
     { value: 'hr', label: 'Human Resources' },
     { value: 'accounting', label: 'Accounting' },
-    { value: 'other', label: 'Other' }
+    { value: 'pool', label: 'Pool' }
   ];
 
   // Handle form input changes

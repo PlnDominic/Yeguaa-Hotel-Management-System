@@ -133,6 +133,9 @@ const usePermission = () => {
         'Tasks', 'Billing', 'Services', 'Inventory', 'Bar',
         'Reports', 'Settings', 'Staff Access', 'Pool'
       ],
+      'Pool': [
+        'Pool', 'Settings'
+      ],
       'Maintenance': [
         'Dashboard', 'Tasks', 'Services', 'Settings'
       ],

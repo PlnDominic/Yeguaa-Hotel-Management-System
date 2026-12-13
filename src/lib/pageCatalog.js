@@ -64,6 +64,7 @@ const DEPARTMENT_PAGES = {
   food_beverage: ['bar', 'pool'],
   management: ['dashboard', 'reservations', 'rooms', 'guests', 'staff', 'hr', 'tasks', 'billing', 'services', 'inventory', 'bar', 'reports', 'pool'],
   maintenance: ['dashboard', 'tasks', 'services'],
+  pool: ['pool'],
   hr: ['dashboard', 'staff', 'hr', 'reports'],
   human_resources: ['dashboard', 'staff', 'hr', 'reports'],
   // Accounting department: the finance pages plus reports and cash. Database access still follows the 'accountant' role.
