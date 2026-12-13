@@ -17,6 +17,16 @@ const inHouse = (r) => /^checked[\s_-]?in$/i.test(r.status || '');
 const is = (v, w) => new RegExp(`^${w}$`, 'i').test(v || '');
 const accountTypes = [['asset', 'Assets'], ['liability', 'Liabilities'], ['equity', 'Equity'], ['revenue', 'Revenue'], ['cogs', 'Cost of sales'], ['expense', 'Expenses']];
 
+// Draw wrapped lines justified to `width` (the last line stays left-aligned, as in a printed paragraph).
+const justified = (doc, lines, x, y, width) => {
+  const lineH = doc.getLineHeight() / doc.internal.scaleFactor;
+  lines.forEach((ln, i) => {
+    const last = i === lines.length - 1;
+    if (last || !/\s/.test(ln.trim())) doc.text(ln, x, y + i * lineH);
+    else doc.text(ln.trim(), x, y + i * lineH, { align: 'justify', maxWidth: width });
+  });
+};
+
 // ---------- drawing helpers ----------
 export const sectionHead = (doc, margin, no, title) => {
   const w = doc.internal.pageSize.width;
@@ -85,7 +95,7 @@ export const bullets = (doc, margin, y, items) => {
     y = room(doc, margin, y, 14);
     const lines = doc.splitTextToSize(t, doc.internal.pageSize.width - margin * 2 - 8);
     doc.setFillColor(...C.primary); doc.circle(margin + 1.5, y - 1.2, 0.9, 'F');
-    doc.text(lines, margin + 6, y);
+    justified(doc, lines, margin + 6, y, doc.internal.pageSize.width - margin * 2 - 8);
     y += lines.length * 5.5 + 2;
   });
   return y + 4;
@@ -95,7 +105,7 @@ export const paragraph = (doc, margin, y, text) => {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...C.dark);
   const lines = doc.splitTextToSize(text, doc.internal.pageSize.width - margin * 2);
   y = room(doc, margin, y, lines.length * 5.5 + 4);
-  doc.text(lines, margin, y);
+  justified(doc, lines, margin, y, doc.internal.pageSize.width - margin * 2);
   return y + lines.length * 5.5 + 3;
 };
 

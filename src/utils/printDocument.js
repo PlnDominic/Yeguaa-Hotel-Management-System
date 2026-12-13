@@ -22,4 +22,4 @@ body{font:13px Arial,sans-serif;color:#111;margin:0}h1{margin:0;font-size:22px}h
 .sub{color:#444;margin:2px 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px 8px;text-align:left;vertical-align:top}
 th{background:#eee}.r{text-align:right}tfoot td,tfoot th,.tot td{font-weight:bold;background:#f3f3f3}
 .kpis{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.kpi{border:1px solid #999;padding:6px 10px;min-width:120px}.kpi b{display:block;font-size:16px}
-.sig{display:flex;gap:24px;margin-top:48px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.note{margin-top:8px;font-size:12px}`;
+.sig{display:flex;gap:24px;margin-top:48px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}.note{margin-top:8px;font-size:12px;text-align:justify}p{text-align:justify}`;
