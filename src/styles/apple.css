@@ -668,3 +668,21 @@ input[type="radio"]:not(.sr-only):not(.peer):checked {
 }
 input[type="checkbox"]:not(.sr-only):not(.peer):focus-visible, input[type="radio"]:not(.sr-only):not(.peer):focus-visible { outline: none !important; box-shadow: 0 0 0 3px rgba(250, 36, 60, .45) !important; }
 input[type="checkbox"]:not(.sr-only):not(.peer):disabled, input[type="radio"]:not(.sr-only):not(.peer):disabled { opacity: .45; cursor: not-allowed; }
+
+/* Toggle switches (sr-only peer input + track div): Apple green when on, soft grey when off, white knob with a shadow */
+input.peer ~ div[class*="w-11"][class*="h-6"] {
+  background: var(--am-select) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--am-line) !important;
+  transition: background-color .2s ease !important;
+}
+input.peer:checked ~ div[class*="w-11"][class*="h-6"] { background: #34C759 !important; box-shadow: none !important; }
+input.peer ~ div[class*="w-11"][class*="h-6"]::after {
+  background: #fff !important; border: 0 !important; box-shadow: 0 2px 4px rgba(0, 0, 0, .3) !important;
+  top: 2px !important; left: 2px !important; height: 20px !important; width: 20px !important;
+}
+input.peer:focus-visible ~ div[class*="w-11"][class*="h-6"] { outline: none !important; box-shadow: 0 0 0 3px rgba(52, 199, 89, .45) !important; }
+/* Header theme switch */
+header[data-am="navbar"] button[aria-label^="Switch to"][class*="w-10"][class*="rounded-full"] { background: var(--am-select) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--am-line); }
+header[data-am="navbar"] button[aria-label="Switch to light mode"][class*="w-10"][class*="rounded-full"][class*="h-5"] { background: #34C759 !important; box-shadow: none; }
+header[data-am="navbar"] button[aria-label^="Switch to"] > span { background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+/* POS availability switch */
+.dot.absolute { box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
