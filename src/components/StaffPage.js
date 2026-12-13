@@ -8,6 +8,7 @@ import { FaUserPlus, FaUsers, FaSearch, FaCalendarAlt } from 'react-icons/fa';
 import { Section, StatCard, useFinanceStyles } from './finance/shared';
 import StaffList from './staff/StaffList';
 import StaffScheduler from './staff/StaffScheduler';
+import supabase from '../supabaseClient';
 
 import StaffModal from './staff/StaffModal';
 
@@ -30,6 +31,15 @@ const StaffPage = () => {
   const [currentStaff, setCurrentStaff] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [dataFetched, setDataFetched] = useState(false);
+  // The private HR record (Ghana Card, SSNIT, emergency contact, pay). The database only returns it to HR, managers and finance.
+  const [hrById, setHrById] = useState(null);
+  const loadHr = useCallback(async () => {
+    const { data, error } = await supabase.from('staff_hr').select('*');
+    if (error || !Array.isArray(data)) { setHrById(null); return; }
+    setHrById(Object.fromEntries(data.map((h) => [h.staff_id, h])));
+  }, []);
+  useEffect(() => { if (dataFetched) loadHr(); }, [dataFetched, loadHr]);
+  const canEditHr = ['admin', 'administrator', 'manager', 'hr', 'hr_manager', 'human_resources'].includes(user?.role);
 
   // Use useCallback to prevent creating a new function on each render
   const loadStaffData = useCallback(() => {
@@ -44,7 +54,7 @@ const StaffPage = () => {
     document.title = 'Staff Management | Hotel Management System';
 
     // Check if user has access to this page
-    if (user && (user.role === 'admin' || user.role === 'manager' || user.role === 'hr')) {
+    if (user && (user.role === 'admin' || user.role === 'manager' || ['hr', 'hr_manager', 'human_resources'].includes(user.role))) {
       loadStaffData();
     } else {
       toast.error('You do not have permission to access this page');
@@ -71,7 +81,7 @@ const StaffPage = () => {
     }
   };
 
-  const handleSaveStaff = async (staffData) => {
+  const handleSaveStaff = async (staffData, hrRow) => {
     let result;
 
     if (currentStaff) {
@@ -81,6 +91,13 @@ const StaffPage = () => {
     }
 
     if (result.success) {
+      // The private HR record is saved together with the staff member (one form, one Save button)
+      const staffId = currentStaff?.id || result.data?.id;
+      if (hrRow && staffId) {
+        const { error } = await supabase.from('staff_hr').update(hrRow).eq('staff_id', staffId);
+        if (error) toast.error(`The staff member was saved, but the HR record was not: ${error.message}`);
+        else loadHr();
+      }
       setIsModalOpen(false);
       // Only refetch data when needed
       fetchStaff();
@@ -104,6 +121,7 @@ const StaffPage = () => {
             staff={filteredStaff}
             onEdit={handleEditStaff}
             onDelete={handleDeleteStaff}
+            hr={hrById}
           />
         );
       case 'scheduling':
@@ -164,7 +182,8 @@ const StaffPage = () => {
       </div>
 
       {isModalOpen && (
-        <StaffModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSaveStaff} staff={currentStaff} />
+        <StaffModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSaveStaff} staff={currentStaff}
+          hr={hrById === null ? undefined : { allowances: [], ...(currentStaff ? hrById[currentStaff.id] : {}) }} canEditHr={canEditHr} />
       )}
     </DashboardLayout>
   );

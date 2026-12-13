@@ -1,8 +1,10 @@
 import React from 'react';
 import { FaEdit, FaTrash } from 'react-icons/fa';
+import { hrGaps } from '../hr/PersonForm';
 
 import usePermission from '../../hooks/usePermission';
-const StaffList = ({ staff, onEdit, onDelete }) => {
+// hr: { [staffId]: HR record } when the signed-in user may see HR records (HR, managers, finance); otherwise undefined.
+const StaffList = ({ staff, onEdit, onDelete, hr }) => {
   const { can } = usePermission();
   const getStatusBadgeClass = (status) => {
     switch (status) {
@@ -35,7 +37,7 @@ const StaffList = ({ staff, onEdit, onDelete }) => {
         <table className="min-w-full">
           <thead>
             <tr className="border-b border-gray-200 dark:border-slate-700">
-              {['Name', 'Position', 'Department', 'Contact', 'Status', ''].map((h) => <th key={h} scope="col" className={th}>{h}</th>)}
+              {['Name', 'Position', 'Department', 'Contact', 'Status', ...(hr ? ['HR record'] : []), ''].map((h) => <th key={h} scope="col" className={th}>{h}</th>)}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
@@ -64,6 +66,13 @@ const StaffList = ({ staff, onEdit, onDelete }) => {
                     {formatStatus(member.status || '')}
                   </span>
                 </td>
+                {hr && (
+                  <td className="px-4 py-3 whitespace-nowrap text-sm">
+                    {hrGaps(hr[member.id]).length
+                      ? <span className="text-amber-600" title={hrGaps(hr[member.id]).join(', ')}>Missing {hrGaps(hr[member.id]).length}</span>
+                      : <span className="text-green-600">Complete</span>}
+                  </td>
+                )}
                 <td className="px-4 py-3 whitespace-nowrap text-right">
                   {can('staff', 'edit') && (
 <button type="button" onClick={() => onEdit(member)} title="Edit" aria-label="Edit"

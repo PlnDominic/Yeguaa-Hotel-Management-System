@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { FaTimes, FaUser, FaIdCard, FaEnvelope, FaPhone, FaBuilding, FaUserTie, FaMapMarkerAlt, FaExclamationTriangle } from 'react-icons/fa';
+import { FaTimes, FaUser, FaIdCard, FaEnvelope, FaPhone, FaBuilding, FaUserTie, FaMapMarkerAlt } from 'react-icons/fa';
 import { useTheme } from '../../context/ThemeContext';
+import { useFinanceStyles } from '../finance/shared';
+import { HrFields, buildHrRow } from '../hr/PersonForm';
 
-const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
+// `hr` is the person's private HR record ({} for a new person) when the signed-in user may see HR records, otherwise undefined.
+const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canEditHr = false }) => {
+  const fin = useFinanceStyles();
+  const [hrForm, setHrForm] = useState({ allowances: [] });
+  const [hrError, setHrError] = useState('');
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
 
@@ -53,6 +59,12 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
     }
   }, [staff, isOpen]);
 
+  useEffect(() => {
+    setHrForm({ allowances: [], ...(hr || {}), allowances: hr?.allowances || [] });
+    setHrError('');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when a different person is opened
+  }, [staff, isOpen]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -63,7 +75,12 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    let hrRow;
+    if (hr !== undefined && canEditHr && !viewMode) {
+      try { hrRow = buildHrRow(hrForm); } catch (err) { setHrError(err.message); return; }
+    }
+    setHrError('');
+    onSave(formData, hrRow);
   };
 
   if (!isOpen) return null;
@@ -316,11 +333,18 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false }) => {
                 </div>
               </div>
 
-              {/* Emergency contact, Ghana Card, SSNIT and pay live in the private HR record */}
-              <div className="p-5 rounded-xl border text-sm" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)', color: 'var(--am-text)' }}>
-                <FaExclamationTriangle className="inline mr-2" />
-                Emergency contact, Ghana Card, SSNIT and pay details are kept in <strong>HR &amp; Payroll &rarr; People</strong>, where only HR and managers can see them.
-              </div>
+              {/* Private HR record: only for people who may see it (HR, managers, finance) */}
+              {hr !== undefined && (
+                <div className="p-5 rounded-xl border" style={{ background: 'var(--am-input-bg)', borderColor: 'var(--am-line)' }}>
+                  <h3 className="text-base font-semibold mb-1 flex items-center" style={{ color: 'var(--am-text)' }}>
+                    <FaIdCard className="mr-2" />
+                    HR record: Ghana Card, emergency contact and pay
+                  </h3>
+                  <p className="text-sm mb-4" style={{ color: 'var(--am-sub)' }}>Private. Only HR, managers and finance can see this.</p>
+                  <HrFields s={fin} f={hrForm} set={(k, v) => setHrForm((x) => ({ ...x, [k]: v }))} canEdit={canEditHr && !viewMode} staffId={staff?.id || null} />
+                  {hrError && <div role="alert" className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{hrError}</div>}
+                </div>
+              )}
 
               {/* Form actions */}
               <div className={`flex justify-end space-x-4 pt-6 border-t ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>

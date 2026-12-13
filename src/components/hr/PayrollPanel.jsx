@@ -83,7 +83,7 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
             <table className="min-w-full text-sm">
               <thead><tr className={s.muted}>{['Name', 'Days', 'Basic', 'Allow.', 'Absence / late', 'Overtime', 'Other', 'Gross', 'SSNIT', 'PAYE', 'Net pay', ''].map((h) => <th key={h} className="px-3 py-2 text-left font-medium">{h}</th>)}</tr></thead>
               <tbody>
-                {data.lines.length === 0 && <tr><td colSpan={12} className={`px-3 py-6 text-center ${s.muted}`}>No staff with a salary and an active status. Set salaries under People.</td></tr>}
+                {data.lines.length === 0 && <tr><td colSpan={12} className={`px-3 py-6 text-center ${s.muted}`}>No staff with a salary and an active status. Set salaries on the Staff page (HR record).</td></tr>}
                 {data.lines.flatMap((l) => [
                   <tr key={l.id} className="border-t" style={{ borderColor: s.rule }}>
                     <td className="px-3 py-2">{l.name}{l.note ? <div className={`text-xs ${s.muted}`}>{l.note}</div> : null}</td>

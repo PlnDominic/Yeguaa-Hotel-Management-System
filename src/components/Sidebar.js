@@ -65,7 +65,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     { name: 'Dashboard', path: '/dashboard', icon: faHome },
     { name: 'Reservations', label: 'Bookings', path: '/bookings', icon: faCalendar },
     { name: 'Communications', path: '/communications', icon: faCommentSms, show: isAdmin || isManager },
-    { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager },
+    { name: 'Staff', path: '/staff', icon: faUser, show: isAdmin || isManager || ['hr', 'hr_manager', 'human_resources'].includes(currentUser?.role) },
     { name: 'HR & Payroll', path: '/hr', icon: faUser, show: isAdmin || isManager || isAccountant || ['hr', 'hr_manager'].includes(currentUser?.role) },
     { name: 'Time & Attendance', path: '/time-attendance', icon: faClock },
     { name: 'Tasks', path: '/tasks', icon: faClipboardList },
