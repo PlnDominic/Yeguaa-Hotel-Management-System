@@ -54,7 +54,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
 
   const isAdmin = currentUser?.role === 'admin';
   const isManager = currentUser?.role === 'manager';
-  const isAccountant = currentUser?.role === 'accountant';
+  const isAccountant = currentUser?.role === 'accountant';   // the Accounting department gets the accountant role
   const isFinance = isAdmin || isManager || isAccountant || currentUser?.role === 'administrator';
   const isFbManager = currentUser?.role === 'fb_manager';
   const isDepartmentManager = isFbManager || currentUser?.role === 'housekeeping_manager';

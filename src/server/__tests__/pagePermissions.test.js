@@ -181,3 +181,11 @@ test('create: the account is rolled back if page permissions cannot be saved', a
   assert.deepStrictEqual(log.deletedAuth, ['new1']);
   assert.ok(log.deletedRows.includes('user_profiles'));
 });
+
+test('catalog: accounting department and accountant role get the finance pages', () => {
+  assert.strictEqual(catalog.defaultAccess({ role: 'staff', department: 'Accounting' }, 'accounting').view, true);
+  assert.strictEqual(catalog.defaultAccess({ role: 'staff', department: 'accounting' }, 'reconciliation').edit, true);
+  assert.strictEqual(catalog.defaultAccess({ role: 'staff', department: 'Accounting' }, 'rooms').view, false);
+  assert.strictEqual(catalog.defaultAccess({ role: 'accountant', department: 'Accounting' }, 'reports').view, true);
+  assert.strictEqual(catalog.defaultAccess({ role: 'accountant' }, 'bar').view, false);
+});

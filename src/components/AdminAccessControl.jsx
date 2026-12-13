@@ -102,6 +102,7 @@ const AdminAccessControl = () => {
     { id: 'staff', label: 'Staff', color: 'blue' },
     { id: 'fb_manager', label: 'F&B Manager', color: 'orange' },
     { id: 'housekeeping_manager', label: 'Housekeeping Manager', color: 'teal' },
+    { id: 'accountant', label: 'Accountant', color: 'green' },
     { id: 'manager', label: 'Manager', color: 'purple' },
     { id: 'admin', label: 'Administrator', color: 'red' }
   ];
@@ -341,7 +342,8 @@ const AdminAccessControl = () => {
       'food_beverage': 'Food & Beverage',
       'maintenance': 'Maintenance',
       'management': 'Management',
-      'hr': 'Human Resources'
+      'hr': 'Human Resources',
+      'accounting': 'Accounting'
     };
     return deptMap[dept] || dept.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
@@ -396,7 +398,8 @@ const AdminAccessControl = () => {
   // Handle edit form changes
   const handleEditChange = (e) => {
     const { name, value } = e.target;
-    setEditFormData(prev => ({ ...prev, [name]: value }));
+    // Choosing the Accounting department gives an ordinary staff account the accountant role (the database decides finance access by role).
+    setEditFormData(prev => ({ ...prev, [name]: value, ...(name === 'department' && value === 'accounting' && prev.role === 'staff' ? { role: 'accountant' } : {}) }));
     setEditError('');
   };
 
@@ -825,6 +828,7 @@ const AdminAccessControl = () => {
                       <option value="staff">Staff</option>
                       <option value="fb_manager">F&amp;B Manager</option>
                       <option value="housekeeping_manager">Housekeeping Manager</option>
+                      <option value="accountant">Accountant</option>
                       <option value="manager">Manager</option>
                       <option value="admin">Administrator</option>
                     </Select>
@@ -1189,6 +1193,7 @@ const AdminAccessControl = () => {
                           <option value="maintenance">Maintenance</option>
                           <option value="management">Management</option>
                           <option value="hr">Human Resources</option>
+                          <option value="accounting">Accounting</option>
                           <option value="other">Other</option>
                         </Select>
                       </div>
@@ -1209,6 +1214,7 @@ const AdminAccessControl = () => {
                           <option value="staff">Staff</option>
                           <option value="fb_manager">F&amp;B Manager</option>
                           <option value="housekeeping_manager">Housekeeping Manager</option>
+                      <option value="accountant">Accountant</option>
                           <option value="manager">Manager</option>
                           <option value="admin">Administrator</option>
                         </Select>

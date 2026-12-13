@@ -12,7 +12,7 @@ const Home = () => {
         // If user is already logged in, redirect to dashboard
         if (user) {
             console.log('User is authenticated, redirecting to dashboard');
-            navigate('/dashboard');
+            navigate(user.role === 'accountant' ? '/accounting' : '/dashboard');
         } else {
             // Otherwise redirect to landing page
             console.log('User is not authenticated, redirecting to landing page');

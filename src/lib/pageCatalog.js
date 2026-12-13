@@ -66,6 +66,8 @@ const DEPARTMENT_PAGES = {
   maintenance: ['dashboard', 'tasks', 'services'],
   hr: ['dashboard', 'staff', 'hr', 'reports'],
   human_resources: ['dashboard', 'staff', 'hr', 'reports'],
+  // Accounting department: the finance pages plus reports and cash. Database access still follows the 'accountant' role.
+  accounting: ['dashboard', 'billing', 'accounting', 'cash', 'reconciliation', 'procurement', 'recipes', 'revenue', 'hr', 'reports', 'tasks'],
 };
 const FINANCE_PAGES = ['billing', 'accounting', 'reconciliation', 'procurement', 'recipes', 'revenue', 'hr'];
 
@@ -91,7 +93,7 @@ const isFullAccessRole = (role) => ['admin', 'administrator', 'manager'].include
 /** Starting point shown in the editor: what this user can do today without any saved override. */
 const defaultAccess = (user, pageKey) => {
   if (isFullAccessRole(user?.role)) return { ...FULL_ACCESS };
-  if (user?.role === 'accountant' && FINANCE_PAGES.includes(pageKey)) return { ...FULL_ACCESS };
+  if (user?.role === 'accountant' && (FINANCE_PAGES.includes(pageKey) || ['dashboard', 'cash', 'reports', 'tasks'].includes(pageKey))) return { ...FULL_ACCESS };
   if (ROLE_PAGES[user?.role]?.includes(pageKey)) return { ...FULL_ACCESS };
   if (HR_ROLES.includes(user?.role) && HR_ROLE_PAGES.includes(pageKey)) return { ...FULL_ACCESS };
   return DEPARTMENT_PAGES[normalizeDepartment(user?.department)]?.includes(pageKey) ? { ...FULL_ACCESS } : { ...NO_ACCESS };
