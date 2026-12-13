@@ -112,7 +112,7 @@ const Navbar = ({ title, toggleSidebar }) => {
                         {/* Dropdown menu */}
                         {isUserMenuOpen && (
                             <div
-                                className={`absolute right-0 mt-2 w-52 py-2 rounded-xl shadow-lg shadow-blue-500/10 z-50 backdrop-blur-md ${isDarkMode ? 'bg-gray-800/95 text-white' : 'bg-white/95 text-gray-800'} ring-1 ${isDarkMode ? 'ring-gray-700' : 'ring-gray-200'} overflow-hidden border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}
+                                className={`am-popover absolute right-0 mt-2 w-52 py-2 rounded-xl shadow-lg shadow-blue-500/10 z-50 backdrop-blur-md ${isDarkMode ? 'bg-gray-800/95 text-white' : 'bg-white/95 text-gray-800'} ring-1 ${isDarkMode ? 'ring-gray-700' : 'ring-gray-200'} overflow-hidden border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}
                                 onClick={handleMenuClick}
                             >
                                 <div className={`px-4 py-3 border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>

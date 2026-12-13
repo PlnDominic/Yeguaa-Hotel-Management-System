@@ -189,12 +189,12 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
 .am-ra-primary:disabled { opacity: .4; cursor: not-allowed; }
 .am-ra-more { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--am-sub); cursor: pointer; }
 .am-ra-more:hover, .am-ra-more[aria-expanded="true"] { background: var(--am-select); color: var(--am-text); }
-.am-ra-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 170px; padding: 6px; border-radius: 12px; background: var(--am-card); border: 1px solid var(--am-line); box-shadow: 0 12px 32px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+.am-ra-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 170px; padding: 6px; border-radius: 14px; background: var(--am-card); border: 0; box-shadow: 0 0 0 1px rgba(128,128,128,.08), 0 14px 36px rgba(0,0,0,.45); display: flex; flex-direction: column; }
 .am-ra-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--am-text); font-size: 14px; cursor: pointer; }
 .am-ra-menu button i { width: 16px; color: var(--am-sub); }
 .am-ra-menu button:hover { background: var(--am-select); }
 .am-ra-menu button.danger, .am-ra-menu button.danger i { color: var(--am-red); }
-.am-ra-menu button.danger { border-top: 1px solid var(--am-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
+.am-ra-menu button.danger { box-shadow: inset 0 1px 0 var(--am-line); border-radius: 0 0 8px 8px; margin-top: 4px; padding-top: 10px; }
 
 /* ---------- Section tabs (Guests|Profiles, Invoices|Revenue) ---------- */
 .am-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--am-select); margin-bottom: 4px; }
@@ -502,3 +502,25 @@ div.fixed.inset-0 .borderless-form textarea:focus,
 .borderless-auth input:not([type="checkbox"]):not([type="radio"]):focus, .borderless-auth select:focus, .borderless-auth textarea:focus {
   border: 0 !important; box-shadow: 0 0 0 2px rgba(250,36,60,.5) !important;
 }
+
+/* ---------- Dropdowns ---------- */
+/* Closed select: borderless fill (set above) with one shared chevron instead of the browser's arrow; the opened list follows the theme. */
+main select, div.fixed.inset-0 select, .borderless-form select, .borderless-auth select, select.am-select {
+  -webkit-appearance: none; appearance: none; padding-right: 2.4rem !important; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a1a1a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 12px 8px !important;
+  color-scheme: dark;
+}
+html.light main select, html.light div.fixed.inset-0 select, html.light .borderless-form select, html.light .borderless-auth select, html.light select.am-select {
+  color-scheme: light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+}
+select option, select optgroup { background: var(--am-card); color: var(--am-text); padding: 8px 12px; }
+select option:checked { background: var(--am-select); }
+select:disabled { cursor: not-allowed; }
+/* Popover menus built from Tailwind (user menu, notifications): same borderless, rounded, soft-shadow look */
+.am-popover { border: 0 !important; --tw-ring-shadow: 0 0 #0000 !important; background: var(--am-card) !important; color: var(--am-text) !important;
+  border-radius: 14px !important; box-shadow: 0 0 0 1px rgba(128,128,128,.08), 0 14px 36px rgba(0,0,0,.45) !important; }
+.am-popover .border-b { border-bottom: 0 !important; box-shadow: inset 0 -1px 0 var(--am-line); }
+.am-popover .border-t { border-top: 0 !important; box-shadow: inset 0 1px 0 var(--am-line); }
+html.light .am-popover { box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 14px 36px rgba(0,0,0,.14) !important; }

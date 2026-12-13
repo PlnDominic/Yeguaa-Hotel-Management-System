@@ -120,7 +120,7 @@ const NotificationBell = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-lg shadow-xl border z-50 ${
+            className={`am-popover absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-lg shadow-xl border z-50 ${
               isDarkMode
                 ? 'bg-gray-800 border-gray-700'
                 : 'bg-white border-gray-200'
