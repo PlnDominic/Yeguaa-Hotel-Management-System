@@ -194,6 +194,8 @@ const ProtectedRoute = ({ children }) => {
           return '/tasks';
         case 'accounting':
           return '/billing';
+        case 'pool':
+          return '/pool';
         case 'hr':
         case 'human_resources':
           return '/staff';
