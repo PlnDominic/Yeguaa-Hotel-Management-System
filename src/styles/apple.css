@@ -793,3 +793,23 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-btn-ghost { background: var(--am-input-bg) !important; color: var(--am-text) !important; }
 .am-btn-ghost:hover:not(:disabled) { filter: brightness(1.12); }
 main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !important; }
+
+/* ---- Reports & Analytics (old reports page) ---- */
+.am-rep-export svg { color: var(--am-red); }
+.am-rep-card h3 { font-weight: 600; }
+.am-rep-empty { background: var(--am-input-bg); border-radius: 14px; color: var(--am-sub); }
+.am-rep-empty svg { color: var(--am-sub) !important; }
+.am-rep-head { color: var(--am-sub); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--am-line); }
+.am-rep-head .font-medium, .am-rep-head > div > div { font-weight: 600; }
+.am-rep-row { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--am-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+.am-rep-row:hover { background: var(--am-input-bg) !important; }
+.am-rep-ico { background: var(--am-input-bg); border-radius: 10px; color: var(--am-red); }
+.am-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--am-input-bg); color: var(--am-sub); font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+.am-rep-act { border-radius: 999px !important; padding: 6px 12px !important; background: var(--am-input-bg) !important; color: var(--am-text) !important; border: 0 !important; font-size: 13px; }
+.am-rep-act:hover { filter: brightness(1.15); }
+.am-rep-act.is-dl { color: #34C759 !important; }
+.am-rep-act.is-del { color: var(--am-red) !important; }
+.Toastify__toast { background: var(--am-card) !important; color: var(--am-text) !important; border-radius: 14px !important; box-shadow: 0 14px 36px rgba(0,0,0,.45) !important; font-family: inherit; }
+.Toastify__toast-body { color: var(--am-text) !important; }
+.Toastify__close-button { color: var(--am-sub) !important; }
+.Toastify__progress-bar { background: var(--am-red) !important; }

@@ -653,27 +653,27 @@ const Reports = () => {
             </button>
 
             <div className="flex gap-2 w-full sm:w-auto">
-              <button onClick={generateExcelReport} className="flex-1 sm:flex-none p-2 sm:p-2.5 text-green-600 bg-green-100 rounded-lg hover:bg-green-200 flex items-center justify-center" title="Export Excel">
+              <button onClick={generateExcelReport} className="am-btn am-btn-ghost am-rep-export flex-1 sm:flex-none flex items-center justify-center" title="Export Excel">
                 <FaFileExcel className="text-lg sm:text-base" />
-                <span className="ml-2 sm:hidden text-sm">Excel</span>
+                <span className="ml-2 text-sm">Excel</span>
               </button>
-              <button onClick={generateCsvReport} className="flex-1 sm:flex-none p-2 sm:p-2.5 text-yellow-600 bg-yellow-100 rounded-lg hover:bg-yellow-200 flex items-center justify-center" title="Export CSV">
+              <button onClick={generateCsvReport} className="am-btn am-btn-ghost am-rep-export flex-1 sm:flex-none flex items-center justify-center" title="Export CSV">
                 <FaFileCsv className="text-lg sm:text-base" />
-                <span className="ml-2 sm:hidden text-sm">CSV</span>
+                <span className="ml-2 text-sm">CSV</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* Report History */}
-        <div className={`bg-gradient-to-br ${darkMode ? 'from-gray-800/40 to-slate-900/40' : 'from-gray-50 to-white'} backdrop-blur-lg rounded-xl p-4 sm:p-6 shadow-lg border ${darkMode ? 'border-gray-700/40' : 'border-gray-200/80'} hover:shadow-lg transition-all duration-300`}>
+        <div className="am-surface am-rep-card p-4 sm:p-6">
           <h3 className="text-base sm:text-lg font-medium mb-3 sm:mb-4 flex items-center">
             <i className={`fas fa-history mr-2 text-sm sm:text-base ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}></i>
             Report History
           </h3>
 
           {reportHistory.length === 0 ? (
-            <div className={`flex flex-col items-center justify-center py-10 ${darkMode ? 'bg-slate-800/60' : 'bg-gray-50'} rounded-lg border ${darkMode ? 'border-slate-700' : 'border-gray-200'}`}>
+            <div className="am-rep-empty flex flex-col items-center justify-center py-10">
               <FaFilePdf className={`text-4xl mb-3 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`} />
               <p className={`${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>No reports generated yet.</p>
               <p className={`mt-2 text-sm ${darkMode ? 'text-gray-500' : 'text-gray-600'}`}>Generate your first report using the options above.</p>
@@ -681,7 +681,7 @@ const Reports = () => {
           ) : (
             <div className="space-y-3 sm:space-y-4">
               {/* Desktop Table Header - Hidden on Mobile */}
-              <div className={`hidden lg:flex items-center justify-between py-3 px-4 ${darkMode ? 'bg-slate-800/60' : 'bg-white'} rounded-lg border ${darkMode ? 'border-slate-700' : 'border-gray-200'} mb-2`}>
+              <div className="am-rep-head hidden lg:flex items-center justify-between py-2 px-4">
                 <div className="grid grid-cols-12 gap-2 w-full text-sm font-medium">
                   <div className="col-span-4">Report Name</div>
                   <div className="col-span-2">Date</div>
@@ -695,12 +695,12 @@ const Reports = () => {
                 {reportHistory.map((report, index) => (
                   <div
                     key={report.id}
-                    className={`flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-2 ${darkMode ? 'bg-slate-800/40 hover:bg-slate-800/60' : 'bg-white hover:bg-gray-50'} p-3 sm:p-4 rounded-lg border ${darkMode ? 'border-slate-700/50' : 'border-gray-200'} transition-all duration-300 hover:shadow-md relative overflow-hidden group`}
+                    className="am-rep-row flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-2 p-3 sm:p-4 relative overflow-hidden group"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
                     {/* Mobile & Desktop: Report Name and Icon */}
                     <div className="lg:col-span-4 flex items-center relative z-10">
-                      <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center mr-3 ${darkMode ? 'bg-slate-700' : 'bg-gray-200'}`}>
+                      <div className="am-rep-ico flex-shrink-0 w-10 h-10 flex items-center justify-center mr-3">
                         <FaFilePdf size={18} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -715,7 +715,7 @@ const Reports = () => {
                         <i className="fas fa-calendar text-xs opacity-70"></i>
                         <span>{new Date(report.date).toLocaleDateString()}</span>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-gray-200 dark:bg-gray-700">{report.type}</span>
+                      <span className="am-chip">{report.type}</span>
                       <div className="flex items-center gap-1">
                         <i className="fas fa-user text-xs opacity-70"></i>
                         <span className="truncate max-w-[120px]">{report.generatedBy}</span>
@@ -729,7 +729,7 @@ const Reports = () => {
 
                     {/* Desktop: Type Column */}
                     <div className="hidden lg:flex lg:col-span-2 items-center relative z-10">
-                      <span className="text-xs px-2 py-1 rounded bg-gray-200 dark:bg-gray-700">{report.type}</span>
+                      <span className="am-chip">{report.type}</span>
                     </div>
 
                     {/* Desktop: Author Column */}
@@ -757,7 +757,7 @@ const Reports = () => {
                               link.click();
                             }
                           }}
-                          className={`p-2 sm:p-2.5 rounded-lg ${darkMode ? 'bg-green-900/20 hover:bg-green-800/40 text-green-400' : 'bg-green-50 hover:bg-green-100 text-green-600'} transition-colors backdrop-blur-sm flex items-center gap-1`}
+                          className="am-rep-act is-dl flex items-center gap-1"
                           aria-label="Download"
                           title="Download"
                         >
@@ -767,7 +767,7 @@ const Reports = () => {
                       )}
                       <button 
                         onClick={() => openPreviewModal(report)} 
-                        className={`p-2 sm:p-2.5 rounded-lg ${darkMode ? 'text-blue-400 hover:bg-blue-900/20' : 'text-blue-600 hover:bg-blue-100'} flex items-center gap-1`}
+                        className="am-rep-act flex items-center gap-1"
                         title="Preview"
                       >
                         <FaEye size={14} />
@@ -775,7 +775,7 @@ const Reports = () => {
                       </button>
                       <button 
                         onClick={() => { if (window.confirm('Are you sure you want to delete this report?')) deleteReport(report.id); }} 
-                        className={`p-2 sm:p-2.5 rounded-lg ${darkMode ? 'text-red-400 hover:bg-red-900/20' : 'text-red-600 hover:bg-red-100'} flex items-center gap-1`}
+                        className="am-rep-act is-del flex items-center gap-1"
                         title="Delete"
                       >
                         <FaTimesCircle size={14} />
