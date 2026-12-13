@@ -60,7 +60,24 @@ const ReportModal = ({
   const [activeTab, setActiveTab] = useState(initialTab);
   const [shareEmail, setShareEmail] = useState('');
   const [shareLink, setShareLink] = useState('');
+  const [shareNote, setShareNote] = useState('');
+  const [sendToDirectors, setSendToDirectors] = useState(true);
+  const [directorCount, setDirectorCount] = useState(null);
+  const [sending, setSending] = useState(false);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    (async () => {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const res = await fetch('/api/send-report', { headers: { Authorization: `Bearer ${sessionData?.session?.access_token || ''}` } });
+        const out = await res.json().catch(() => ({}));
+        setDirectorCount(out.success ? out.directors : null);
+        if (out.success && !out.directors) setSendToDirectors(false);
+      } catch { setDirectorCount(null); }
+    })();
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && reportData) {
@@ -71,13 +88,36 @@ const ReportModal = ({
 
   if (!isOpen) return null;
 
-  const handleEmailShare = (e) => {
+  const handleEmailShare = async (e) => {
     e.preventDefault();
-    if (shareEmail) {
-      const subject = encodeURIComponent(`Yeguaa Hotel Report: ${reportData?.name || 'Report'}`);
-      const body = encodeURIComponent(`Here is the ${reportData?.name || 'report'} you requested. Access it at: ${shareLink}`);
-      window.open(`mailto:${shareEmail}?subject=${subject}&body=${body}`);
+    const extra = shareEmail.split(/[,;\s]+/).map((v) => v.trim()).filter(Boolean);
+    if (!extra.length && !sendToDirectors) { toast.error('Add a recipient or tick owner and directors'); return; }
+    const pdf = reportData?.fileContent || reportData?.previewData;
+    if (!pdf || !String(pdf).startsWith('data:application/pdf')) { toast.error('Only PDF reports can be emailed'); return; }
+    setSending(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const res = await fetch('/api/send-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionData?.session?.access_token || ''}` },
+        body: JSON.stringify({
+          to: extra,
+          includeDirectors: sendToDirectors,
+          reportName: reportData?.name || 'Report',
+          filename: reportData?.filename || `${reportData?.name || 'report'}.pdf`,
+          pdfBase64: pdf,
+          note: shareNote,
+        }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.success) throw new Error(out.error || 'Could not send the report');
+      toast.success(`Report emailed to ${out.sent} recipient${out.sent === 1 ? '' : 's'}`);
       setShareEmail('');
+      setShareNote('');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -172,18 +212,30 @@ const ReportModal = ({
             {/* Share Content */}
             <div>
               <h3 className="text-lg font-medium mb-2">Share via Email</h3>
-              <form onSubmit={handleEmailShare} className="flex items-center gap-2">
+              <form onSubmit={handleEmailShare} className="space-y-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={sendToDirectors} disabled={directorCount === 0} onChange={(e) => setSendToDirectors(e.target.checked)} />
+                  Send to the owner and directors{directorCount === 0 ? ' (none configured: set REPORT_RECIPIENTS on the server)' : directorCount ? ` (${directorCount} address${directorCount === 1 ? '' : 'es'})` : ''}
+                </label>
                 <input
-                  type="email"
+                  type="text"
                   value={shareEmail}
                   onChange={(e) => setShareEmail(e.target.value)}
-                  placeholder="Enter recipient's email"
-                  className="am-field flex-1"
-                  required
+                  placeholder="Other recipients (separate several with commas)"
+                  className="am-field w-full"
                 />
-                <button type="submit" className="am-btn am-btn-primary">
-                  <FaEnvelope className="mr-2 inline" /> Send
-                </button>
+                <textarea
+                  value={shareNote}
+                  onChange={(e) => setShareNote(e.target.value)}
+                  rows={2}
+                  placeholder="Optional message"
+                  className="am-field w-full"
+                />
+                <div className="flex justify-end">
+                  <button type="submit" disabled={sending} className="am-btn am-btn-primary">
+                    <FaEnvelope className="mr-2 inline" /> {sending ? 'Sending…' : 'Send report (PDF attached)'}
+                  </button>
+                </div>
               </form>
             </div>
           </div>

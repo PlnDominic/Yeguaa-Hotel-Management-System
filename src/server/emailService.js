@@ -286,6 +286,34 @@ const sendAlertEmail = async ({ to, subject, text, html }) => {
   }
 };
 
+/** Owner and directors who receive board reports: REPORT_RECIPIENTS (comma separated emails). */
+const reportRecipientsFromEnv = () => String(process.env.REPORT_RECIPIENTS || '')
+  .split(/[,;\s]+/).map((e) => e.trim()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+
+/** Email a report (PDF attached) to one or more recipients. Never throws. */
+const sendReportEmail = async ({ to, reportName, filename, pdfBase64, note, sentBy }) => {
+  try {
+    const transporter = createTransporter();
+    if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
+    const hotel = process.env.HOTEL_NAME || 'Yeguaa Hotel';
+    const name = reportName || 'Report';
+    const text = `${hotel} - ${name}\n\n${note ? note + '\n\n' : ''}The report is attached as a PDF.${sentBy ? `\n\nShared by ${sentBy}.` : ''}`;
+    const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1c1c1e">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">
+<div style="background:#FA243C;color:#fff;padding:28px 30px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">${esc(hotel)}</div><h1 style="margin:6px 0 0;font-size:24px">${esc(name)}</h1></div>
+<div style="padding:28px 30px"><p style="margin:0 0 14px">Please find the report attached as a PDF.</p>${note ? `<p style="margin:0 0 14px;white-space:pre-wrap">${esc(note)}</p>` : ''}${sentBy ? `<p style="margin:0;color:#6b6b70">Shared by ${esc(sentBy)}</p>` : ''}</div>
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)} &middot; Confidential</div></div></body></html>`;
+    const info = await transporter.sendMail({
+      from: `"Yeguaa Hotel Management System" <${process.env.EMAIL_USER}>`,
+      to, subject: `${hotel} report: ${name}`, text, html,
+      attachments: pdfBase64 ? [{ filename: filename || 'report.pdf', content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }] : [],
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDay = (d) => {
   const t = new Date(d);
@@ -388,6 +416,8 @@ const sendStayNotifications = async (details, sendGuest = sendReservationConfirm
 module.exports = {
   sendApprovalEmail,
   sendAlertEmail,
+  sendReportEmail,
+  reportRecipientsFromEnv,
   sendReservationConfirmation,
   sendStayNotifications,
   testEmailConfig
