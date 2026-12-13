@@ -1,128 +1,175 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { FaLock, FaUnlock, FaMoon } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import supabase from '../supabaseClient';
+import { useTheme } from '../context/ThemeContext';
+import { useUser } from '../context/UserContext';
+import useMyFrontDeskDay from '../hooks/useMyFrontDeskDay';
+import { accraDate } from '../hooks/useMyDay';
+import FrontDeskDayPayments from './FrontDeskDayPayments';
 
-const money = (n) => `₵${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
+const METHOD_LABEL = { cash: 'Cash', card: 'Card', mobile_money: 'Mobile money', bank: 'Bank', room_charge: 'Room charge' };
+const label = (m) => METHOD_LABEL[m] || String(m).replace('_', ' ');
 
-/** Front desk End of Day: blind count of cash / mobile money / card, handover notes, then close the shift. */
-const FrontDeskEndOfDay = ({ onClose, dark, inline = false }) => {
-  const [snap, setSnap] = useState(null);
-  const [counts, setCounts] = useState({ cash: '', momo: '', card: '' });
+// "Close my day": each receptionist closes only their own day. At 12:00 AM Ghana time every day closes by itself.
+// Managers see everyone's closes and can reopen a day (with a reason, which is logged). Same flow as the bar's End of Day.
+const FrontDeskEndOfDay = ({ onChanged }) => {
+  const { theme } = useTheme();
+  const { currentUser } = useUser();
+  const dark = theme === 'dark';
+  const { summary, reload, sweep } = useMyFrontDeskDay();
+  const [counted, setCounted] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-  const [history, setHistory] = useState([]);
+  const [confirming, setConfirming] = useState(false);
+  const [closes, setCloses] = useState([]);
+  const [log, setLog] = useState([]);
+  const [viewing, setViewing] = useState(null);
+  const isManager = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
+  const canSeeAll = isManager || currentUser?.role === 'accountant';
 
-  const load = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc('frontdesk_day_snapshot');
-    if (err) setError(err.message); else setSnap(data);
-  }, []);
-  const loadHistory = useCallback(async () => {
-    const { data } = await supabase.from('frontdesk_day_closes').select('*').order('created_at', { ascending: false }).limit(30);
-    setHistory(data || []);
-  }, []);
-  useEffect(() => { load(); loadHistory(); }, [load, loadHistory]);
+  const loadAll = useCallback(async () => {
+    if (!canSeeAll) return;
+    const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    const [{ data: c }, { data: l }] = await Promise.all([
+      supabase.from('frontdesk_closes').select('*').gte('business_date', since).order('business_date', { ascending: false }).order('user_name'),
+      supabase.from('frontdesk_close_log').select('*').order('at', { ascending: false }).limit(15),
+    ]);
+    setCloses(c || []); setLog(l || []);
+  }, [canSeeAll]);
+  useEffect(() => { loadAll(); }, [loadAll, summary?.closed]);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!window.confirm('Close your end of day? The count cannot be changed afterwards.')) return;
-    setBusy(true); setError('');
-    const { data, error: err } = await supabase.rpc('frontdesk_end_of_day', {
-      p_counted_cash: Number(counts.cash) || 0, p_counted_momo: Number(counts.momo) || 0, p_counted_card: Number(counts.card) || 0, p_notes: notes.trim() || null,
-    });
-    setBusy(false);
-    if (err) { setError(err.message); return; }
-    setResult(data);
-    toast.success('End of day submitted. Management has been notified.');
-    loadHistory();
+  const close = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc('close_my_frontdesk_day', { p_cash_counted: counted === '' ? null : Number(counted), p_notes: notes.trim() || null });
+    setBusy(false); setConfirming(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Your day is closed');
+    setCounted(''); setNotes('');
+    await reload(); loadAll(); onChanged?.();
   };
 
-  const field = `w-full rounded-lg border px-3 py-2 text-sm ${dark ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white text-gray-900'}`;
-  const stat = (label, value) => (
-    <div className={`rounded-lg px-3 py-2 ${dark ? 'bg-gray-700' : 'bg-gray-100'}`}><div className="text-xs opacity-70">{label}</div><div className="text-lg font-semibold">{value ?? '-'}</div></div>
-  );
+  const reopen = async (row) => {
+    const reason = window.prompt(`Reopen ${row.user_name || 'this receptionist'}'s ${row.business_date}? Give a reason (it is logged):`);
+    if (!reason) return;
+    const { error } = await supabase.rpc('reopen_frontdesk_day', { p_date: row.business_date, p_user: row.user_id, p_reason: reason });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Day reopened');
+    await sweep(); loadAll(); onChanged?.();
+  };
 
-  const body = (
-    <>
-        <h3 className="text-lg font-bold">Front desk end of day</h3>
-        {result ? (
-          <div className="mt-3 space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2">
-              {stat('Expected cash', money(result.expected_cash))}
-              {stat('Expected mobile money', money(result.expected_momo))}
-              {stat('Expected card', money(result.expected_card))}
-              {stat('Difference', money(result.variance))}
-            </div>
-            <p className={Number(result.variance) === 0 ? 'text-green-600' : 'text-red-500'}>
-              {Number(result.variance) === 0 ? 'Your count balances.' : Number(result.variance) < 0 ? `You are short by ${money(-result.variance)}.` : `You are over by ${money(result.variance)}.`}
-            </p>
-            <button type="button" onClick={() => { if (inline) { setResult(null); setCounts({ cash: '', momo: '', card: '' }); setNotes(''); load(); } else onClose(); }} className="w-full rounded-lg bg-red-600 py-2 font-semibold text-white hover:bg-red-700">{inline ? 'Start another close' : 'Done'}</button>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="mt-3 space-y-3">
-            <p className="text-sm opacity-70">Since {snap?.last_close ? 'your last close' : 'the start of today'}. Count what you are holding, then close the shift.</p>
-            {snap && (
-              <div className="grid grid-cols-3 gap-2">
-                {stat('Payments taken', snap.payments_count)}
-                {stat('Check-ins', snap.check_ins)}
-                {stat('Check-outs', snap.check_outs)}
-                {stat('New bookings', snap.new_reservations)}
-                {stat('In house', snap.in_house)}
-                {stat('Arrivals waiting', snap.arrivals_pending)}
-              </div>
-            )}
-            {snap && Number(snap.departures_due) > 0 && <p className="text-sm text-amber-500">{snap.departures_due} guest(s) are due to leave and not checked out yet. Mention them in the handover.</p>}
-            <div className="grid grid-cols-3 gap-2">
-              <label className="text-sm">Cash (₵)<input className={field} type="number" min="0" step="0.01" value={counts.cash} onChange={(e) => setCounts({ ...counts, cash: e.target.value })} placeholder="0.00" /></label>
-              <label className="text-sm">Mobile money (₵)<input className={field} type="number" min="0" step="0.01" value={counts.momo} onChange={(e) => setCounts({ ...counts, momo: e.target.value })} placeholder="0.00" /></label>
-              <label className="text-sm">Card (₵)<input className={field} type="number" min="0" step="0.01" value={counts.card} onChange={(e) => setCounts({ ...counts, card: e.target.value })} placeholder="0.00" /></label>
-            </div>
-            <label className="block text-sm">Handover notes for the next shift and management (optional)
-              <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Room 12 guest will pay tomorrow; AC in room 5 reported" />
-            </label>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            <div className="flex gap-3">
-              <button type="submit" disabled={busy || !snap} className="flex-1 rounded-lg bg-red-600 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-50">{busy ? 'Closing…' : 'Close end of day'}</button>
-              {!inline && <button type="button" onClick={onClose} className={`flex-1 rounded-lg border py-2 ${dark ? 'border-gray-600' : 'border-gray-300'}`}>Cancel</button>}
-            </div>
-          </form>
-        )}
-    </>
-  );
+  const card = `rounded-xl shadow-sm p-4 sm:p-5 ${dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'}`;
+  const muted = dark ? 'text-gray-400' : 'text-gray-500';
+  const field = `rounded-lg border px-3 py-2 text-sm ${dark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-gray-50 border-gray-300'}`;
+  const th = `px-3 py-2 text-left text-xs uppercase tracking-wider ${muted}`;
+  const cash = Number(summary?.by_method?.cash) || 0;
+  const diff = counted === '' ? null : Number(counted) - cash;
 
-  const historyList = history.length > 0 && (
-    <div className="mt-6">
-      <h4 className="mb-2 text-sm font-semibold opacity-80">Previous closes</h4>
-      <div className="space-y-2">
-        {history.map((h) => (
-          <div key={h.id} className={`rounded-lg px-3 py-2 text-sm ${dark ? 'bg-gray-700' : 'bg-gray-100'}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <b>{h.business_date} · {new Date(h.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {h.closed_by_name || 'Front desk'}</b>
-              <span className={Number(h.variance) === 0 ? 'text-green-600' : 'text-red-500'}>
-                {Number(h.variance) === 0 ? 'Balanced' : Number(h.variance) < 0 ? `Short ${money(-h.variance)}` : `Over ${money(h.variance)}`}
-              </span>
-            </div>
-            <div className="opacity-70">Counted {money(Number(h.counted_cash) + Number(h.counted_momo) + Number(h.counted_card))} of {money(Number(h.expected_cash) + Number(h.expected_momo) + Number(h.expected_card))}{h.notes ? ` · ${h.notes}` : ''}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
-  if (inline) {
-    return (
-      <div className={`mx-auto max-w-2xl rounded-xl p-5 ${dark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}`}>
-        {body}
-        {historyList}
-      </div>
-    );
-  }
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className={`max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl p-5 shadow-2xl ${dark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}`}>
-        {body}
+    <div className="mt-4 space-y-4">
+      <div className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold flex items-center"><FaMoon className="mr-2" /> My day — {summary?.business_date || accraDate()}</h2>
+          <span className={`text-xs ${muted}`}>All days close automatically at 12:00 AM (Ghana time).</span>
+        </div>
+        <p className={`text-sm mt-1 ${muted}`}>Receptionist: <strong>{summary?.user_name || currentUser?.fullName || '—'}</strong>. Only the payments you took are counted and closed.</p>
+
+        {summary && (
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><div className={`text-xs ${muted}`}>Collected</div><div className="text-xl font-bold">{money(summary.gross_total)}</div><div className={`text-xs ${muted}`}>{summary.payments_count} payments</div></div>
+            {Object.entries(summary.by_method || {}).map(([m, v]) => (
+              <div key={m}><div className={`text-xs ${muted}`}>{label(m)}</div><div className="text-xl font-bold">{money(v)}</div></div>
+            ))}
+            <div><div className={`text-xs ${muted}`}>Check-ins</div><div className="text-xl font-bold">{summary.check_ins}</div></div>
+            <div><div className={`text-xs ${muted}`}>Check-outs</div><div className="text-xl font-bold">{summary.check_outs}</div></div>
+            <div><div className={`text-xs ${muted}`}>In house</div><div className="text-xl font-bold">{summary.in_house}</div></div>
+            <div><div className={`text-xs ${muted}`}>Arrivals waiting</div><div className="text-xl font-bold">{summary.arrivals_pending}</div></div>
+            <div><div className={`text-xs ${muted}`}>Still in house past check-out</div><div className="text-xl font-bold">{summary.departures_due}</div><div className={`text-xs ${muted}`}>carry over</div></div>
+          </div>
+        )}
+
+        {summary?.closed ? (
+          <p className="mt-4 text-sm flex items-center text-green-600"><FaLock className="mr-2" /> You have closed your day. No more payments can be recorded until a manager reopens it.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-sm">
+                <span className={`block text-xs mb-1 ${muted}`}>Cash in hand (optional)</span>
+                <input type="number" min="0" step="0.01" value={counted} onChange={(e) => setCounted(e.target.value)} className={`${field} w-40`} placeholder={cash.toFixed(2)} />
+              </label>
+              {diff !== null && Number.isFinite(diff) && (
+                <span className={`text-sm font-medium ${Math.abs(diff) < 0.005 ? 'text-green-600' : diff < 0 ? 'text-red-600' : 'text-amber-600'}`}>
+                  {Math.abs(diff) < 0.005 ? 'Cash balances' : diff < 0 ? `Short ${money(-diff)}` : `Over ${money(diff)}`}
+                </span>
+              )}
+              {!confirming ? (
+                <button type="button" onClick={() => setConfirming(true)} disabled={!summary} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium disabled:opacity-50">Close my day</button>
+              ) : (
+                <span className="flex items-center gap-2 text-sm">
+                  Close for good today?
+                  <button type="button" onClick={close} disabled={busy} className="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium disabled:opacity-50">{busy ? 'Closing…' : 'Yes, close'}</button>
+                  <button type="button" onClick={() => setConfirming(false)} className="px-3 py-2 rounded-lg border">Cancel</button>
+                </span>
+              )}
+            </div>
+            <label className="block text-sm">
+              <span className={`block text-xs mb-1 ${muted}`}>Handover notes for the next shift and management (optional)</span>
+              <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${field} w-full`} placeholder="e.g. Room 12 guest will pay tomorrow" />
+            </label>
+          </div>
+        )}
+        {!summary?.closed && summary?.departures_due > 0 && <p className={`text-xs mt-2 ${muted}`}>{summary.departures_due} guest(s) are past their check-out date and still in house. They stay open for tomorrow.</p>}
       </div>
+
+      <div className={card}>
+        <h3 className="font-bold mb-3">My payments — {summary?.business_date || accraDate()}</h3>
+        <FrontDeskDayPayments date={summary?.business_date || accraDate()} userId={summary?.user_id} dark={dark} reloadKey={`${summary?.payments_count}-${summary?.closed}`} />
+      </div>
+
+      {canSeeAll && (
+        <div className={card}>
+          <h3 className="font-bold mb-2">Front desk closes — last 7 days</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr><th className={th}>Date</th><th className={th}>Receptionist</th><th className={th}>Collected</th><th className={th}>Cash</th><th className={th}>Counted</th><th className={th}>Over / short</th><th className={th}>Check-ins / outs</th><th className={th}>Handover</th><th className={th}>How</th><th className={th} /></tr></thead>
+              <tbody>
+                {closes.length === 0 && <tr><td colSpan={10} className={`px-3 py-4 ${muted}`}>No closes yet.</td></tr>}
+                {closes.map((r) => (
+                  <tr key={r.id} className={`border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`}>
+                    <td className="px-3 py-2">{r.business_date}</td>
+                    <td className="px-3 py-2">{r.user_name || '—'}</td>
+                    <td className="px-3 py-2">{money(r.gross_total)}</td>
+                    <td className="px-3 py-2">{money(r.by_method?.cash)}</td>
+                    <td className="px-3 py-2">{r.cash_counted == null ? '—' : money(r.cash_counted)}</td>
+                    <td className={`px-3 py-2 ${r.over_short < 0 ? 'text-red-600' : ''}`}>{r.over_short == null ? '—' : money(r.over_short)}</td>
+                    <td className="px-3 py-2">{r.check_ins} / {r.check_outs}</td>
+                    <td className="px-3 py-2 max-w-[220px] truncate" title={r.notes || ''}>{r.notes || '—'}</td>
+                    <td className="px-3 py-2">{r.close_type === 'auto' ? 'Midnight' : 'Manual'}</td>
+                    <td className="px-3 py-2 whitespace-nowrap"><button type="button" onClick={() => setViewing(viewing?.id === r.id ? null : r)} className="text-blue-600 hover:underline mr-3">{viewing?.id === r.id ? 'Hide payments' : 'Payments'}</button>{isManager && <button type="button" onClick={() => reopen(r)} className="text-blue-600 hover:underline inline-flex items-center"><FaUnlock className="mr-1" size={11} /> Reopen</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {viewing && (
+            <div className="mt-4">
+              <h4 className="font-semibold mb-2">{viewing.user_name || 'Receptionist'} — payments on {viewing.business_date}</h4>
+              <FrontDeskDayPayments date={viewing.business_date} userId={viewing.user_id} dark={dark} />
+            </div>
+          )}
+          {log.length > 0 && (
+            <details className="mt-4">
+              <summary className={`cursor-pointer text-sm ${muted}`}>Audit log</summary>
+              <ul className="mt-2 text-xs space-y-1">
+                {log.map((l) => (
+                  <li key={l.id} className={muted}>{new Date(l.at).toLocaleString()} · {l.business_date} · {l.action}{l.reason ? ` — ${l.reason}` : ''}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -13,7 +13,7 @@ const ReservationsPage = () => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [tab, setTab] = useState('reservations');
+  const [tab, setTab] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'eod' ? 'eod' : 'reservations'));
   const { refreshData } = useRoomReservation();
 
   const handleAddReservation = (newReservation) => {
@@ -41,7 +41,7 @@ const ReservationsPage = () => {
               <i className="fas fa-moon" /> End of Day
             </button>
           </div>
-          {tab === 'eod' && <FrontDeskEndOfDay inline dark={isDarkMode} />}
+          {tab === 'eod' && <FrontDeskEndOfDay />}
           {tab === 'reservations' && (<>
           <div className="reservations-header">
             {can('reservations', 'create') && (

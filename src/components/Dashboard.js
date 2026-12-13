@@ -16,7 +16,6 @@ import { format, isToday, parseISO } from 'date-fns';
 import { StepModal, Step, Field, DateInput, ReviewList } from './ui/StepModal';
 import '../styles/Dashboard.css';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
-import FrontDeskEndOfDay from './FrontDeskEndOfDay';
 
 const toNumber = (value) => {
   if (typeof value === 'number') {
@@ -271,7 +270,6 @@ const Dashboard = () => {
   });
   const [restaurantDateRange, setRestaurantDateRange] = useState('all'); // 'today', 'week', 'month', 'all'
   const [deskTab, setDeskTab] = useState('rooms');
-  const [showFrontDeskEod, setShowFrontDeskEod] = useState(false);
 
   // Stats calculation with defensive coding - use contextRooms as primary source
   const activeRooms = contextRooms && contextRooms.length > 0 ? contextRooms : rooms;
@@ -1989,11 +1987,10 @@ const Dashboard = () => {
               <div className="db-card">
                 <div className="flex items-center justify-between gap-3">
                   <span className="db-label">Front Desk</span>
-                  <button type="button" onClick={() => setShowFrontDeskEod(true)} className="am-btn am-btn-ghost">
+                  <button type="button" onClick={() => navigate('/reservations?tab=eod')} className="am-btn am-btn-ghost">
                     <i className="fas fa-moon" /> End of Day
                   </button>
                 </div>
-                {showFrontDeskEod && <FrontDeskEndOfDay dark={theme === 'dark'} onClose={() => setShowFrontDeskEod(false)} />}
                 <div className="db-tabs mt-6">
                   {tabs.map(([id, label]) => (
                     <button key={id} type="button" aria-pressed={deskTab === id} onClick={() => setDeskTab(id)} className={`db-tab ${deskTab === id ? 'active' : ''}`}>{label}</button>
