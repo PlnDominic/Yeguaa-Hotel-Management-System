@@ -559,7 +559,7 @@ const SettingsPage = () => {
 
   return (
     <DashboardLayout title="Settings" activeLink="Settings">
-      <div className="max-w-6xl mx-auto">
+      <div className="borderless-form max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Settings</h1>
