@@ -619,7 +619,7 @@ const StaffTimeAttendancePage = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-900 dark:bg-gray-900 light:bg-gray-100" >
+    <div className="borderless-form min-h-screen flex flex-col bg-gray-900 dark:bg-gray-900 light:bg-gray-100" >
       <div className="min-h-screen bg-gray-900 dark:bg-gray-900 light:bg-gray-100 text-white dark:text-white light:text-gray-800 staff-time-attendance-page">
         {/* Enhanced header with solid color and better spacing */}
         <div className="bg-gray-900 dark:bg-gray-900 light:bg-white px-8 py-4 flex flex-col md:flex-row justify-between items-center border-b border-gray-700 dark:border-gray-700 light:border-gray-200 shadow-sm">
