@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/alerts/dispatch", "schedule": "0 7 * * *" }]
+  "crons": [
+    { "path": "/api/alerts/dispatch", "schedule": "0 7 * * *" },
+    { "path": "/api/reports/monthly-board", "schedule": "0 6 1 * *" }
+  ]
 }
