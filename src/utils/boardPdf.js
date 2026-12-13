@@ -95,7 +95,7 @@ const paragraph = (doc, margin, y, text) => {
   const lines = doc.splitTextToSize(text, doc.internal.pageSize.width - margin * 2);
   y = room(doc, margin, y, lines.length * 5.5 + 4);
   doc.text(lines, margin, y);
-  return y + lines.length * 5.5 + 6;
+  return y + lines.length * 5.5 + 3;
 };
 
 export const coverPage = (doc, logo, periodText, preparedBy) => {
@@ -176,6 +176,129 @@ export async function fetchBoardData(supabase, startDate, endDate) {
     staff, schedules, pool, supermarket, tickets, housekeeping, supplierInvoices, payrollRuns, leaves, expenses, flags, deptStock, accounts, bankAccounts };
 }
 
+// ---------- charts (drawn natively, no images) ----------
+const PALETTE = [[250, 36, 60], [29, 29, 31], [255, 159, 10], [52, 199, 89], [10, 132, 255], [175, 82, 222], [142, 142, 147], [90, 200, 250]];
+const short = (t, n) => { const x = String(t ?? ''); return x.length > n ? `${x.slice(0, n - 1)}...` : x; };
+const compact = (v) => { const n = Math.abs(v); const sign = v < 0 ? '-' : ''; if (n >= 1e6) return `${sign}${(n / 1e6).toFixed(1)}m`; if (n >= 1e3) return `${sign}${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k`; return `${sign}${Math.round(n)}`; };
+
+const chartTitle = (doc, x, y, title) => {
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...C.dark);
+  doc.text(title, x, y);
+};
+const empty = (doc, x, y, w, h) => {
+  doc.setFillColor(...C.light); doc.roundedRect(x, y, w, h, 3, 3, 'F');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...C.grey);
+  doc.text('No data for this period', x + w / 2, y + h / 2, { align: 'center' });
+};
+
+/** Vertical bar chart. items: [{ label, value, color? }]. Negative values hang below the axis in red. */
+export const barChart = (doc, x, y, w, h, title, items, fmt = compact) => {
+  chartTitle(doc, x, y, title);
+  const top = y + 6; const ch = h - 6 - 12; // room for labels
+  const data = items.filter((i) => i && Number.isFinite(i.value));
+  if (!data.length || data.every((i) => !i.value)) return empty(doc, x, top, w, h - 6);
+  const max = Math.max(...data.map((i) => i.value), 0); const min = Math.min(...data.map((i) => i.value), 0);
+  const span = (max - min) || 1; const zero = top + (max / span) * ch;
+  doc.setDrawColor(...C.line); doc.setLineWidth(0.2);
+  [0, 0.5, 1].forEach((f) => doc.line(x, top + f * ch, x + w, top + f * ch));
+  const bw = Math.min(14, (w / data.length) * 0.6); const step = w / data.length;
+  data.forEach((it, i) => {
+    const bx = x + step * i + (step - bw) / 2;
+    const bh = (Math.abs(it.value) / span) * ch;
+    doc.setFillColor(...(it.value < 0 ? C.primary : it.color || PALETTE[i % PALETTE.length]));
+    if (it.value >= 0) doc.roundedRect(bx, zero - bh, bw, Math.max(bh, 0.4), 0.8, 0.8, 'F'); else doc.roundedRect(bx, zero, bw, Math.max(bh, 0.4), 0.8, 0.8, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...C.dark);
+    doc.text(fmt(it.value), bx + bw / 2, it.value >= 0 ? zero - bh - 1.2 : zero + bh + 3, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...C.grey);
+    doc.text(short(it.label, Math.max(7, Math.floor(step / 1.35))), bx + bw / 2, top + ch + 5, { align: 'center' });
+  });
+  return null;
+};
+
+/** Horizontal bars: good for long labels such as item names. */
+export const hBarChart = (doc, x, y, w, h, title, items, fmt = compact) => {
+  chartTitle(doc, x, y, title);
+  const data = items.filter((i) => i.value > 0).slice(0, 8);
+  if (!data.length) return empty(doc, x, y + 6, w, h - 6);
+  const max = Math.max(...data.map((i) => i.value)); const rowH = Math.min(8, (h - 8) / data.length); const lab = w * 0.38;
+  data.forEach((it, i) => {
+    const ry = y + 8 + i * rowH;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...C.dark);
+    doc.text(short(it.label, 22), x, ry + rowH * 0.6);
+    const bw = ((w - lab - 18) * it.value) / max;
+    doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.roundedRect(x + lab, ry + 0.8, Math.max(bw, 0.6), rowH * 0.6, 0.8, 0.8, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.text(fmt(it.value), x + lab + bw + 1.5, ry + rowH * 0.6);
+  });
+  return null;
+};
+
+/** Pie chart with a legend. slices: [{ label, value }]. */
+export const pieChart = (doc, x, y, w, h, title, slices, fmt = compact) => {
+  chartTitle(doc, x, y, title);
+  const data = slices.filter((s) => s.value > 0);
+  const total = data.reduce((t, s) => t + s.value, 0);
+  if (!total) return empty(doc, x, y + 6, w, h - 6);
+  const r = Math.min(h - 10, w * 0.4) / 2; const cx = x + r + 1; const cy = y + 8 + r;
+  let a0 = -Math.PI / 2;
+  if (data.length === 1) { doc.setFillColor(...PALETTE[0]); doc.circle(cx, cy, r, 'F'); }
+  else data.forEach((s, i) => {
+    const sweep = (s.value / total) * Math.PI * 2;
+    const steps = Math.max(2, Math.ceil(sweep / 0.12));
+    const pts = [[cx, cy]];
+    for (let k = 0; k <= steps; k += 1) pts.push([cx + r * Math.cos(a0 + (sweep * k) / steps), cy + r * Math.sin(a0 + (sweep * k) / steps)]);
+    const rel = pts.slice(1).map((p, k) => [p[0] - pts[k][0], p[1] - pts[k][1]]);
+    doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.4);
+    doc.lines(rel, pts[0][0], pts[0][1], [1, 1], 'FD', true);
+    a0 += sweep;
+  });
+  const lx = cx + r + 6;
+  data.slice(0, 8).forEach((s, i) => {
+    const ly = y + 11 + i * 6.2;
+    doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.roundedRect(lx, ly - 2.6, 3, 3, 0.6, 0.6, 'F');
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...C.dark);
+    doc.text(`${short(s.label, 12)}  ${((s.value / total) * 100).toFixed(0)}%`, lx + 5, ly);
+    if (x + w - lx > 52) { doc.setTextColor(...C.grey); doc.text(fmt(s.value), x + w, ly, { align: 'right' }); }
+  });
+  return null;
+};
+
+/** Line chart. series: [{ name, values, color }], labels: x labels (first, middle and last are drawn). */
+export const lineChart = (doc, x, y, w, h, title, labels, series, fmt = compact) => {
+  chartTitle(doc, x, y, title);
+  const top = y + 6; const ch = h - 6 - 10;
+  const all = series.flatMap((s) => s.values);
+  if (!labels.length || !all.some((v) => v)) return empty(doc, x, top, w, h - 6);
+  const max = Math.max(...all, 1); const left = 12; const pw = w - left;
+  doc.setDrawColor(...C.line); doc.setLineWidth(0.2); doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...C.grey);
+  [0, 0.5, 1].forEach((f) => { const gy = top + ch - f * ch; doc.line(x + left, gy, x + w, gy); doc.text(fmt(max * f), x + left - 1.5, gy + 1, { align: 'right' }); });
+  const px = (i) => x + left + (labels.length === 1 ? pw / 2 : (pw * i) / (labels.length - 1));
+  const py = (v) => top + ch - (v / max) * ch;
+  series.forEach((s, si) => {
+    const col = s.color || PALETTE[si % PALETTE.length];
+    doc.setDrawColor(...col); doc.setLineWidth(0.7);
+    for (let i = 1; i < s.values.length; i += 1) doc.line(px(i - 1), py(s.values[i - 1]), px(i), py(s.values[i]));
+    if (s.values.length <= 31) { doc.setFillColor(...col); s.values.forEach((v, i) => doc.circle(px(i), py(v), 0.7, 'F')); }
+  });
+  [0, Math.floor((labels.length - 1) / 2), labels.length - 1].forEach((i, k) => { doc.setFontSize(6.5); doc.setTextColor(...C.grey); doc.text(String(labels[i]), px(i), top + ch + 5, { align: k === 0 ? 'left' : k === 2 ? 'right' : 'center' }); });
+  if (series.length > 1) series.forEach((s, si) => { const lx = x + left + si * 34; doc.setFillColor(...(s.color || PALETTE[si % PALETTE.length])); doc.rect(lx, top + ch + 7, 3, 1.6, 'F'); doc.setTextColor(...C.dark); doc.text(s.name, lx + 4.5, top + ch + 8.4); });
+  return null;
+};
+
+const CH = 62; // chart block height
+/** Draw one or two charts side by side. Each entry is (x, y, w, h) => void. */
+const chartRow = (doc, margin, y, ...fns) => {
+  y = room(doc, margin, y, CH + 8);
+  const total = doc.internal.pageSize.width - margin * 2; const gap = 8;
+  const w = (total - gap * (fns.length - 1)) / fns.length;
+  fns.forEach((fn, i) => fn(margin + i * (w + gap), y, w, CH));
+  return y + CH + 8;
+};
+
+// ---------- data helpers ----------
+const days = (from, to) => { const out = []; const d = new Date(`${from}T00:00:00`); const e = new Date(`${to}T00:00:00`); while (d <= e && out.length < 400) { out.push(format(d, 'yyyy-MM-dd')); d.setDate(d.getDate() + 1); } return out; };
+const dailyTotals = (rows, field, valueOf, dayList) => { const m = Object.fromEntries(dayList.map((k) => [k, 0])); rows.forEach((r) => { const k = String(r[field] || '').slice(0, 10); if (k in m) m[k] += num(valueOf(r)); }); return dayList.map((k) => m[k]); };
+const rank = (obj, f = (v) => v.length) => Object.entries(obj).map(([label, v]) => ({ label, value: f(v) })).sort((a, b) => b.value - a.value);
+
 // ---------- sections ----------
 const trialByType = (tb) => accountTypes.map(([type, label]) => {
   const list = (tb || []).filter((r) => r.type === type && (num(r.debit) || num(r.credit)));
@@ -198,41 +321,55 @@ export function renderBoardSections(doc, margin, d) {
   const invoiceTotal = sum(d.invoices, (i) => i.amount);
   const invoicePaid = sum(d.invoices.filter((i) => is(i.status, 'paid')), (i) => i.amount);
   const orderRevenue = sum(d.orders, (o) => o.total_amount);
+  const dayList = days(d.from, d.to);
+  const dayLabels = dayList.map((k) => format(new Date(`${k}T00:00:00`), 'd MMM'));
+  const deps = (L?.departments || []).map((x) => ({ label: x.name, value: num(x.net) }));
+  const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
+  const receipts = Object.entries(L?.receipts_by_method || {}).map(([k, v]) => ({ label: METHOD[k] || k, value: num(v) }));
+  const topDept = [...deps].sort((a, b) => b.value - a.value)[0];
+  const topMethod = [...receipts].sort((a, b) => b.value - a.value)[0];
+  const money0 = (v) => GHS(v).replace('.00', '');
 
   // 1 Overview
   add('Executive overview', (y) => {
-    y = kpiTiles(doc, margin, y, [
-      ['Net revenue', GHS(L ? L.net_revenue : revenue)], ['Net profit', GHS(netProfit), netProfit < 0 ? 'bad' : 'good'], ['Occupancy', occ], ['Cash over / (short)', GHS(L?.cash_over_short), num(L?.cash_over_short) < 0 ? 'bad' : undefined]]);
-    y = heading(doc, margin, y, 'Summary');
-    y = paragraph(doc, margin, y + 4, `Between ${d.from} and ${d.to}, ${HOTEL_NAME} recorded net revenue of ${GHS(L ? L.net_revenue : revenue)} ` +
-      `(${GHS(L?.gross_revenue)} including taxes and levies). The books show gross profit of ${GHS(grossProfit)} and a ${netProfit < 0 ? 'loss' : 'net profit'} of ${GHS(Math.abs(netProfit))}. ` +
-      `Room occupancy was ${occ}${rs.adr != null ? ` at an average daily rate of ${GHS(rs.adr)}` : ''}. ` +
-      `${d.guests.length} new guest records, ${d.reservations.length} reservations and ${d.orders.length} restaurant and bar orders were handled.`);
-    y = heading(doc, margin, y, 'Revenue by department');
-    const deps = L?.departments || [];
-    y = plainTable(doc, margin, y + 2, ['Department', 'Net revenue', 'Share'], [...deps.map((x) => [x.name, GHS(x.net), pct(num(x.net), num(L.net_revenue))]), ['Total', GHS(L?.net_revenue), deps.length ? '100.0%' : '-']], { bold: 'last' });
-    y = heading(doc, margin, y, 'Contents');
-    return bullets(doc, margin, y + 2, ['Financial performance and detailed accounting: profit and loss, balance sheet, trial balance, cash and payables, month close',
-      'Departments: rooms and front office, restaurant and bar, other outlets, housekeeping and maintenance, inventory and procurement, human resources and payroll, guest experience',
-      'Controls and risk: red flags, cash differences and notes on how the figures are produced']);
+    y = kpiTiles(doc, margin, y, [['Net revenue', GHS(L ? L.net_revenue : revenue)], ['Net profit', GHS(netProfit), netProfit < 0 ? 'bad' : 'good'], ['Occupancy', occ], ['Cash over / (short)', GHS(L?.cash_over_short), num(L?.cash_over_short) < 0 ? 'bad' : undefined]]);
+    y = heading(doc, margin, y, 'The period in brief');
+    y = paragraph(doc, margin, y + 4, `Between ${d.from} and ${d.to}, ${HOTEL_NAME} recorded net revenue of ${GHS(L ? L.net_revenue : revenue)}, or ${GHS(L?.gross_revenue)} once taxes and levies are included. ` +
+      `${topDept ? `${topDept.label} was the largest earner at ${pct(topDept.value, num(L?.net_revenue))} of the total. ` : ''}` +
+      `The ledger shows gross profit of ${GHS(grossProfit)} (${pct(grossProfit, revenue)} of revenue) and a ${netProfit < 0 ? 'loss' : 'net profit'} of ${GHS(Math.abs(netProfit))} (${pct(netProfit, revenue)}).`);
+    y = paragraph(doc, margin, y, `Rooms ran at ${occ} occupancy${rs.adr != null ? `, an average daily rate of ${GHS(rs.adr)} and RevPAR of ${GHS(rs.revpar)}` : ''}. ` +
+      `${d.guests.length} new guest records and ${d.reservations.length} reservations were created, and the kitchen and bars took ${d.orders.length} orders worth ${GHS(orderRevenue)}. ` +
+      `${topMethod ? `Guests paid mostly by ${topMethod.label.toLowerCase()} (${pct(topMethod.value, sum(receipts, (r) => r.value))} of receipts).` : ''}`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Net revenue by department', deps, money0),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Revenue, costs and profit', [{ label: 'Revenue', value: revenue }, { label: 'Cost of sales', value: cogs }, { label: 'Expenses', value: expenses }, { label: netProfit < 0 ? 'Net loss' : 'Net profit', value: netProfit }]));
+    y = heading(doc, margin, y, 'What follows');
+    return bullets(doc, margin, y + 2, ['Financial performance and the detailed accounts: profit and loss, balance sheet, trial balance, cash, payables and month close',
+      'Each department in turn: rooms, restaurant and bar, pool and supermarket, housekeeping and maintenance, inventory, HR and payroll, guest services',
+      'Controls and risk, then notes on how every figure is produced']);
   });
 
   // 2 Financial performance
   add('Financial performance', (y) => {
-    y = kpiTiles(doc, margin, y, [['Net revenue', GHS(L?.net_revenue)], ['Taxes & levies', GHS(L?.tax_total)], ['Gross (guests paid)', GHS(L?.gross_revenue)], ['Invoices paid', pct(invoicePaid, invoiceTotal)]]);
+    y = paragraph(doc, margin, y, `Guests paid ${GHS(L?.gross_revenue)} in total, of which ${GHS(L?.tax_total)} (${pct(num(L?.tax_total), num(L?.gross_revenue))}) is tax and levies owed to the authorities rather than hotel income. ` +
+      `Net revenue of ${GHS(L?.net_revenue)} is what the hotel earned. ${invoiceTotal > 0 ? `Of the invoices raised in the period, ${pct(invoicePaid, invoiceTotal)} by value have been paid.` : ''}`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Invoices raised per day (GHS)', dayLabels, [{ name: 'Invoices', values: dailyTotals(d.invoices, 'created_at', (i) => i.amount, dayList) }]),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Receipts by payment method', receipts, money0));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Taxes and levies collected', (L?.taxes || []).map((t) => ({ label: t.name, value: num(t.amount) }))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Net revenue by department', deps));
     y = heading(doc, margin, y, 'Taxes and levies collected');
     y = plainTable(doc, margin, y + 2, ['Tax or levy', 'Collected'], [...(L?.taxes || []).map((t) => [t.name, GHS(t.amount)]), ['Total', GHS(L?.tax_total)]], { bold: 'last' });
-    const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
-    y = heading(doc, margin, y, 'Receipts by method');
-    const rec = Object.entries(L?.receipts_by_method || {});
-    y = plainTable(doc, margin, y + 2, ['Method', 'Amount', 'Share'], rec.map(([k, v]) => [METHOD[k] || k, GHS(v), pct(num(v), sum(rec, (r) => r[1]))]));
     y = heading(doc, margin, y, 'Department by payment method');
     return plainTable(doc, margin, y + 2, ['Department', 'Method', 'Amount'], (L?.receipts_matrix || []).map((m) => [m.department, METHOD[m.method] || m.method, GHS(m.amount)]), { numeric: [2] });
   });
 
   // 3 P&L
   add('Profit and loss', (y) => {
-    y = kpiTiles(doc, margin, y, [['Revenue', GHS(revenue)], ['Gross profit', GHS(grossProfit)], ['Expenses', GHS(expenses)], ['Net profit', GHS(netProfit), netProfit < 0 ? 'bad' : 'good']]);
+    y = paragraph(doc, margin, y, `Revenue of ${GHS(revenue)} less cost of sales of ${GHS(cogs)} leaves gross profit of ${GHS(grossProfit)}, a margin of ${pct(grossProfit, revenue)}. ` +
+      `Running costs of ${GHS(expenses)} (${pct(expenses, revenue)} of revenue) bring the result to a ${netProfit < 0 ? 'net loss' : 'net profit'} of ${GHS(Math.abs(netProfit))}. ` +
+      `${(() => { const ex = groups.find((g) => g.type === 'expense').list.map((r) => ({ n: r.name, v: num(r.debit) - num(r.credit) })).sort((a, b) => b.v - a.v)[0]; return ex ? `The largest expense was ${ex.n} at ${GHS(ex.v)}.` : ''; })()}`);
+    const exList = groups.find((g) => g.type === 'expense').list.map((r) => ({ label: r.name, value: num(r.debit) - num(r.credit) })).sort((a, b) => b.value - a.value);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Profit and loss summary', [{ label: 'Revenue', value: revenue }, { label: 'Gross profit', value: grossProfit }, { label: 'Expenses', value: expenses }, { label: 'Net', value: netProfit }]),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Where the expense money went', exList, money0));
     const body = []; const bold = [];
     [['revenue', 'Revenue'], ['cogs', 'Cost of sales']].forEach(([t, label]) => {
       const g = groups.find((x) => x.type === t);
@@ -246,8 +383,7 @@ export function renderBoardSections(doc, margin, d) {
     ex.list.forEach((r) => body.push([`${r.code}  ${r.name}`, GHS(num(r.debit) - num(r.credit))]));
     body.push(['Total expenses', GHS(expenses)]); bold.push(body.length - 1);
     body.push(['Net profit', GHS(netProfit)]); bold.push(body.length - 1);
-    y = plainTable(doc, margin, y, ['Account', 'Amount'], body, { bold });
-    return paragraph(doc, margin, y, `Margins: gross ${pct(grossProfit, revenue)}, net ${pct(netProfit, revenue)} of revenue. Figures come from the general ledger for ${d.from} to ${d.to}.`);
+    return plainTable(doc, margin, y, ['Account', 'Amount'], body, { bold });
   });
 
   // 4 Balance sheet
@@ -256,7 +392,11 @@ export function renderBoardSections(doc, margin, d) {
     const B = (t) => bsg.find((g) => g.type === t)?.total || 0;
     const earnings = B('revenue') - B('cogs') - B('expense');
     const assets = B('asset'); const liabilities = B('liability'); const equity = B('equity') + earnings;
-    y = kpiTiles(doc, margin, y, [['Total assets', GHS(assets)], ['Liabilities', GHS(liabilities)], ['Equity', GHS(equity)], ['Balanced', Math.abs(assets - liabilities - equity) < 0.01 ? 'Yes' : 'No', Math.abs(assets - liabilities - equity) < 0.01 ? 'good' : 'bad']]);
+    const ok = Math.abs(assets - liabilities - equity) < 0.01;
+    y = paragraph(doc, margin, y, `At ${d.to} the hotel held assets of ${GHS(assets)}. It owed ${GHS(liabilities)} (${pct(liabilities, assets)} of assets) and the owners' stake, including earnings to date of ${GHS(earnings)}, stands at ${GHS(equity)}. ` +
+      `${ok ? 'Assets equal liabilities plus equity, so the books balance.' : 'Assets do not equal liabilities plus equity: the accountant should review this before the report is relied on.'}`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Assets, liabilities and equity', [{ label: 'Assets', value: assets }, { label: 'Liabilities', value: liabilities }, { label: 'Equity', value: equity }]),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Composition of assets', bsg.find((g) => g.type === 'asset').list.map((r) => ({ label: r.name, value: num(r.debit) - num(r.credit) })), money0));
     const body = []; const bold = [];
     [['asset', 'Assets'], ['liability', 'Liabilities'], ['equity', 'Equity']].forEach(([t, label]) => {
       const g = bsg.find((x) => x.type === t);
@@ -270,82 +410,88 @@ export function renderBoardSections(doc, margin, d) {
 
   // 5 Trial balance
   add('Trial balance', (y) => {
-    const body = []; const bold = [];
-    let dr = 0; let cr = 0;
+    const body = []; const bold = []; let dr = 0; let cr = 0;
     groups.forEach((g) => {
       if (!g.list.length) return;
       body.push([g.label.toUpperCase(), '', '']); bold.push(body.length - 1);
       g.list.forEach((r) => { dr += num(r.debit); cr += num(r.credit); body.push([`${r.code}  ${r.name}`, num(r.debit) ? GHS(r.debit) : '', num(r.credit) ? GHS(r.credit) : '']); });
     });
-    body.push([Math.abs(dr - cr) < 0.01 ? 'Totals (balanced)' : 'Totals (OUT OF BALANCE)', GHS(dr), GHS(cr)]); bold.push(body.length - 1);
-    y = kpiTiles(doc, margin, y, [['Total debits', GHS(dr)], ['Total credits', GHS(cr)], ['Difference', GHS(dr - cr), Math.abs(dr - cr) < 0.01 ? 'good' : 'bad']]);
+    const ok = Math.abs(dr - cr) < 0.01;
+    body.push([ok ? 'Totals (balanced)' : 'Totals (OUT OF BALANCE)', GHS(dr), GHS(cr)]); bold.push(body.length - 1);
+    y = paragraph(doc, margin, y, `The trial balance lists every ledger account with activity between ${d.from} and ${d.to}. Total debits are ${GHS(dr)} and total credits ${GHS(cr)}: ${ok ? 'they agree, which is the basic proof that every journal was posted in balance.' : `they differ by ${GHS(Math.abs(dr - cr))}, which needs investigating.`}`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Debits and credits', [{ label: 'Debits', value: dr, color: PALETTE[1] }, { label: 'Credits', value: cr, color: PALETTE[0] }]),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Balance by account type', groups.map((g) => ({ label: g.label, value: g.total }))));
     return plainTable(doc, margin, y, ['Account', 'Debit', 'Credit'], body, { bold });
   });
 
-  // 6 Cash, expenses, payables, close
+  // 6 Cash, expenses, payables
   add('Cash, expenses and payables', (y) => {
     const os = d.overShort || { rows: [] };
-    y = kpiTiles(doc, margin, y, [['Cash-up differences', GHS(os.cash_up_total), num(os.cash_up_total) < 0 ? 'bad' : undefined], ['Bar end-of-day', GHS(os.bar_close_total)], ['Stock count', GHS(os.stock_total)], ['Expenses claimed', GHS(sum(d.expenses.filter((e) => e.status !== 'rejected'), (e) => e.amount))]]);
-    y = heading(doc, margin, y, 'Cash, bar and stock differences');
+    const approved = d.expenses.filter((e) => e.status === 'approved');
+    const unpaid = d.supplierInvoices.filter((s) => !s.paid_at && s.status !== 'rejected');
+    y = paragraph(doc, margin, y, `Cash-ups differed from expected by ${GHS(os.cash_up_total)} in total, bar end-of-day declarations by ${GHS(os.bar_close_total)} and stock counts by ${GHS(os.stock_total)}. ` +
+      `${d.expenses.length} expense claim${d.expenses.length === 1 ? ' was' : 's were'} lodged (${GHS(sum(d.expenses, (e) => e.amount))}); ${approved.length} ${approved.length === 1 ? 'was' : 'were'} approved for ${GHS(sum(approved, (e) => e.amount))}. ` +
+      `${unpaid.length} supplier invoice${unpaid.length === 1 ? '' : 's'} worth ${GHS(sum(unpaid, (s) => s.total))} remain unpaid.`);
+    const acct = Object.fromEntries(d.accounts.map((a) => [a.id, a.name]));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Cash, bar and stock differences', [{ label: 'Cash-ups', value: num(os.cash_up_total) }, { label: 'Bar EOD', value: num(os.bar_close_total) }, { label: 'Stock', value: num(os.stock_total) }]),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Approved expenses by account', rank(by(approved, (e) => acct[e.account_id]), (v) => sum(v, (e) => e.amount)), money0));
+    y = heading(doc, margin, y, 'Differences found');
     y = plainTable(doc, margin, y + 2, ['Date', 'Source', 'Person', 'Expected', 'Counted', 'Difference'],
       (os.rows || []).slice(0, 40).map((r) => [r.business_date, ({ cash_up: 'Cash-up', bar_close: 'Bar End of Day', stock_count: 'Stock count' })[r.source] || r.source, r.person_name, GHS(r.expected), GHS(r.counted), GHS(r.difference)]), { numeric: [3, 4, 5] });
     y = heading(doc, margin, y, 'Expenses by status');
-    const es = by(d.expenses, (e) => e.status);
-    y = plainTable(doc, margin, y + 2, ['Status', 'Count', 'Amount'], Object.entries(es).map(([k, v]) => [k, count(v.length), GHS(sum(v, (e) => e.amount))]));
-    const acct = Object.fromEntries(d.accounts.map((a) => [a.id, `${a.code} ${a.name}`]));
-    y = heading(doc, margin, y, 'Approved expenses by account');
-    const ea = by(d.expenses.filter((e) => e.status === 'approved'), (e) => acct[e.account_id]);
-    y = plainTable(doc, margin, y + 2, ['Account', 'Count', 'Amount'], Object.entries(ea).map(([k, v]) => [k, count(v.length), GHS(sum(v, (e) => e.amount))]));
+    y = plainTable(doc, margin, y + 2, ['Status', 'Count', 'Amount'], Object.entries(by(d.expenses, (e) => e.status)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (e) => e.amount))]));
     y = heading(doc, margin, y, 'Supplier invoices (payables)');
-    const si = by(d.supplierInvoices, (s) => s.status);
-    y = plainTable(doc, margin, y + 2, ['Status', 'Invoices', 'Amount'], [...Object.entries(si).map(([k, v]) => [k, count(v.length), GHS(sum(v, (s) => s.total))]),
-      ['Unpaid and approved or pending', count(d.supplierInvoices.filter((s) => !s.paid_at && s.status !== 'rejected').length), GHS(sum(d.supplierInvoices.filter((s) => !s.paid_at && s.status !== 'rejected'), (s) => s.total))]], { bold: 'last' });
+    y = plainTable(doc, margin, y + 2, ['Status', 'Invoices', 'Amount'], [...Object.entries(by(d.supplierInvoices, (s) => s.status)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (s) => s.total))]), ['Unpaid in total', count(unpaid.length), GHS(sum(unpaid, (s) => s.total))]], { bold: 'last' });
     y = heading(doc, margin, y, 'Month close');
     return plainTable(doc, margin, y + 2, ['Month', 'Status', 'Closed'], d.periods.map((p) => [String(p.month).slice(0, 7), p.status, p.closed_at ? format(new Date(p.closed_at), 'd MMM yyyy') : '-']), { numeric: [] });
   });
 
-  // 7 Rooms & front office
+  // 7 Rooms
   add('Rooms and front office', (y) => {
-    y = kpiTiles(doc, margin, y, [['Occupancy', occ], ['Average daily rate', rs.adr == null ? '-' : GHS(rs.adr)], ['RevPAR', rs.revpar == null ? '-' : GHS(rs.revpar)], ['Room revenue (net)', GHS(rs.rooms_net_revenue)]]);
-    y = heading(doc, margin, y, 'Room inventory right now');
-    const st = by(d.rooms, (r) => r.status);
-    y = plainTable(doc, margin, y + 2, ['Status', 'Rooms'], [...Object.entries(st).map(([k, v]) => [k, count(v.length)]), ['Total rooms', count(roomsTotal)]], { bold: 'last' });
-    y = heading(doc, margin, y, 'Housekeeping status');
-    const hk = by(d.rooms, (r) => r.housekeeping_status);
-    y = plainTable(doc, margin, y + 2, ['Housekeeping status', 'Rooms'], Object.entries(hk).map(([k, v]) => [k, count(v.length)]));
-    y = heading(doc, margin, y, 'Reservations created in the period');
-    const rv = by(d.reservations, (r) => r.status);
-    y = plainTable(doc, margin, y + 2, ['Status', 'Reservations', 'Value'], [...Object.entries(rv).map(([k, v]) => [k, count(v.length), GHS(sum(v, (r) => r.room_price))]), ['Total', count(d.reservations.length), GHS(sum(d.reservations, (r) => r.room_price))]], { bold: 'last' });
+    const st = rank(by(d.rooms, (r) => r.status));
+    const rv = rank(by(d.reservations, (r) => r.status));
+    y = paragraph(doc, margin, y, `Occupancy for the period was ${occ}: ${count(rs.room_nights_sold)} of ${count(rs.room_nights_available)} available room nights were sold at an average daily rate of ${rs.adr == null ? '-' : GHS(rs.adr)}, ` +
+      `giving RevPAR of ${rs.revpar == null ? '-' : GHS(rs.revpar)} and room revenue of ${GHS(rs.rooms_net_revenue)}. The hotel has ${count(roomsTotal)} room${roomsTotal === 1 ? '' : 's'}; ${st.map((s) => `${s.value} ${String(s.label).toLowerCase()}`).join(', ') || 'none recorded'} right now. ` +
+      `${d.reservations.length} reservations were created in the period${rv.length ? ` (${rv.map((s) => `${s.value} ${String(s.label).toLowerCase()}`).join(', ')})` : ''}.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Rooms by status today', st),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Reservations by status', rv));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Reservations created per day', dayLabels, [{ name: 'Reservations', values: dailyTotals(d.reservations, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Rooms by housekeeping status', rank(by(d.rooms, (r) => r.housekeeping_status))));
     y = heading(doc, margin, y, 'Room types');
-    const rt = by(d.rooms, (r) => r.type);
-    y = plainTable(doc, margin, y + 2, ['Room type', 'Rooms', 'Standard rate'], Object.entries(rt).map(([k, v]) => [k, count(v.length), GHS(v[0]?.price)]));
-    y = kpiTiles(doc, margin, y, [['In house', count(d.rooms.filter((r) => is(r.status, 'occupied')).length || d.reservations.filter(inHouse).length)], ['Room nights sold', count(rs.room_nights_sold)], ['Room nights available', count(rs.room_nights_available)], ['New guests', count(d.guests.length)]]);
-    return y;
+    y = plainTable(doc, margin, y + 2, ['Room type', 'Rooms', 'Standard rate'], Object.entries(by(d.rooms, (r) => r.type)).map(([k, v]) => [k, count(v.length), GHS(v[0]?.price)]));
+    y = heading(doc, margin, y, 'Reservations created in the period');
+    return plainTable(doc, margin, y + 2, ['Status', 'Reservations', 'Value'], [...Object.entries(by(d.reservations, (r) => r.status)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (r) => r.room_price))]), ['Total', count(d.reservations.length), GHS(sum(d.reservations, (r) => r.room_price))]], { bold: 'last' });
   });
 
   // 8 Restaurant & bar
   add('Restaurant and bar', (y) => {
-    const done = d.orders.filter((o) => is(o.status, 'completed') || is(o.status, 'paid') || is(o.status, 'delivered'));
-    y = kpiTiles(doc, margin, y, [['Sales', GHS(orderRevenue)], ['Orders', count(d.orders.length)], ['Average order', GHS(d.orders.length ? orderRevenue / d.orders.length : 0)], ['Completed', pct(done.length, d.orders.length)]]);
-    y = heading(doc, margin, y, 'Orders by type');
     const ot = by(d.orders, (o) => o.order_type);
-    y = plainTable(doc, margin, y + 2, ['Order type', 'Orders', 'Sales', 'Share'], [...Object.entries(ot).map(([k, v]) => [k, count(v.length), GHS(sum(v, (o) => o.total_amount)), pct(sum(v, (o) => o.total_amount), orderRevenue)]), ['Total', count(d.orders.length), GHS(orderRevenue), d.orders.length ? '100.0%' : '-']], { bold: 'last' });
-    y = heading(doc, margin, y, 'Orders by status');
-    y = plainTable(doc, margin, y + 2, ['Status', 'Orders', 'Sales'], Object.entries(by(d.orders, (o) => o.status)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (o) => o.total_amount))]));
-    y = heading(doc, margin, y, 'Best-selling items');
+    const best = rank(ot, (v) => sum(v, (o) => o.total_amount))[0];
     const items = by(d.orderItems.filter((i) => !is(i.status, 'cancelled')), (i) => i.restaurant_menu_items?.name);
-    const top = Object.entries(items).map(([k, v]) => [k, sum(v, (i) => i.quantity), sum(v, (i) => i.total_price)]).sort((p, q) => q[2] - p[2]).slice(0, 15);
-    return plainTable(doc, margin, y + 2, ['Item', 'Quantity', 'Sales'], top.map(([k, q, t]) => [k, count(q), GHS(t)]));
+    const topItems = rank(items, (v) => sum(v, (i) => i.total_price));
+    y = paragraph(doc, margin, y, `The restaurant and bars took ${count(d.orders.length)} orders worth ${GHS(orderRevenue)}, an average of ${GHS(d.orders.length ? orderRevenue / d.orders.length : 0)} per order. ` +
+      `${best ? `${best.label} was the strongest order type with ${GHS(best.value)} (${pct(best.value, orderRevenue)}). ` : ''}${topItems[0] ? `The best-selling item by value was ${topItems[0].label} at ${GHS(topItems[0].value)}.` : ''}`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Sales by order type', rank(ot, (v) => sum(v, (o) => o.total_amount)), money0),
+      (x, yy, w, h) => hBarChart(doc, x, yy, w, h, 'Best-selling items (GHS)', topItems));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Restaurant and bar sales per day (GHS)', dayLabels, [{ name: 'Sales', values: dailyTotals(d.orders, 'created_at', (o) => o.total_amount, dayList) }]),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Orders by status', rank(by(d.orders, (o) => o.status))));
+    y = heading(doc, margin, y, 'Orders by type');
+    y = plainTable(doc, margin, y + 2, ['Order type', 'Orders', 'Sales', 'Share'], [...Object.entries(ot).map(([k, v]) => [k, count(v.length), GHS(sum(v, (o) => o.total_amount)), pct(sum(v, (o) => o.total_amount), orderRevenue)]), ['Total', count(d.orders.length), GHS(orderRevenue), d.orders.length ? '100.0%' : '-']], { bold: 'last' });
+    y = heading(doc, margin, y, 'Best-selling items');
+    return plainTable(doc, margin, y + 2, ['Item', 'Quantity', 'Sales'], topItems.slice(0, 15).map((t) => [t.label, count(sum(items[t.label], (i) => i.quantity)), GHS(t.value)]));
   });
 
   // 9 Other outlets
   add('Other outlets: pool and supermarket', (y) => {
     const poolTotal = sum(d.pool, (p) => p.amount); const smTotal = sum(d.supermarket, (s) => s.total_amount);
-    y = kpiTiles(doc, margin, y, [['Pool takings', GHS(poolTotal)], ['Pool visits', count(d.pool.length)], ['Supermarket sales', GHS(smTotal)], ['Supermarket receipts', count(d.supermarket.length)]]);
+    y = paragraph(doc, margin, y, `The pool took ${GHS(poolTotal)} from ${count(d.pool.length)} visits (${GHS(d.pool.length ? poolTotal / d.pool.length : 0)} per visit). The supermarket made ${count(d.supermarket.length)} sales worth ${GHS(smTotal)}, ` +
+      `an average basket of ${GHS(d.supermarket.length ? smTotal / d.supermarket.length : 0)}. Together the two outlets contributed ${GHS(poolTotal + smTotal)}.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Pool takings by pass type', rank(by(d.pool, (p) => p.pass_type), (v) => sum(v, (p) => p.amount)), money0),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Outlet takings', [{ label: 'Pool', value: poolTotal }, { label: 'Supermarket', value: smTotal }]));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Pool and supermarket per day (GHS)', dayLabels, [{ name: 'Pool', values: dailyTotals(d.pool, 'created_at', (p) => p.amount, dayList) }, { name: 'Supermarket', values: dailyTotals(d.supermarket, 'created_at', (s) => s.total_amount, dayList) }]),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Supermarket by payment method', rank(by(d.supermarket, (s) => s.payment_method), (v) => sum(v, (s) => s.total_amount)), money0));
     y = heading(doc, margin, y, 'Pool by pass type');
     y = plainTable(doc, margin, y + 2, ['Pass type', 'Visits', 'Takings'], Object.entries(by(d.pool, (p) => p.pass_type)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (p) => p.amount))]));
-    y = heading(doc, margin, y, 'Pool by payment method');
-    y = plainTable(doc, margin, y + 2, ['Method', 'Visits', 'Takings'], Object.entries(by(d.pool, (p) => p.payment_method)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (p) => p.amount))]));
     y = heading(doc, margin, y, 'Supermarket by payment method');
     return plainTable(doc, margin, y + 2, ['Method', 'Receipts', 'Sales'], Object.entries(by(d.supermarket, (s) => s.payment_method)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (s) => s.total_amount))]));
   });
@@ -353,35 +499,45 @@ export function renderBoardSections(doc, margin, d) {
   // 10 Housekeeping & maintenance
   add('Housekeeping, maintenance and tasks', (y) => {
     const open = d.tickets.filter((t) => is(t.status, 'open') || is(t.status, 'in progress'));
-    const inRange = d.tickets.filter((t) => t.created_at >= d.from);
+    const urgent = open.filter((t) => is(t.priority, 'urgent') || is(t.priority, 'high'));
     const doneT = d.tasks.filter((t) => is(t.status, 'completed'));
-    y = kpiTiles(doc, margin, y, [['Open tickets', count(open.length), open.length ? 'bad' : 'good'], ['Raised in period', count(inRange.length)], ['Room status changes', count(d.housekeeping.length)], ['Tasks completed', pct(doneT.length, d.tasks.length)]]);
+    y = paragraph(doc, margin, y, `${open.length} maintenance ticket${open.length === 1 ? ' is' : 's are'} open, ${urgent.length} of them high or urgent priority. Housekeeping changed room status ${count(d.housekeeping.length)} times in the period. ` +
+      `${count(d.tasks.length)} tasks were assigned and ${pct(doneT.length, d.tasks.length)} are completed.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Maintenance tickets by status', rank(by(d.tickets, (t) => t.status))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Open tickets by priority', rank(by(open, (t) => t.priority))));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Room status changes per day', dayLabels, [{ name: 'Changes', values: dailyTotals(d.housekeeping, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Tasks by status', rank(by(d.tasks, (t) => t.status))));
     y = heading(doc, margin, y, 'Maintenance tickets by status');
     y = plainTable(doc, margin, y + 2, ['Status', 'Tickets'], Object.entries(by(d.tickets, (t) => t.status)).map(([k, v]) => [k, count(v.length)]));
-    y = heading(doc, margin, y, 'Open tickets by priority');
-    y = plainTable(doc, margin, y + 2, ['Priority', 'Open tickets'], Object.entries(by(open, (t) => t.priority)).map(([k, v]) => [k, count(v.length)]));
     y = heading(doc, margin, y, 'Tasks by status');
     return plainTable(doc, margin, y + 2, ['Status', 'Tasks'], Object.entries(by(d.tasks, (t) => t.status)).map(([k, v]) => [k, count(v.length)]));
   });
 
-  // 11 Inventory & procurement
+  // 11 Inventory
   add('Inventory and procurement', (y) => {
     const value = sum(d.inventory, (i) => num(i.current_stock) * num(i.unit_cost));
     const low = d.inventory.filter((i) => num(i.current_stock) <= num(i.minimum_stock));
-    y = kpiTiles(doc, margin, y, [['Stock value', GHS(value)], ['Items', count(d.inventory.length)], ['At or below minimum', count(low.length), low.length ? 'bad' : 'good'], ['Stock movements', count(d.inventoryTx.length)]]);
-    y = heading(doc, margin, y, 'Stock value by category');
-    y = plainTable(doc, margin, y + 2, ['Category', 'Items', 'Value'], Object.entries(by(d.inventory, (i) => i.category)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (i) => num(i.current_stock) * num(i.unit_cost)))]));
+    const cats = rank(by(d.inventory, (i) => i.category), (v) => sum(v, (i) => num(i.current_stock) * num(i.unit_cost)));
+    y = paragraph(doc, margin, y, `Stock on hand is valued at ${GHS(value)} across ${count(d.inventory.length)} items${cats[0] ? `, with ${cats[0].label} the largest category at ${GHS(cats[0].value)}` : ''}. ` +
+      `${low.length} item${low.length === 1 ? ' is' : 's are'} at or below the minimum level and should be reordered. ${count(d.inventoryTx.length)} stock movements were recorded in the period.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Stock value by category', cats, money0),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Stock held by department (units)', rank(by(d.deptStock, (s) => s.department_name), (v) => sum(v, (s) => s.current_stock))));
     y = heading(doc, margin, y, 'Items needing reorder');
     y = plainTable(doc, margin, y + 2, ['Item', 'In stock', 'Minimum'], low.slice(0, 30).map((i) => [i.name, count(i.current_stock), count(i.minimum_stock)]));
-    y = heading(doc, margin, y, 'Stock held by department');
-    return plainTable(doc, margin, y + 2, ['Department', 'Lines', 'Units'], Object.entries(by(d.deptStock, (s) => s.department_name)).map(([k, v]) => [k, count(v.length), count(sum(v, (s) => s.current_stock))]));
+    y = heading(doc, margin, y, 'Stock value by category');
+    return plainTable(doc, margin, y + 2, ['Category', 'Items', 'Value'], Object.entries(by(d.inventory, (i) => i.category)).map(([k, v]) => [k, count(v.length), GHS(sum(v, (i) => num(i.current_stock) * num(i.unit_cost)))]));
   });
 
-  // 12 HR & payroll
+  // 12 HR
   add('Human resources and payroll', (y) => {
     const active = d.staff.filter((s) => is(s.status, 'active'));
+    const runs = [...d.payrollRuns].reverse();
     const last = d.payrollRuns[0];
-    y = kpiTiles(doc, margin, y, [['Active staff', count(active.length)], ['Staff per room', roomsTotal ? (active.length / roomsTotal).toFixed(2) : '-'], ['Shifts scheduled', count(d.schedules.length)], ['Latest payroll (net)', last ? GHS(last.total_net) : '-']]);
+    y = paragraph(doc, margin, y, `The hotel has ${count(active.length)} active staff across ${Object.keys(by(d.staff, (s) => s.department)).length} departments (${roomsTotal ? (active.length / roomsTotal).toFixed(2) : '-'} staff per room). ` +
+      `${last ? `The latest payroll run (${String(last.month).slice(0, 7)}, ${last.status}) cost ${GHS(last.total_gross)} gross, of which ${GHS(last.total_paye)} is PAYE and ${GHS(last.total_ssnit_employee)} employee SSNIT, leaving ${GHS(last.total_net)} net pay.` : 'No payroll run has been recorded.'} ` +
+      `${count(d.schedules.length)} shifts were scheduled and ${d.leaves.length} leave request${d.leaves.length === 1 ? ' was' : 's were'} lodged (${count(sum(d.leaves, (l) => l.days_count))} days).`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Active staff by department', rank(by(active, (s) => s.department)), (v) => String(Math.round(v))),
+      (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Payroll cost by month (GHS)', runs.map((r) => String(r.month).slice(0, 7)), [{ name: 'Gross', values: runs.map((r) => num(r.total_gross)) }, { name: 'Net', values: runs.map((r) => num(r.total_net)) }]));
     y = heading(doc, margin, y, 'Headcount by department');
     y = plainTable(doc, margin, y + 2, ['Department', 'Active', 'Total on record'], Object.entries(by(d.staff, (s) => s.department)).map(([k, v]) => [k, count(v.filter((s) => is(s.status, 'active')).length), count(v.length)]));
     y = heading(doc, margin, y, 'Payroll runs');
@@ -390,32 +546,37 @@ export function renderBoardSections(doc, margin, d) {
     return plainTable(doc, margin, y + 2, ['Leave type', 'Requests', 'Days'], Object.entries(by(d.leaves, (l) => l.leave_type)).map(([k, v]) => [k, count(v.length), count(sum(v, (l) => l.days_count))]));
   });
 
-  // 13 Guest experience
+  // 13 Guests
   add('Guest experience', (y) => {
     const doneS = d.services.filter((s) => is(s.status, 'completed'));
-    y = kpiTiles(doc, margin, y, [['Service requests', count(d.services.length)], ['Completed', pct(doneS.length, d.services.length)], ['New guests', count(d.guests.length)], ['Reservations', count(d.reservations.length)]]);
+    y = paragraph(doc, margin, y, `${count(d.services.length)} guest service requests were received and ${pct(doneS.length, d.services.length)} have been completed. ${count(d.guests.length)} new guest records and ${count(d.reservations.length)} reservations were created in the period.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Service requests by status', rank(by(d.services, (s) => s.status)), (v) => String(Math.round(v))),
+      (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'New guests per day', dayLabels, [{ name: 'Guests', values: dailyTotals(d.guests, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))));
     y = heading(doc, margin, y, 'Service requests by status');
     y = plainTable(doc, margin, y + 2, ['Status', 'Requests'], Object.entries(by(d.services, (s) => s.status)).map(([k, v]) => [k, count(v.length)]));
     y = heading(doc, margin, y, 'Service requests by type');
     return plainTable(doc, margin, y + 2, ['Type', 'Requests'], Object.entries(by(d.services, (s) => s.service_type || s.type || s.category)).map(([k, v]) => [k, count(v.length)]));
   });
 
-  // 14 Controls & risk
+  // 14 Controls
   add('Controls and risk', (y) => {
     const open = d.flags.filter((f) => f.status === 'open');
-    y = kpiTiles(doc, margin, y, [['Open red flags', count(open.length), open.length ? 'bad' : 'good'], ['High severity', count(open.filter((f) => f.severity === 'high').length), open.some((f) => f.severity === 'high') ? 'bad' : 'good'], ['Resolved', count(d.flags.filter((f) => f.status === 'resolved').length)], ['Cash differences', GHS(L?.cash_over_short)]]);
+    const high = open.filter((f) => f.severity === 'high');
+    y = paragraph(doc, margin, y, `The system's automatic checks have raised ${count(d.flags.length)} red flag${d.flags.length === 1 ? '' : 's'} in total; ${open.length} ${open.length === 1 ? 'is' : 'are'} still open, ${high.length} of high severity. ` +
+      `Cash differences for the period total ${GHS(L?.cash_over_short)}. Open flags should be reviewed and resolved or explained by the responsible manager.`);
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Open flags by severity', rank(by(open, (f) => f.severity)), (v) => String(Math.round(v))),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Flags by rule', rank(by(d.flags, (f) => String(f.rule).replace(/_/g, ' '))), (v) => String(Math.round(v))));
     y = heading(doc, margin, y, 'Open red flags');
-    y = plainTable(doc, margin, y + 2, ['Detected', 'Rule', 'Severity', 'Summary', 'Amount'], open.slice(0, 25).map((f) => [format(new Date(f.detected_at), 'd MMM'), String(f.rule).replace(/_/g, ' '), f.severity, f.summary, f.amount == null ? '' : GHS(f.amount)]), { numeric: [4] });
-    y = heading(doc, margin, y, 'Red flags by rule');
-    return plainTable(doc, margin, y + 2, ['Rule', 'Flags', 'Open'], Object.entries(by(d.flags, (f) => String(f.rule).replace(/_/g, ' '))).map(([k, v]) => [k, count(v.length), count(v.filter((f) => f.status === 'open').length)]));
+    return plainTable(doc, margin, y + 2, ['Detected', 'Rule', 'Severity', 'Summary', 'Amount'], open.slice(0, 25).map((f) => [format(new Date(f.detected_at), 'd MMM'), String(f.rule).replace(/_/g, ' '), f.severity, f.summary, f.amount == null ? '' : GHS(f.amount)]), { numeric: [4] });
   });
 
   // 15 Notes
   add('Notes and definitions', (y) => bullets(doc, margin, y, [
-    'Figures are read live from the system when this report is generated. A page that shows nothing means nothing was recorded for the period, or the person generating the report cannot see that data.',
+    'Figures are read live from the system when this report is generated. A section that shows nothing means nothing was recorded for the period, or the person generating the report cannot see that data.',
     'Revenue, taxes, receipts, occupancy, ADR and RevPAR come from the same ledger-backed report as the Accounting page. Prices are tax-inclusive; levies are shown separately.',
     'Profit and loss, balance sheet and trial balance are taken from the general ledger. The balance sheet is as at the last day of the period.',
     'Occupancy = room nights sold / room nights available. ADR = room revenue / room nights sold. RevPAR = room revenue / room nights available. Room nights are counted from guest check-outs.',
+    'Daily charts group records by the day they were created. Pie charts show the share of each category; bar charts compare totals; line charts show the trend through the period.',
     'Amounts are in Ghana cedis (shown as GHS in this PDF). The accounting day closes at 12:00 AM Africa/Accra.']));
 
   sections.forEach(([title, fn], i) => {
