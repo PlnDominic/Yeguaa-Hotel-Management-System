@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FaSearch, FaTrash, FaPlus, FaMinus, FaMoneyBillWave, FaCreditCard, FaHotel, FaShoppingCart, FaReceipt, FaGlassMartiniAlt } from 'react-icons/fa';
+import { FaSearch, FaTrash, FaPlus, FaMinus, FaMoneyBillWave, FaCreditCard, FaHotel, FaShoppingCart, FaReceipt, FaGlassMartiniAlt, FaUtensils, FaShoppingBag, FaMotorcycle, FaConciergeBell, FaChevronLeft } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
@@ -18,6 +18,14 @@ const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
   ['card', 'Card', FaCreditCard],
   ['room', 'Room charge', FaHotel],
+];
+
+// The first screen of the Point of Sale: the waiter picks how the order is served, then sees the menu.
+const ORDER_TYPES = [
+  { id: 'dine-in', label: 'Dine-in', hint: 'Eating here', icon: FaUtensils, bg: 'linear-gradient(135deg,#2563eb,#1d4ed8)' },
+  { id: 'takeaway', label: 'Take Away', hint: 'Collected by the guest', icon: FaShoppingBag, bg: 'linear-gradient(135deg,#f59e0b,#d97706)' },
+  { id: 'delivery', label: 'Delivery', hint: 'Sent out to the guest', icon: FaMotorcycle, bg: 'linear-gradient(135deg,#16a34a,#15803d)' },
+  { id: 'room-service', label: 'Room Service', hint: 'Charged to a checked-in room', icon: FaConciergeBell, bg: 'linear-gradient(135deg,#9333ea,#7e22ce)' },
 ];
 
 // Quick-sale screen for one bar: tap drinks, take payment, print a receipt.
@@ -40,6 +48,9 @@ const BarPOS = ({ activeBar }) => {
   const [guestId, setGuestId] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
+  const [orderType, setOrderType] = useState(null);   // null = still choosing how the order is served
+  const typeInfo = ORDER_TYPES.find((t) => t.id === orderType);
+  const chooseType = (id) => { setOrderType(id); setMethod(id === 'room-service' ? 'room' : 'cash'); };
 
   useEffect(() => { setCart([]); }, [activeBar]);
 
@@ -87,7 +98,7 @@ const BarPOS = ({ activeBar }) => {
     try {
       const user = (await supabase.auth.getUser()).data.user;
       const { data: order, error } = await supabase.from('restaurant_orders').insert([{
-        order_type: method === 'room' ? 'room-service' : 'dine-in',
+        order_type: method === 'room' ? 'room-service' : orderType,
         room_number: roomNumber,
         server_id: user?.id,
         status: 'completed',
@@ -132,6 +143,7 @@ const BarPOS = ({ activeBar }) => {
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);
+      setOrderType(null);   // next order starts by choosing its type again
       toast.success('Sale completed');
       loadStock();
     } catch (e) {
@@ -152,6 +164,31 @@ const BarPOS = ({ activeBar }) => {
   const text = dark ? 'text-white' : 'text-gray-900';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
 
+  if (!orderType) {
+    return (
+      <div className="mt-6">
+        <h2 className={`text-xl font-bold mb-1 ${text}`}>New order</h2>
+        <p className={`text-sm mb-4 ${muted}`}>How is this order being served?</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {ORDER_TYPES.map((t) => (
+            // Divs, not buttons: the app's global button style turns buttons into pills.
+            <div key={t.id} role="button" tabIndex={0} onClick={() => chooseType(t.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseType(t.id); } }}
+              style={{ background: t.bg }}
+              className="flex items-center gap-4 p-5 sm:p-6 min-h-[120px] rounded-2xl text-white cursor-pointer select-none shadow-[0_2px_4px_rgba(16,24,40,0.12),0_10px_24px_rgba(16,24,40,0.22)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
+              <t.icon className="text-4xl shrink-0 opacity-95" />
+              <div>
+                <div className="text-xl sm:text-2xl font-bold leading-tight">{t.label}</div>
+                <div className="text-sm opacity-90 mt-1">{t.hint}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <ReceiptModal isOpen={!!receipt} onClose={() => setReceipt(null)} saleData={receipt} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 mt-4 lg:h-[calc(100vh-190px)] lg:min-h-[480px]">
       {/* Left: drinks */}
@@ -160,6 +197,11 @@ const BarPOS = ({ activeBar }) => {
           <div className="flex-1 relative">
             <FaSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search drinks…" className={`${field} w-full pl-10`} />
+          </div>
+          <div role="button" tabIndex={0} onClick={() => { if (!cart.length || window.confirm('Discard this order and choose the type again?')) { setCart([]); setOrderType(null); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter') setOrderType(null); }}
+            style={{ background: typeInfo.bg }} className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-white text-sm font-semibold cursor-pointer select-none shrink-0" title="Change order type">
+            <typeInfo.icon /> {typeInfo.label} <FaChevronLeft className="opacity-80" size={10} />
           </div>
         </div>
 
@@ -177,7 +219,7 @@ const BarPOS = ({ activeBar }) => {
 
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No bar items yet. Add them under Menu Management.</p>}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-2.5">
             {items.map((m) => {
               const inCart = cart.find((l) => l.item.id === m.id)?.quantity || 0;
               const left = maxFor(m) - inCart;      // drops as the item goes into the order, and as anyone else sells it
@@ -188,12 +230,12 @@ const BarPOS = ({ activeBar }) => {
                   onClick={() => { if (!out) add(m); }}
                   onKeyDown={(e) => { if (!out && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); add(m); } }}
                   style={{ background: categoryTone(hues, m.category_id, dark).bg }}
-                  className={`relative flex flex-col justify-between text-left min-h-[92px] p-3 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.06),0_5px_14px_rgba(16,24,40,0.10)] transition-all duration-150 select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_12px_24px_rgba(16,24,40,0.16)]'}`}>
+                  className={`relative flex flex-col justify-between text-left min-h-[78px] p-2.5 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.06),0_5px_14px_rgba(16,24,40,0.10)] transition-all duration-150 select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_12px_24px_rgba(16,24,40,0.16)]'}`}>
                   <h3 className={`font-medium text-sm leading-snug line-clamp-2 ${text}`}>{m.name}</h3>
                   <div className="mt-2 flex items-end justify-between gap-2">
                     <span className="font-bold text-base tabular-nums" style={{ color: categoryTone(hues, m.category_id, dark).accent }}>₵{Number(m.price).toFixed(2)}</span>
                     {left !== Infinity && (
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums ${out ? 'bg-red-100 text-red-800' : left <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`} title="Left in stock">{out ? 'Out of stock' : `${left} left`}</span>
+                      <span className={`text-[11px] whitespace-nowrap font-semibold px-1.5 py-0.5 rounded-full tabular-nums ${out ? 'bg-red-100 text-red-800' : left <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`} title="Left in stock">{out ? 'Out of stock' : `${left} left`}</span>
                     )}
                   </div>
                 </div>
@@ -238,7 +280,7 @@ const BarPOS = ({ activeBar }) => {
           </div>
 
           <div className="grid grid-cols-3 gap-2 mb-3 sm:mb-4">
-            {METHODS.map(([id, label, Icon]) => (
+            {METHODS.filter(([id]) => orderType !== 'room-service' || id === 'room').map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => setMethod(id)}
                 className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-lg border transition-colors ${method === id
                   ? 'bg-blue-600 text-white border-blue-600'

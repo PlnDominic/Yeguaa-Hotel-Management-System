@@ -520,7 +520,8 @@ const OrderManagement = ({ activeBar }) => {
             <option value="">All Order Types</option>
             <option value="dine-in">Dine-in</option>
             <option value="room-service">Room Service</option>
-            <option value="takeaway">Takeaway</option>
+            <option value="takeaway">Take Away</option>
+                        <option value="delivery">Delivery</option>
           </Select>
         </div>
 

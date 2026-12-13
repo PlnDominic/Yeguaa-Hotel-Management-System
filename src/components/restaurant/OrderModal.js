@@ -383,7 +383,8 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                       >
                         <option value="dine-in">Dine-in</option>
                         <option value="room-service">Room Service</option>
-                        <option value="takeaway">Takeaway</option>
+                        <option value="takeaway">Take Away</option>
+                        <option value="delivery">Delivery</option>
                       </Select>
                     </div>
 

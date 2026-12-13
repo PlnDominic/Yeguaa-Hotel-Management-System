@@ -1,4 +1,4 @@
-// Pale, distinct colour per menu category. Colours follow the order categories were created, so a category keeps its
+// Distinct colour per menu category. Colours follow the order categories were created, so a category keeps its
 // colour when others are added; the golden-angle spacing keeps any number of categories visibly different.
 const GOLDEN_ANGLE = 137.508;
 const NEUTRAL = { hue: 220, sat: 8 };
@@ -15,6 +15,6 @@ export function categoryHues(categories = []) {
 export function categoryTone(hues, categoryId, dark) {
   const { hue, sat } = hues.get(categoryId) || NEUTRAL;
   return dark
-    ? { bg: `hsla(${hue}, ${sat}%, 55%, 0.14)`, border: `hsla(${hue}, ${sat}%, 60%, 0.32)`, accent: `hsl(${hue}, ${sat}%, 68%)` }
-    : { bg: `hsl(${hue}, ${Math.min(sat + 15, 90)}%, 96%)`, border: `hsl(${hue}, ${sat - 10}%, 86%)`, accent: `hsl(${hue}, ${sat - 15}%, 42%)` };
+    ? { bg: `hsla(${hue}, ${sat}%, 50%, 0.34)`, border: `hsla(${hue}, ${sat}%, 60%, 0.5)`, accent: `hsl(${hue}, ${sat}%, 68%)` }
+    : { bg: `hsl(${hue}, ${Math.min(sat + 15, 90)}%, 85%)`, border: `hsl(${hue}, ${sat - 10}%, 74%)`, accent: `hsl(${hue}, ${sat - 10}%, 28%)` };
 }
