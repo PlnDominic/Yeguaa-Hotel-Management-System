@@ -50,6 +50,10 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
   const after = (fn, ok) => run(async () => { const res = await fn(); if (!res.error) await reload(); return res; }, ok);
 
   const prepare = () => after(() => supabase.rpc('payroll_prepare', { p_month: month }), 'Payroll refreshed from attendance');
+  const deleteDraft = () => {
+    const reason = window.prompt(`Delete the draft payroll for ${month.slice(0, 7)}? Nothing has been posted to the accounts. A copy is kept.\n\nReason (for example: wrong month, duplicate):`);
+    if (reason && reason.trim().length >= 3) after(() => supabase.rpc('payroll_delete_draft', { p_run: r.id, p_reason: reason.trim() }), 'Draft payroll deleted');
+  };
   const submit = () => after(() => supabase.rpc('payroll_submit', { p_run: r.id }), 'Submitted for approval');
   const approve = () => after(() => supabase.rpc('payroll_decide', { p_run: r.id, p_approve: true, p_note: null }), 'Approved and posted to the ledger');
   const sendBack = () => { const note = window.prompt('Why is it being sent back?'); if (note) after(() => supabase.rpc('payroll_decide', { p_run: r.id, p_approve: false, p_note: note }), 'Sent back to HR'); };
@@ -68,6 +72,7 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
         <Field s={s} label="Pay month"><MonthField className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
         {r && data.lines.length > 0 && <button type="button" className={s.ghost} onClick={() => printPayeSchedule(data.lines, r.month)}>PAYE schedule</button>}
         {isHr && (!r || r.status === 'draft') && <button type="button" className={s.primary} disabled={busy} onClick={prepare}>{r ? 'Refresh from attendance' : 'Prepare payroll'}</button>}
+        {isHr && r?.status === 'draft' && <button type="button" className={s.ghost} disabled={busy} onClick={deleteDraft}>Delete draft</button>}
         {isHr && r?.status === 'draft' && data.lines.length > 0 && <button type="button" className={s.ghost} disabled={busy} onClick={submit}>Submit for approval</button>}
         {canApprove && r?.status === 'submitted' && <>
           <button type="button" className={s.primary} disabled={busy} onClick={approve}>Approve</button>
