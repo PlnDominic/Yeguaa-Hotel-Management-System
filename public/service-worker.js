@@ -14,7 +14,7 @@ const PUBLIC_FILES = [
 ];
 const PAGES = [
   '/', '/login', '/landing', '/dashboard', '/bookings', '/hr', '/reservations', '/billing', '/guests', '/guest-profiles',
-  '/inventory', '/restaurant', '/pool', '/pool-checkin', '/services', '/tasks', '/staff', '/time-attendance',
+  '/inventory', '/restaurant', '/kitchen', '/pool', '/pool-checkin', '/services', '/tasks', '/staff', '/time-attendance',
   '/reports', '/revenue', '/operations', '/communications', '/settings', '/profile', '/procurement', '/recipes',
   '/accounting', '/reconciliation', '/cash', '/controls', '/owner', '/request-access', '/forgot-password',
   '/reset-password', '/change-password', '/admin/access-control', '/manager/access-control',

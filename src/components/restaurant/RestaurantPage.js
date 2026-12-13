@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { FaSearch, FaPlus, FaChartBar, FaUtensils, FaGlassMartiniAlt, FaFolder, FaTimes, FaEdit, FaTrash, FaMoneyBillWave, FaShoppingCart, FaStar, FaChartLine, FaMoon, FaFire } from 'react-icons/fa';
+import { FaSearch, FaPlus, FaChartBar, FaUtensils, FaGlassMartiniAlt, FaFolder, FaTimes, FaEdit, FaTrash, FaMoneyBillWave, FaShoppingCart, FaStar, FaChartLine, FaMoon, FaClipboardList } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
-import { useUser } from '../../context/UserContext';
 import MenuItemModal from './MenuItemModal';
 import CategoryModal from './CategoryModal';
 import OrderManagement from './OrderManagement';
 import BarPOS from './BarPOS';
 import EndOfDayPanel from './EndOfDayPanel';
-import KitchenPage from './KitchenPage';
+import StoreRequisitions from '../inventory/StoreRequisitions';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
@@ -24,8 +23,6 @@ const RestaurantPage = () => {
   const { can } = usePermission();
   const canSeeMenu = can('menu', 'view');          // Menu Management tab: the F&B manager and the hotel's managers
   const canSeeStock = can('inventory', 'view');    // Bar Inventory tab
-  const { currentUser } = useUser();
-  const canKitchenReport = ['admin', 'administrator', 'manager', 'fb_manager', 'accountant', 'chef', 'cook', 'kitchen', 'kitchen_staff'].includes(currentUser?.role);
   const dark = theme === 'dark';
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -179,16 +176,6 @@ const RestaurantPage = () => {
               Orders
             </button>
             <button
-              onClick={() => setActiveTab('kitchen')}
-              className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'kitchen'
-                ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
-                : `${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'}`
-                }`}
-            >
-              <FaFire className="mr-2" />
-              Kitchen
-            </button>
-            <button
               onClick={() => setActiveTab('eod')}
               className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'eod'
                 ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
@@ -197,6 +184,16 @@ const RestaurantPage = () => {
             >
               <FaMoon className="mr-2" />
               End of Day
+            </button>
+            <button
+              onClick={() => setActiveTab('requests')}
+              className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'requests'
+                ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
+                : `${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'}`
+                }`}
+            >
+              <FaClipboardList className="mr-2" />
+              Inventory Request
             </button>
             {canSeeStock && <button
               onClick={() => setActiveTab('inventory')}
@@ -323,7 +320,7 @@ const RestaurantPage = () => {
           </div>
         )}
 
-        {activeTab === 'kitchen' && <KitchenPage canReport={canKitchenReport} />}
+        {activeTab === 'requests' && <StoreRequisitions location={activeBarTab} title="Request stock from the Main Store" />}
 
         {activeTab === 'eod' && <EndOfDayPanel />}
 

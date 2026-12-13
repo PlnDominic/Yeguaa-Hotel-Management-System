@@ -12,7 +12,7 @@ const DEFAULT_LOCATIONS = ['VIP pub', 'Housekeeping', 'Supermarket', 'Pool'];
 
 // Store requisitions: a department asks the Main Store for items; the department head or a manager approves the
 // quantities; a different person from the store issues them, which moves the stock to the department's location.
-const StoreRequisitions = () => {
+const StoreRequisitions = ({ location = null, title = 'New store requisition' }) => {
   const { theme } = useTheme();
   const dark = theme === 'dark';
   const { currentUser } = useUser();
@@ -20,7 +20,7 @@ const StoreRequisitions = () => {
   const { can } = usePermission();
   const [requests, setRequests] = useState([]);
   const [locations, setLocations] = useState(DEFAULT_LOCATIONS);
-  const [form, setForm] = useState({ deliver_to: '', notes: '', lines: [{ item_id: '', quantity: '' }] });
+  const [form, setForm] = useState({ deliver_to: location || '', notes: '', lines: [{ item_id: '', quantity: '' }] });
   const [approved, setApproved] = useState({});   // line id -> approved qty being typed
   const [busy, setBusy] = useState(false);
   const role = currentUser?.role;
@@ -29,10 +29,10 @@ const StoreRequisitions = () => {
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('inventory_requests').select('*, inventory_request_items(*)').order('created_at', { ascending: false }).limit(50);
-    setRequests(data || []);
+    setRequests((data || []).filter((r) => !location || (r.deliver_to || r.department) === location));
     const { data: ds } = await supabase.from('department_stock').select('department_name');
     setLocations([...new Set([...DEFAULT_LOCATIONS, ...(ds || []).map((d) => d.department_name).filter((n) => n && n !== 'Main Store')])]);
-  }, []);
+  }, [location]);
   useEffect(() => { load(); }, [load]);
 
   const mayApprove = (r) => {
@@ -55,7 +55,7 @@ const StoreRequisitions = () => {
     const items = form.lines.filter((l) => l.item_id && Number(l.quantity) > 0).map((l) => ({ item_id: l.item_id, quantity: Number(l.quantity) }));
     if (!items.length) { toast.error('Add at least one item'); return; }
     if (await call('submit_store_requisition', { p_items: items, p_deliver_to: form.deliver_to, p_notes: form.notes || null }, 'Requisition sent to the approver')) {
-      setForm({ deliver_to: form.deliver_to, notes: '', lines: [{ item_id: '', quantity: '' }] });
+      setForm({ deliver_to: location || form.deliver_to, notes: '', lines: [{ item_id: '', quantity: '' }] });
     }
   };
 
@@ -79,12 +79,14 @@ const StoreRequisitions = () => {
   return (
     <div className="space-y-4">
       <form onSubmit={submit} className={`${card} space-y-3`}>
-        <strong>New store requisition</strong>
+        <strong>{title}</strong>
         <div className="grid gap-3 md:grid-cols-2">
-          <Select className={input} value={form.deliver_to} onChange={(e) => setForm({ ...form, deliver_to: e.target.value })} required>
-            <option value="">Items are for (department location)…</option>
-            {locations.map((l) => <option key={l}>{l}</option>)}
-          </Select>
+          {location
+            ? <div className={`${input} flex items-center`}>Items are for: <strong className="ml-1">{location}</strong></div>
+            : <Select className={input} value={form.deliver_to} onChange={(e) => setForm({ ...form, deliver_to: e.target.value })} required>
+              <option value="">Items are for (department location)…</option>
+              {locations.map((l) => <option key={l}>{l}</option>)}
+            </Select>}
           <input className={input} placeholder="Note (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </div>
         {form.lines.map((l, i) => (

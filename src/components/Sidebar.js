@@ -11,6 +11,7 @@ import {
   faSignOutAlt,
   faBars,
   faUtensils,
+  faFire,
   faClipboardList,
   faFileInvoiceDollar,
   faBox,
@@ -46,7 +47,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const activePath = NAV_ALIAS[pathname] || pathname;
   const { theme, toggleTheme } = useTheme();
   const { user: currentUser, logoutUser } = useUser();
-  const { hasDepartmentAccess, pageDecision } = usePermission();
+  const { hasDepartmentAccess, pageDecision, can } = usePermission();
 
   useEffect(() => {
     document.documentElement.style.setProperty('--am-sidebar-w', isOpen ? '260px' : '80px');
@@ -79,6 +80,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         currentUser?.department === 'Housekeeping'
     },
     { name: 'Bar', label: 'Bar & Restaurant', path: '/restaurant', icon: faUtensils },
+    { name: 'Kitchen', path: '/kitchen', icon: faFire, show: can('bar', 'view') },
     { name: 'Pool', path: '/pool', icon: faSwimmingPool },
     { name: 'Accounting', path: '/accounting', icon: faBook, show: isFinance },
     { name: 'Cash & Expenses', path: '/cash', icon: faCashRegister },
@@ -108,7 +110,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     Reservations: 'Front Desk', Rooms: 'Front Desk', Guests: 'Front Desk', 'Guest Profiles': 'Front Desk', Communications: 'Front Desk',
     Staff: 'Team', 'HR & Payroll': 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
     Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
-    Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Pool: 'Operations',
+    Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Kitchen: 'Operations', Pool: 'Operations',
     'Control Centre': 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
   };
 

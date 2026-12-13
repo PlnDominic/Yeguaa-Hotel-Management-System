@@ -23,6 +23,7 @@ const loaders = [
   () => import('@/components/TasksPage'),
   () => import('@/components/inventory/InventoryPage'),
   () => import('@/components/pool/PoolCheckInForm'),
+  () => import('@/components/kitchen/KitchenDepartmentPage'),
   () => import('@/components/restaurant/RestaurantPage'),
   () => import('@/components/revenue/RevenuePage'),
   () => import('@/components/staff/StaffTimeAttendancePage')

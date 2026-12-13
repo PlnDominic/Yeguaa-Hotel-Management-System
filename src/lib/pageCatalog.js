@@ -21,7 +21,7 @@ const PAGES = [
   { key: 'inventory', label: 'Inventory', group: 'Operations', paths: ['inventory'], legacy: 'Inventory' },
   { key: 'procurement', label: 'Procurement', group: 'Operations', paths: ['procurement'], legacy: 'Procurement' },
   { key: 'recipes', label: 'Recipes', group: 'Operations', paths: ['recipes'], legacy: 'Recipes' },
-  { key: 'bar', label: 'Bar & Restaurant', group: 'Operations', paths: ['restaurant', 'bar'], legacy: 'Bar' },
+  { key: 'bar', label: 'Bar & Restaurant', group: 'Operations', paths: ['restaurant', 'bar', 'kitchen'], legacy: 'Bar' },
   // A tab of the Bar & Restaurant page: add, edit and price menu items and categories. Kept apart from 'bar' so waiters can sell without changing the menu.
   { key: 'menu', label: 'Menu Management', group: 'Operations', paths: [], legacy: 'Menu Management' },
   { key: 'pool', label: 'Pool', group: 'Operations', paths: ['pool'], legacy: 'Pool' },
@@ -34,7 +34,7 @@ const pageByKey = (key) => PAGES.find((p) => p.key === key) || null;
 
 /** The page a sidebar label or route name (e.g. "Bar", "Restaurant") belongs to, or null. */
 const pageKeyForName = (name) => {
-  if (name === 'Restaurant') return 'bar';
+  if (name === 'Restaurant' || name === 'Kitchen') return 'bar';   // the kitchen is part of Bar & Restaurant access (the database checks the same page)
   return PAGES.find((p) => p.legacy === name)?.key || null;
 };
 

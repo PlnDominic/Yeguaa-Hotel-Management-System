@@ -57,6 +57,7 @@ const ProtectedRoute = ({ children }) => {
       'inventory': 'Inventory',
       'restaurant': 'Restaurant',
       'bar': 'Restaurant', // Alias for restaurant
+      'kitchen': 'Restaurant', // The kitchen page follows Bar & Restaurant access
       'reports': 'Reports',
       'services': 'Services',
       'settings': 'Settings',
