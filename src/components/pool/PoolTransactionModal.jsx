@@ -3,14 +3,15 @@ import { FaTimes, FaSwimmingPool, FaMoneyBillWave, FaUser, FaCreditCard } from '
 import { useTheme } from '../../context/ThemeContext';
 
 import Select from '../ui/Select';
+import { POOL_ENTRY_RATE, POOL_PASS_TYPE } from '../../lib/poolRate';
 const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
     const [formData, setFormData] = useState({
         guest_name: '',
-        pass_type: 'Adult Day Pass',
-        amount: '',
+        pass_type: POOL_PASS_TYPE,
+        amount: POOL_ENTRY_RATE,
         payment_method: 'Cash',
         notes: ''
     });
@@ -20,35 +21,13 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
         if (isOpen) {
             setFormData({
                 guest_name: guestName || '',
-                pass_type: 'Adult Day Pass',
-                amount: '50',
+                pass_type: POOL_PASS_TYPE,
+                amount: POOL_ENTRY_RATE,
                 payment_method: 'Cash',
                 notes: ''
             });
         }
     }, [isOpen, guestName]);
-
-    // Auto-set amount based on pass type
-    useEffect(() => {
-        let price = '';
-        switch (formData.pass_type) {
-            case 'Adult Day Pass':
-                price = '50';
-                break;
-            case 'Child Day Pass':
-                price = '30';
-                break;
-            case 'Family Pass (4)':
-                price = '150';
-                break;
-            case 'Weekend Special':
-                price = '60';
-                break;
-            default:
-                price = '';
-        }
-        setFormData(prev => ({ ...prev, amount: price }));
-    }, [formData.pass_type]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -62,7 +41,8 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
         e.preventDefault();
         onSave({
             ...formData,
-            amount: parseFloat(formData.amount)
+            pass_type: POOL_PASS_TYPE,
+            amount: POOL_ENTRY_RATE
         });
     };
 
@@ -126,44 +106,12 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                 </div>
                             </div>
 
-                            <div>
-                                <label className={`block mb-2 font-medium ${labelClass}`}>Pass Type *</label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <FaSwimmingPool className={isDarkMode ? 'text-gray-400' : 'text-gray-500'} />
-                                    </div>
-                                    <Select
-                                        name="pass_type"
-                                        value={formData.pass_type}
-                                        onChange={handleChange}
-                                        className={`pl-10 w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer appearance-none`}
-                                    >
-                                        <option value="Adult Day Pass">Adult Day Pass</option>
-                                        <option value="Child Day Pass">Child Day Pass</option>
-                                        <option value="Family Pass (4)">Family Pass (4)</option>
-                                        <option value="Weekend Special">Weekend Special</option>
-                                    </Select>
-                                </div>
-                            </div>
-
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className={`block mb-2 font-medium ${labelClass}`}>Amount (GH₵) *</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                            <FaMoneyBillWave className={isDarkMode ? 'text-gray-400' : 'text-gray-500'} />
-                                        </div>
-                                        <input
-                                            type="number"
-                                            name="amount"
-                                            value={formData.amount}
-                                            onChange={handleChange}
-                                            required
-                                            min="0.01"
-                                            step="0.01"
-                                            className={`pl-10 w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none`}
-                                            placeholder="0.00"
-                                        />
+                                    <label className={`block mb-2 font-medium ${labelClass}`}>Pool rate (fixed)</label>
+                                    <div className={`flex items-center w-full p-3 border rounded-xl font-bold ${inputClass}`} aria-label="Pool rate, fixed">
+                                        <FaMoneyBillWave className={`mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
+                                        GH₵{POOL_ENTRY_RATE.toFixed(2)}
                                     </div>
                                 </div>
 

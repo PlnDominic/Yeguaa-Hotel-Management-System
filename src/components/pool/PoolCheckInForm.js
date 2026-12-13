@@ -1,3 +1,4 @@
+import { POOL_ENTRY_RATE } from '../../lib/poolRate';
 import React, { useState } from 'react';
 import { FaSwimmingPool, FaUser, FaCheckCircle, FaMoneyBillWave } from 'react-icons/fa';
 import supabase from '../../supabaseClient';
@@ -100,7 +101,7 @@ const PoolCheckInForm = () => {
                                 <p className="text-xs text-blue-400">Pay at counter</p>
                             </div>
                         </div>
-                        <span className="text-2xl font-bold text-blue-700">GH₵50</span>
+                        <span className="text-2xl font-bold text-blue-700">GH₵{POOL_ENTRY_RATE}</span>
                     </div>
 
                     <button
