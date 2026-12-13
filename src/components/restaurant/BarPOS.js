@@ -219,7 +219,7 @@ const BarPOS = ({ activeBar }) => {
 
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 && <p className={`${card} p-4 text-sm ${muted}`}>No bar items yet. Add them under Menu Management.</p>}
-          <div className="grid grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-3">
             {items.map((m) => {
               const inCart = cart.find((l) => l.item.id === m.id)?.quantity || 0;
               const left = maxFor(m) - inCart;      // drops as the item goes into the order, and as anyone else sells it
@@ -230,7 +230,7 @@ const BarPOS = ({ activeBar }) => {
                   onClick={() => { if (!out) add(m); }}
                   onKeyDown={(e) => { if (!out && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); add(m); } }}
                   style={{ background: categoryTone(hues, m.category_id, dark).bg }}
-                  className={`relative flex flex-col justify-between text-left min-h-[78px] p-2.5 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.06),0_5px_14px_rgba(16,24,40,0.10)] transition-all duration-150 select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_12px_24px_rgba(16,24,40,0.16)]'}`}>
+                  className={`relative flex flex-col justify-between text-left min-h-[84px] p-3 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.06),0_5px_14px_rgba(16,24,40,0.10)] transition-all duration-150 select-none ${out ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(16,24,40,0.08),0_12px_24px_rgba(16,24,40,0.16)]'}`}>
                   <h3 className={`font-medium text-sm leading-snug line-clamp-2 ${text}`}>{m.name}</h3>
                   <div className="mt-2 flex items-end justify-between gap-2">
                     <span className="font-bold text-base tabular-nums" style={{ color: categoryTone(hues, m.category_id, dark).accent }}>₵{Number(m.price).toFixed(2)}</span>
