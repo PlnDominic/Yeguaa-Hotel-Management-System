@@ -49,7 +49,7 @@ const ControlCentrePage = () => {
   const ghost = `${btn} border ${dark ? 'border-gray-600 hover:bg-gray-700' : 'border-gray-300 hover:bg-gray-100'}`;
 
   const who = useCallback((id) => names[id] || (id ? `${String(id).slice(0, 8)}…` : 'System'), [names]);
-  const fail = (error) => setMessage({ ok: false, text: error?.message || String(error) });
+  const fail = (error) => setMessage({ ok: false, text: error?.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(error?.message || '') ? "You're offline. Sending alerts and test emails needs a connection; try again once it returns." : (error?.message || String(error)) });
 
   const loadNames = useCallback(async () => {
     const { data } = await supabase.from('user_profiles').select('user_id, full_name');
