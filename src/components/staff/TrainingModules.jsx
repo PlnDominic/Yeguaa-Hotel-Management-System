@@ -471,7 +471,6 @@ const TrainingModules = () => {
                   onChange={handleModuleFormChange}
                   multiple
                   className="w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  size="4"
                 >
                   <option value="manager">Manager</option>
                   <option value="receptionist">Receptionist</option>
@@ -483,7 +482,7 @@ const TrainingModules = () => {
                   <option value="all">All Staff</option>
                 </Select>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Hold Ctrl/Cmd to select multiple roles
+                  Tap to choose one or more roles
                 </p>
               </div>
 

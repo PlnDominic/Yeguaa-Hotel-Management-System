@@ -27,15 +27,15 @@ function collect(children, out = [], group = null) {
 }
 
 export default function Select({ value, defaultValue, onChange, name, id, className = '', disabled, required, children, multiple, ...rest }) {
-  if (multiple) return <select value={value} defaultValue={defaultValue} onChange={onChange} name={name} id={id} className={className} disabled={disabled} required={required} multiple {...rest}>{children}</select>;
-  return <AppleSelect {...{ value, defaultValue, onChange, name, id, className, disabled, required, children, rest }} />;
+  return <AppleSelect {...{ value, defaultValue, onChange, name, id, className, disabled, required, children, rest, multiple: !!multiple }} />;
 }
 
-function AppleSelect({ value, defaultValue, onChange, name, id, className, disabled, required, children, rest }) {
+function AppleSelect({ value, defaultValue, onChange, name, id, className, disabled, required, children, rest, multiple }) {
   const items = useMemo(() => collect(children), [children]);
   const options = items.filter((i) => i.kind === 'option');
-  const [inner, setInner] = useState(defaultValue !== undefined ? String(defaultValue) : null);
-  const current = value !== undefined && value !== null ? String(value) : inner !== null ? inner : options[0]?.value ?? '';
+  const [inner, setInner] = useState(defaultValue !== undefined ? (Array.isArray(defaultValue) ? defaultValue : String(defaultValue)) : null);
+  const picked = multiple ? (Array.isArray(value) ? value : Array.isArray(inner) ? inner : []).map(String) : [];
+  const current = multiple ? picked.join(',') : value !== undefined && value !== null ? String(value) : inner !== null ? inner : options[0]?.value ?? '';
   const selected = options.find((o) => o.value === current) || (value === undefined ? options[0] : null);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
@@ -70,6 +70,13 @@ function AppleSelect({ value, defaultValue, onChange, name, id, className, disab
 
   const choose = (o) => {
     if (o.disabled) return;
+    if (multiple) {
+      const next = picked.includes(o.value) ? picked.filter((v) => v !== o.value) : [...picked, o.value];
+      setInner(next);
+      const target = { value: next, name, id, type: 'select-multiple', selectedOptions: next.map((v) => ({ value: v })) };
+      onChange?.({ target, currentTarget: target, preventDefault() {}, stopPropagation() {}, persist() {} });
+      return;
+    }
     setInner(o.value);
     setOpen(false);
     const target = { value: o.value, name, id, type: 'select-one' };
@@ -96,16 +103,16 @@ function AppleSelect({ value, defaultValue, onChange, name, id, className, disab
         aria-haspopup="listbox" aria-expanded={open} aria-label={rest['aria-label']} title={rest.title}
         onClick={() => !disabled && setOpen((o) => !o)} onKeyDown={onKey}
       >
-        <span className={`am-select-label${selected && selected.value !== '' ? '' : ' is-placeholder'}`}>{selected ? selected.label : ''}</span>
+        <span className={`am-select-label${multiple ? (picked.length ? '' : ' is-placeholder') : selected && selected.value !== '' ? '' : ' is-placeholder'}`}>{multiple ? (picked.length ? options.filter((o) => picked.includes(o.value)).map((o) => o.label).join(', ') : 'Choose…') : selected ? selected.label : ''}</span>
       </button>
-      {required && <input tabIndex={-1} aria-hidden="true" className="am-select-req" value={current} required onChange={() => {}} />}
+      {required && !multiple && <input tabIndex={-1} aria-hidden="true" className="am-select-req" value={current} required onChange={() => {}} />}
       {open && pos && createPortal(
-        <div ref={menu} role="listbox" className="am-select-menu am-popover" style={{ position: 'fixed', zIndex: 10060, left: pos.left, minWidth: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}>
+        <div ref={menu} role="listbox" aria-multiselectable={multiple || undefined} className="am-select-menu am-popover" style={{ position: 'fixed', zIndex: 10060, left: pos.left, minWidth: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}>
           {items.map((it, k) => {
             if (it.kind === 'group') return <div key={`g${k}`} className="am-select-group">{it.label}</div>;
             optIndex += 1;
             const idx = optIndex;
-            const on = it.value === current;
+            const on = multiple ? picked.includes(it.value) : it.value === current;
             return (
               <div key={`o${k}`} role="option" aria-selected={on} aria-disabled={it.disabled} data-hi={idx === hi} className={`am-select-opt${on ? ' is-on' : ''}${idx === hi ? ' is-hi' : ''}${it.disabled ? ' is-off' : ''}`}
                 onMouseEnter={() => setHi(idx)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(it)}>

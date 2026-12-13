@@ -628,3 +628,16 @@ input[type="time"]::-webkit-datetime-edit-hour-field:focus, input[type="time"]::
   width: 18px; height: 18px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FA243C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='3'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E");
 }
+
+/* Time field: clock icon, and the time list uses the calendar's look */
+.am-time .react-datepicker__input-container::after { display: none; }
+.react-datepicker__time-container { border-left: 0 !important; width: 120px !important; }
+.react-datepicker__time-container .react-datepicker__time, .react-datepicker__time-container .react-datepicker__time-box { background: transparent !important; width: 100% !important; }
+.react-datepicker__time-container .react-datepicker__time-list { padding: 4px !important; }
+.react-datepicker__time-list-item { border-radius: 8px !important; height: auto !important; padding: 8px 10px !important; color: var(--am-text) !important; }
+.react-datepicker__time-list-item:hover { background: var(--am-select) !important; }
+.react-datepicker__time-list-item--selected { background: var(--am-red) !important; color: #fff !important; font-weight: 600 !important; }
+.react-datepicker__header--time { background: transparent !important; border: 0 !important; }
+.react-datepicker-time__header { color: var(--am-text) !important; font-weight: 600 !important; }
+.am-select-btn[class*="pl-10"], main .am-select-btn[class*="pl-10"], div.fixed.inset-0 .am-select-btn[class*="pl-10"] { padding-left: 2.5rem !important; }
+.am-select-btn[class*="pl-9"], main .am-select-btn[class*="pl-9"], div.fixed.inset-0 .am-select-btn[class*="pl-9"] { padding-left: 2.25rem !important; }

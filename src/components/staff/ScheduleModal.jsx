@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaTimes, FaCalendarAlt, FaClock, FaUser, FaClipboardList } from 'react-icons/fa';
 import { format } from 'date-fns';
-import { DateField } from '../ui/DateField';
+import { DateField, TimeField } from '../ui/DateField';
 
 import Select from '../ui/Select';
 const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
@@ -126,8 +126,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <FaClock className="text-gray-400" />
                 </div>
-                <input
-                  type="time"
+                <TimeField
+                  
                   name="start_time"
                   value={formData.start_time}
                   onChange={handleChange}
@@ -142,8 +142,8 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <FaClock className="text-gray-400" />
                 </div>
-                <input
-                  type="time"
+                <TimeField
+                  
                   name="end_time"
                   value={formData.end_time}
                   onChange={handleChange}

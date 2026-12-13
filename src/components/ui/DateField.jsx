@@ -60,3 +60,50 @@ const make = (mode) => {
 export const DateField = make('date');
 export const MonthField = make('month');
 export default DateField;
+
+/** Drop-in for <input type="time">: value 'HH:mm', opens an Apple-style list of times (15-minute steps). */
+export const TimeField = ({ value, onChange, min, max, name, id, className = '', placeholder, required, disabled, readOnly, autoFocus, onBlur, onFocus, step, ...rest }) => {
+  const tokens = String(className).split(/\s+/).filter(Boolean);
+  const wrap = tokens.filter((t) => WRAPPER_TOKEN.test(t));
+  if (!wrap.some((t) => /(^|:)w-|max-w-/.test(t))) wrap.push('w-full');
+  const toDate = (v) => {
+    if (!v) return null;
+    const d = parse(String(v).slice(0, 5), 'HH:mm', new Date());
+    return isValid(d) ? d : null;
+  };
+  const stepMin = step && Number(step) >= 60 ? Math.round(Number(step) / 60) : 15;
+  return (
+    <DatePicker
+      selected={toDate(value)}
+      onChange={(d) => {
+        const out = d && isValid(d) ? format(d, 'HH:mm') : '';
+        const target = { value: out, name, id, type: 'time' };
+        onChange?.({ target, currentTarget: target, preventDefault() {}, stopPropagation() {}, persist() {} });
+      }}
+      showTimeSelect
+      showTimeSelectOnly
+      timeIntervals={stepMin}
+      timeCaption="Time"
+      minTime={min ? toDate(min) || undefined : undefined}
+      maxTime={max ? toDate(max) || undefined : undefined}
+      name={name}
+      id={id}
+      required={required}
+      disabled={disabled}
+      readOnly={readOnly}
+      autoFocus={autoFocus}
+      onBlur={onBlur}
+      onFocus={onFocus}
+      placeholderText={placeholder || 'Choose a time'}
+      dateFormat="HH:mm"
+      timeFormat="HH:mm"
+      showPopperArrow={false}
+      popperProps={{ strategy: 'fixed' }}
+      popperClassName="am-dp-popper"
+      wrapperClassName={`am-date am-time ${wrap.join(' ')}`}
+      className={tokens.filter((t) => !WRAPPER_TOKEN.test(t)).join(' ')}
+      autoComplete="off"
+      aria-label={rest['aria-label']}
+    />
+  );
+};
