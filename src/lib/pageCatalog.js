@@ -25,7 +25,6 @@ const PAGES = [
   // A tab of the Bar & Restaurant page: add, edit and price menu items and categories. Kept apart from 'bar' so waiters can sell without changing the menu.
   { key: 'menu', label: 'Menu Management', group: 'Operations', paths: [], legacy: 'Menu Management' },
   { key: 'pool', label: 'Pool', group: 'Operations', paths: ['pool'], legacy: 'Pool' },
-  { key: 'owner', label: 'Owner', group: 'Admin', paths: ['owner'], legacy: 'Owner' },
   { key: 'revenue', label: 'Revenue', group: 'Admin', paths: ['revenue'], legacy: 'Revenue' },
   { key: 'reports', label: 'Reports', group: 'Admin', paths: ['reports'], legacy: 'Reports' },
 ];

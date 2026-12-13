@@ -30,7 +30,6 @@ import {
   faBuildingColumns,
   faTruck,
   faBookOpen,
-  faGaugeHigh,
   faEllipsis
 } from '@fortawesome/free-solid-svg-icons';
 import { useTheme } from '../context/ThemeContext';
@@ -87,7 +86,6 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     { name: 'Procurement', path: '/procurement', icon: faTruck, show: isFinance },
     { name: 'Recipes', path: '/recipes', icon: faBookOpen, show: isFinance || isFbManager },
     { name: 'Control Centre', path: '/controls', icon: faShieldHalved },
-    { name: 'Owner', path: '/owner', icon: faGaugeHigh, show: isAdmin || isManager || currentUser?.role === 'administrator' },
     { name: 'Revenue', path: '/revenue', icon: faChartLine, show: isFinance },
     { name: 'Reports', path: '/reports', icon: faChartBar, show: isAdmin || isManager },
     { name: 'Settings', path: '/settings', icon: faCog },
@@ -111,7 +109,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
     Staff: 'Team', 'HR & Payroll': 'Team', 'Time & Attendance': 'Team', Tasks: 'Team',
     Billing: 'Money', Accounting: 'Money', 'Cash & Expenses': 'Money', Reconciliation: 'Money',
     Operations: 'Operations', Services: 'Operations', Inventory: 'Operations', Procurement: 'Operations', Recipes: 'Operations', Bar: 'Operations', Pool: 'Operations',
-    'Control Centre': 'Admin', Owner: 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
+    'Control Centre': 'Admin', Revenue: 'Admin', Reports: 'Admin', Settings: 'Admin', 'Access Control': 'Admin', 'Staff Access': 'Admin'
   };
 
 

@@ -10,7 +10,6 @@ const loaders = [
   () => import('@/components/GuestProfilesPage'),
   () => import('@/components/GuestsPage'),
   () => import('@/components/LandingPage'),
-  () => import('@/components/OwnerDashboardPage'),
   () => import('@/components/PoolPage'),
   () => import('@/components/ProcurementPage'),
   () => import('@/components/RecipesPage'),
