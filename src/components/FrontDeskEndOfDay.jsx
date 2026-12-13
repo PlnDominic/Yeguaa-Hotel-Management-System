@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FaLock, FaUnlock, FaMoon } from 'react-icons/fa';
+import { FaLock, FaUnlock, FaMoon, FaPrint } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
@@ -7,6 +7,9 @@ import { useUser } from '../context/UserContext';
 import useMyFrontDeskDay from '../hooks/useMyFrontDeskDay';
 import { accraDate } from '../hooks/useMyDay';
 import FrontDeskDayPayments from './FrontDeskDayPayments';
+import { printEndOfDay } from '../utils/endOfDayPrint';
+
+const PAY_DEPT = { rooms: 'Rooms', deposit: 'Deposit', services: 'Services' };
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD_LABEL = { cash: 'Cash', card: 'Card', mobile_money: 'Mobile money', bank: 'Bank', room_charge: 'Room charge' };
@@ -40,6 +43,23 @@ const FrontDeskEndOfDay = ({ onChanged }) => {
   }, [canSeeAll]);
   useEffect(() => { loadAll(); }, [loadAll, summary?.closed]);
 
+  // One slip for a receptionist's day: totals, cash and every payment they took.
+  const printDay = async (s) => {
+    const { data, error } = await supabase.rpc('frontdesk_day_payments', { p_date: s.business_date, p_user: s.user_id || null });
+    if (error) toast.error(error.message);
+    const rows = data || [];
+    const methods = s.by_method || {};
+    if (!printEndOfDay({
+      title: 'Front desk End of Day', person: s.user_name || currentUser?.fullName, personLabel: 'Receptionist', date: s.business_date,
+      kpis: [['Collected', money(s.gross_total)], ['Payments', s.payments_count], ['Check-ins', s.check_ins], ['Check-outs', s.check_outs], ['Still in house past check-out', s.departures_due]],
+      methods, counted: s.cash_counted ?? null, overShort: s.over_short ?? null, notes: s.notes || '',
+      closedLabel: s.closed || s.close_type ? (s.close_type === 'auto' ? 'Closed at midnight' : 'Closed') : 'Not closed yet',
+      preparedBy: currentUser?.fullName,
+      table: { title: 'Payments', head: ['Time', 'For', 'Guest / payer', 'Method', 'Reference', 'Amount'], right: [5],
+        body: rows.map((r) => [new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), PAY_DEPT[r.department] || r.department, r.payer || '', label(r.method), r.reference || '', money(r.amount)]) },
+    })) toast.error('Could not open the print dialog');
+  };
+
   const close = async () => {
     setBusy(true);
     const { error } = await supabase.rpc('close_my_frontdesk_day', { p_cash_counted: counted === '' ? null : Number(counted), p_notes: notes.trim() || null });
@@ -71,7 +91,10 @@ const FrontDeskEndOfDay = ({ onChanged }) => {
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold flex items-center"><FaMoon className="mr-2" /> My day — {summary?.business_date || accraDate()}</h2>
-          <span className={`text-xs ${muted}`}>All days close automatically at 12:00 AM (Ghana time).</span>
+          <span className="flex items-center gap-3">
+            <span className={`text-xs ${muted}`}>All days close automatically at 12:00 AM (Ghana time).</span>
+            <button type="button" disabled={!summary} onClick={() => printDay({ ...summary, notes: summary?.closed ? '' : notes, cash_counted: counted === '' ? null : Number(counted) })} className="px-3 py-1.5 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaPrint className="mr-2" /> Print</button>
+          </span>
         </div>
         <p className={`text-sm mt-1 ${muted}`}>Receptionist: <strong>{summary?.user_name || currentUser?.fullName || '—'}</strong>. Only the payments you took are counted and closed.</p>
 
@@ -146,7 +169,7 @@ const FrontDeskEndOfDay = ({ onChanged }) => {
                     <td className="px-3 py-2">{r.check_ins} / {r.check_outs}</td>
                     <td className="px-3 py-2 max-w-[220px] truncate" title={r.notes || ''}>{r.notes || '—'}</td>
                     <td className="px-3 py-2">{r.close_type === 'auto' ? 'Midnight' : 'Manual'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap"><button type="button" onClick={() => setViewing(viewing?.id === r.id ? null : r)} className="text-blue-600 hover:underline mr-3">{viewing?.id === r.id ? 'Hide payments' : 'Payments'}</button>{isManager && <button type="button" onClick={() => reopen(r)} className="text-blue-600 hover:underline inline-flex items-center"><FaUnlock className="mr-1" size={11} /> Reopen</button>}</td>
+                    <td className="px-3 py-2 whitespace-nowrap"><button type="button" onClick={() => setViewing(viewing?.id === r.id ? null : r)} className="text-blue-600 hover:underline mr-3">{viewing?.id === r.id ? 'Hide payments' : 'Payments'}</button><button type="button" onClick={() => printDay({ ...r, closed: true })} className="text-blue-600 hover:underline mr-3 inline-flex items-center"><FaPrint className="mr-1" size={11} /> Print</button>{isManager && <button type="button" onClick={() => reopen(r)} className="text-blue-600 hover:underline inline-flex items-center"><FaUnlock className="mr-1" size={11} /> Reopen</button>}</td>
                   </tr>
                 ))}
               </tbody>

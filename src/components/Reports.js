@@ -18,6 +18,8 @@ import { useUser } from '../context/UserContext';
 import { generateBoardReportDirectly } from './BoardLevelReport';
 
 import Select from './ui/Select';
+import { DateField } from './ui/DateField';
+import { fetchDailyReport, printDailyReport } from '../utils/dailyReport';
 // Simple Toast Notification Component
 const Toast = ({ message, type, onClose }) => {
   useEffect(() => {
@@ -317,6 +319,7 @@ const Reports = () => {
 
   // State for selected report type
   const [selectedReportType, setSelectedReportType] = useState('financial');
+  const [dailyDate, setDailyDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Accra' }).format(new Date()));
 
   // State for report history
   const [reportHistory, setReportHistory] = useState([]);
@@ -574,6 +577,12 @@ const Reports = () => {
   const handleGenerateReport = async () => {
     setIsGenerating(true);
     try {
+      if (selectedReportType === 'daily') {
+        const data = await fetchDailyReport(supabase, dailyDate);
+        if (!printDailyReport(data, user?.fullName || user?.username || '')) throw new Error('Could not open the print dialog');
+        toast.success('Daily report ready: choose Print, or Save as PDF in the print window');
+        return;
+      }
       if (selectedReportType === 'financial') {
         await generateFinancialPdfReport();
       } else if (selectedReportType === 'board') {
@@ -676,7 +685,11 @@ const Reports = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
-            <Select
+            {selectedReportType === 'daily' && (
+              <DateField value={dailyDate} onChange={(e) => setDailyDate(e.target.value)} max={new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Accra' }).format(new Date())}
+                className={`w-full sm:w-auto p-2 sm:p-2.5 text-sm sm:text-base rounded-lg border ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-300'}`} aria-label="Report date" />
+            )}
+            {selectedReportType !== 'daily' && <Select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               className={`w-full sm:w-auto p-2 sm:p-2.5 text-sm sm:text-base rounded-lg border ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-300'}`}
@@ -685,13 +698,14 @@ const Reports = () => {
               <option value="30days">Last 30 Days</option>
               <option value="90days">Last 90 Days</option>
               <option value="12months">Last 12 Months</option>
-            </Select>
+            </Select>}
 
             <Select
               value={selectedReportType}
               onChange={handleReportTypeChange}
               className={`w-full sm:w-auto p-2 sm:p-2.5 text-sm sm:text-base rounded-lg border ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-300'}`}
             >
+              <option value="daily">Daily Report (one day)</option>
               <option value="financial">Financial Report</option>
               <option value="board">Board-Level Executive Report</option>
             </Select>
@@ -701,7 +715,7 @@ const Reports = () => {
               disabled={isGenerating}
               className="w-full sm:w-auto px-4 py-2 sm:py-2.5 text-sm sm:text-base bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium"
             >
-              {isGenerating ? 'Generating...' : 'Generate Report'}
+              {isGenerating ? 'Generating...' : selectedReportType === 'daily' ? 'Generate & Print' : 'Generate Report'}
             </button>
 
             <div className="flex gap-2 w-full sm:w-auto">
