@@ -11,6 +11,7 @@ const num = (v) => Number(v) || 0;
 const sum = (rows, f) => rows.reduce((t, r) => t + num(f(r)), 0);
 const pct = (a, b) => (b > 0 ? `${((a / b) * 100).toFixed(1)}%` : '-');
 const count = (n) => Number(n || 0).toLocaleString();
+const plural = (n, one, many) => `${count(n)} ${Number(n) === 1 ? one : many}`;
 const by = (rows, key) => rows.reduce((o, r) => { const k = key(r) || 'Unspecified'; (o[k] = o[k] || []).push(r); return o; }, {});
 const inHouse = (r) => /^checked[\s_-]?in$/i.test(r.status || '');
 const is = (v, w) => new RegExp(`^${w}$`, 'i').test(v || '');
@@ -256,7 +257,7 @@ export const pieChart = (doc, x, y, w, h, title, slices, fmt = compact) => {
     const ly = y + 11 + i * 6.2;
     doc.setFillColor(...PALETTE[i % PALETTE.length]); doc.roundedRect(lx, ly - 2.6, 3, 3, 0.6, 0.6, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...C.dark);
-    doc.text(`${short(s.label, 12)}  ${((s.value / total) * 100).toFixed(0)}%`, lx + 5, ly);
+    doc.text(`${short(s.label, x + w - lx > 52 ? 12 : 20)}  ${((s.value / total) * 100).toFixed(0)}%`, lx + 5, ly);
     if (x + w - lx > 52) { doc.setTextColor(...C.grey); doc.text(fmt(s.value), x + w, ly, { align: 'right' }); }
   });
   return null;
@@ -268,18 +269,19 @@ export const lineChart = (doc, x, y, w, h, title, labels, series, fmt = compact)
   const top = y + 6; const ch = h - 6 - 10;
   const all = series.flatMap((s) => s.values);
   if (!labels.length || !all.some((v) => v)) return empty(doc, x, top, w, h - 6);
-  const max = Math.max(...all, 1); const left = 12; const pw = w - left;
+  const rawMax = Math.max(...all, 1); const integerAxis = rawMax <= 4 && all.every((v) => Number.isInteger(v));
+  const max = integerAxis ? Math.ceil(rawMax) : rawMax; const left = 12; const pw = w - left;
   doc.setDrawColor(...C.line); doc.setLineWidth(0.2); doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...C.grey);
-  [0, 0.5, 1].forEach((f) => { const gy = top + ch - f * ch; doc.line(x + left, gy, x + w, gy); doc.text(fmt(max * f), x + left - 1.5, gy + 1, { align: 'right' }); });
+  (integerAxis ? Array.from({ length: max + 1 }, (_, k) => k / max) : [0, 0.5, 1]).forEach((f) => { const gy = top + ch - f * ch; doc.line(x + left, gy, x + w, gy); doc.text(fmt(max * f), x + left - 1.5, gy + 1, { align: 'right' }); });
   const px = (i) => x + left + (labels.length === 1 ? pw / 2 : (pw * i) / (labels.length - 1));
   const py = (v) => top + ch - (v / max) * ch;
   series.forEach((s, si) => {
     const col = s.color || PALETTE[si % PALETTE.length];
     doc.setDrawColor(...col); doc.setLineWidth(0.7);
     for (let i = 1; i < s.values.length; i += 1) doc.line(px(i - 1), py(s.values[i - 1]), px(i), py(s.values[i]));
-    if (s.values.length <= 31) { doc.setFillColor(...col); s.values.forEach((v, i) => doc.circle(px(i), py(v), 0.7, 'F')); }
+    if (s.values.length <= 31) { doc.setFillColor(...col); s.values.forEach((v, i) => doc.circle(px(i), py(v), s.values.length === 1 ? 1.4 : 0.7, 'F')); }
   });
-  [0, Math.floor((labels.length - 1) / 2), labels.length - 1].forEach((i, k) => { doc.setFontSize(6.5); doc.setTextColor(...C.grey); doc.text(String(labels[i]), px(i), top + ch + 5, { align: k === 0 ? 'left' : k === 2 ? 'right' : 'center' }); });
+  [...new Set([0, Math.floor((labels.length - 1) / 2), labels.length - 1])].forEach((i, k, arr) => { doc.setFontSize(6.5); doc.setTextColor(...C.grey); doc.text(String(labels[i]), px(i), top + ch + 5, { align: arr.length > 1 && k === 0 ? 'left' : arr.length > 1 && k === arr.length - 1 ? 'right' : 'center' }); });
   if (series.length > 1) series.forEach((s, si) => { const lx = x + left + si * 34; doc.setFillColor(...(s.color || PALETTE[si % PALETTE.length])); doc.rect(lx, top + ch + 7, 3, 1.6, 'F'); doc.setTextColor(...C.dark); doc.text(s.name, lx + 4.5, top + ch + 8.4); });
   return null;
 };
@@ -484,7 +486,7 @@ export function renderBoardSections(doc, margin, d) {
   // 9 Other outlets
   add('Other outlets: pool and supermarket', (y) => {
     const poolTotal = sum(d.pool, (p) => p.amount); const smTotal = sum(d.supermarket, (s) => s.total_amount);
-    y = paragraph(doc, margin, y, `The pool took ${GHS(poolTotal)} from ${count(d.pool.length)} visits (${GHS(d.pool.length ? poolTotal / d.pool.length : 0)} per visit). The supermarket made ${count(d.supermarket.length)} sales worth ${GHS(smTotal)}, ` +
+    y = paragraph(doc, margin, y, `The pool took ${GHS(poolTotal)} from ${plural(d.pool.length, 'visit', 'visits')} (${GHS(d.pool.length ? poolTotal / d.pool.length : 0)} per visit). The supermarket made ${count(d.supermarket.length)} sales worth ${GHS(smTotal)}, ` +
       `an average basket of ${GHS(d.supermarket.length ? smTotal / d.supermarket.length : 0)}. Together the two outlets contributed ${GHS(poolTotal + smTotal)}.`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Pool takings by pass type', rank(by(d.pool, (p) => p.pass_type), (v) => sum(v, (p) => p.amount)), money0),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Outlet takings', [{ label: 'Pool', value: poolTotal }, { label: 'Supermarket', value: smTotal }]));
@@ -518,7 +520,7 @@ export function renderBoardSections(doc, margin, d) {
     const value = sum(d.inventory, (i) => num(i.current_stock) * num(i.unit_cost));
     const low = d.inventory.filter((i) => num(i.current_stock) <= num(i.minimum_stock));
     const cats = rank(by(d.inventory, (i) => i.category), (v) => sum(v, (i) => num(i.current_stock) * num(i.unit_cost)));
-    y = paragraph(doc, margin, y, `Stock on hand is valued at ${GHS(value)} across ${count(d.inventory.length)} items${cats[0] ? `, with ${cats[0].label} the largest category at ${GHS(cats[0].value)}` : ''}. ` +
+    y = paragraph(doc, margin, y, `Stock on hand is valued at ${GHS(value)} across ${plural(d.inventory.length, 'item', 'items')}${cats[0] ? `, with ${cats[0].label} the largest category at ${GHS(cats[0].value)}` : ''}. ` +
       `${low.length} item${low.length === 1 ? ' is' : 's are'} at or below the minimum level and should be reordered. ${count(d.inventoryTx.length)} stock movements were recorded in the period.`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Stock value by category', cats, money0),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Stock held by department (units)', rank(by(d.deptStock, (s) => s.department_name), (v) => sum(v, (s) => s.current_stock))));
@@ -531,31 +533,69 @@ export function renderBoardSections(doc, margin, d) {
   // 12 HR
   add('Human resources and payroll', (y) => {
     const active = d.staff.filter((s) => is(s.status, 'active'));
+    const depts = by(d.staff, (s) => s.department);
     const runs = [...d.payrollRuns].reverse();
     const last = d.payrollRuns[0];
-    y = paragraph(doc, margin, y, `The hotel has ${count(active.length)} active staff across ${Object.keys(by(d.staff, (s) => s.department)).length} departments (${roomsTotal ? (active.length / roomsTotal).toFixed(2) : '-'} staff per room). ` +
-      `${last ? `The latest payroll run (${String(last.month).slice(0, 7)}, ${last.status}) cost ${GHS(last.total_gross)} gross, of which ${GHS(last.total_paye)} is PAYE and ${GHS(last.total_ssnit_employee)} employee SSNIT, leaving ${GHS(last.total_net)} net pay.` : 'No payroll run has been recorded.'} ` +
-      `${count(d.schedules.length)} shifts were scheduled and ${d.leaves.length} leave request${d.leaves.length === 1 ? ' was' : 's were'} lodged (${count(sum(d.leaves, (l) => l.days_count))} days).`);
+    const hired = d.staff.filter((s) => String(s.hire_date || '').slice(0, 10) >= d.from && String(s.hire_date || '').slice(0, 10) <= d.to);
+    const leaveDays = sum(d.leaves, (l) => l.days_count);
+    const approvedLeave = d.leaves.filter((l) => is(l.status, 'approved'));
+    const biggest = rank(by(active, (s) => s.department))[0];
+    const employerCost = last ? num(last.total_gross) + num(last.total_ssnit_employer) : 0;
+    y = paragraph(doc, margin, y, `The hotel employs ${plural(active.length, 'active staff member', 'active staff members')} across ${plural(Object.keys(depts).length, 'department', 'departments')}, ` +
+      `${roomsTotal ? `which is ${(active.length / roomsTotal).toFixed(2)} staff per room` : 'with no rooms on record to compare against'}. ` +
+      `${biggest ? `${biggest.label} is the largest team with ${biggest.value} (${pct(biggest.value, active.length)} of the workforce). ` : ''}` +
+      `${hired.length ? `${plural(hired.length, 'person joined', 'people joined')} during the period.` : 'Nobody joined during the period.'}`);
+    y = paragraph(doc, margin, y, last
+      ? `The latest payroll run, for ${String(last.month).slice(0, 7)} (${last.status}), cost ${GHS(last.total_gross)} gross. Of that, ${GHS(last.total_paye)} is PAYE tax and ${GHS(last.total_ssnit_employee)} is the employees' SSNIT contribution, leaving ${GHS(last.total_net)} as take-home pay. ` +
+        `With the employer's SSNIT contribution of ${GHS(last.total_ssnit_employer)} the full cost of employment is ${GHS(employerCost)}${num(L?.net_revenue) ? `, equal to ${pct(employerCost, num(L.net_revenue))} of the period's net revenue` : ''}.`
+      : 'No payroll run has been recorded yet.');
+    y = paragraph(doc, margin, y, `${plural(d.schedules.length, 'shift was', 'shifts were')} scheduled in the period. ${plural(d.leaves.length, 'leave request was', 'leave requests were')} lodged for ${plural(leaveDays, 'day', 'days')}, ${approvedLeave.length} of them approved.`);
     y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Active staff by department', rank(by(active, (s) => s.department)), (v) => String(Math.round(v))),
-      (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Payroll cost by month (GHS)', runs.map((r) => String(r.month).slice(0, 7)), [{ name: 'Gross', values: runs.map((r) => num(r.total_gross)) }, { name: 'Net', values: runs.map((r) => num(r.total_net)) }]));
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Where the payroll money goes (latest run)', last ? [{ label: 'Take-home pay', value: num(last.total_net) }, { label: 'PAYE tax', value: num(last.total_paye) }, { label: 'SSNIT employee', value: num(last.total_ssnit_employee) }] : [], money0));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Payroll cost by month (GHS)', runs.map((r) => String(r.month).slice(0, 7)), [{ name: 'Gross', values: runs.map((r) => num(r.total_gross)) }, { name: 'Net', values: runs.map((r) => num(r.total_net)) }]),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Leave days by type', rank(by(d.leaves, (l) => l.leave_type), (v) => sum(v, (l) => l.days_count)), (v) => String(Math.round(v))));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Shifts scheduled per day', dayList.length <= 31 ? dayList.map((k, i) => ({ label: dayLabels[i].replace(' Dec', ''), value: dailyTotals(d.schedules, 'shift_date', () => 1, dayList)[i] })) : [], (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Headcount: active and on record', Object.entries(depts).map(([k, v]) => ({ label: k, value: v.filter((s) => is(s.status, 'active')).length })), (v) => String(Math.round(v))));
     y = heading(doc, margin, y, 'Headcount by department');
-    y = plainTable(doc, margin, y + 2, ['Department', 'Active', 'Total on record'], Object.entries(by(d.staff, (s) => s.department)).map(([k, v]) => [k, count(v.filter((s) => is(s.status, 'active')).length), count(v.length)]));
+    y = plainTable(doc, margin, y + 2, ['Department', 'Active', 'Total on record'], [...Object.entries(depts).map(([k, v]) => [k, count(v.filter((s) => is(s.status, 'active')).length), count(v.length)]), ['Total', count(active.length), count(d.staff.length)]], { bold: 'last' });
     y = heading(doc, margin, y, 'Payroll runs');
-    y = plainTable(doc, margin, y + 2, ['Month', 'Status', 'Gross', 'PAYE', 'SSNIT (employee)', 'Net'], d.payrollRuns.map((r) => [String(r.month).slice(0, 7), r.status, GHS(r.total_gross), GHS(r.total_paye), GHS(r.total_ssnit_employee), GHS(r.total_net)]), { numeric: [2, 3, 4, 5] });
+    y = plainTable(doc, margin, y + 2, ['Month', 'Status', 'Gross', 'PAYE', 'SSNIT (employee)', 'SSNIT (employer)', 'Net'], d.payrollRuns.map((r) => [String(r.month).slice(0, 7), r.status, GHS(r.total_gross), GHS(r.total_paye), GHS(r.total_ssnit_employee), GHS(r.total_ssnit_employer), GHS(r.total_net)]), { numeric: [2, 3, 4, 5, 6] });
     y = heading(doc, margin, y, 'Leave in the period');
-    return plainTable(doc, margin, y + 2, ['Leave type', 'Requests', 'Days'], Object.entries(by(d.leaves, (l) => l.leave_type)).map(([k, v]) => [k, count(v.length), count(sum(v, (l) => l.days_count))]));
+    y = plainTable(doc, margin, y + 2, ['Leave type', 'Requests', 'Days', 'Approved'], [...Object.entries(by(d.leaves, (l) => l.leave_type)).map(([k, v]) => [k, count(v.length), count(sum(v, (l) => l.days_count)), count(v.filter((l) => is(l.status, 'approved')).length)]), ...(d.leaves.length ? [['Total', count(d.leaves.length), count(leaveDays), count(approvedLeave.length)]] : [])], { bold: d.leaves.length ? 'last' : [] });
+    y = heading(doc, margin, y, 'New joiners in the period');
+    return plainTable(doc, margin, y + 2, ['Name', 'Position', 'Department', 'Joined'], hired.slice(0, 25).map((s) => [`${s.first_name || ''} ${s.last_name || ''}`.trim() || s.name, s.position, s.department, String(s.hire_date).slice(0, 10)]), { numeric: [] });
   });
 
   // 13 Guests
   add('Guest experience', (y) => {
     const doneS = d.services.filter((s) => is(s.status, 'completed'));
-    y = paragraph(doc, margin, y, `${count(d.services.length)} guest service requests were received and ${pct(doneS.length, d.services.length)} have been completed. ${count(d.guests.length)} new guest records and ${count(d.reservations.length)} reservations were created in the period.`);
-    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Service requests by status', rank(by(d.services, (s) => s.status)), (v) => String(Math.round(v))),
-      (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'New guests per day', dayLabels, [{ name: 'Guests', values: dailyTotals(d.guests, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))));
+    const openS = d.services.length - doneS.length;
+    const inRange = (v) => { const k = String(v || '').slice(0, 10); return k >= d.from && k <= d.to; };
+    const arrivals = d.reservations.filter((r) => inRange(r.check_in_date));
+    const departures = d.reservations.filter((r) => inRange(r.check_out_date));
+    const stays = d.reservations.filter((r) => r.check_in_date && r.check_out_date).map((r) => Math.max(1, Math.round((new Date(r.check_out_date) - new Date(r.check_in_date)) / 86400000)));
+    const avgStay = stays.length ? sum(stays, (n) => n) / stays.length : 0;
+    const cancelled = d.reservations.filter((r) => is(r.status, 'cancelled') || is(r.status, 'no show') || is(r.status, 'no-show'));
+    const types = rank(by(d.services, (s) => s.service_type || s.type || s.category));
+    const roomDemand = rank(by(d.reservations, (r) => r.room_type));
+    y = paragraph(doc, margin, y, `${plural(d.guests.length, 'new guest record was', 'new guest records were')} created and ${plural(d.reservations.length, 'reservation was', 'reservations were')} made in the period. ` +
+      `${plural(arrivals.length, 'arrival is', 'arrivals are')} due and ${plural(departures.length, 'departure is', 'departures are')} due in the period${stays.length ? `; the average stay is ${avgStay.toFixed(1)} night${avgStay === 1 ? '' : 's'}` : ''}. ` +
+      `${cancelled.length ? `${plural(cancelled.length, 'booking was', 'bookings were')} cancelled or no-shows (${pct(cancelled.length, d.reservations.length)}). ` : ''}${roomDemand[0] ? `${roomDemand[0].label} rooms were the most requested.` : ''}`);
+    y = paragraph(doc, margin, y, d.services.length
+      ? `Guests made ${plural(d.services.length, 'service request', 'service requests')}; ${pct(doneS.length, d.services.length)} are complete and ${openS} ${openS === 1 ? 'is' : 'are'} still open${types[0] ? `. ${types[0].label} was the most common request type` : ''}. Open requests should be cleared promptly because they are the clearest signal of how guests experience the stay.`
+      : 'No guest service requests were logged in the period.');
+    y = chartRow(doc, margin, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Bookings by room type', roomDemand, (v) => String(Math.round(v))),
+      (x, yy, w, h) => pieChart(doc, x, yy, w, h, 'Service requests by status', rank(by(d.services, (s) => s.status)), (v) => String(Math.round(v))));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'New guests per day', dayLabels, [{ name: 'Guests', values: dailyTotals(d.guests, 'created_at', () => 1, dayList) }], (v) => String(Math.round(v))),
+      (x, yy, w, h) => lineChart(doc, x, yy, w, h, 'Arrivals and departures per day', dayLabels, [{ name: 'Arrivals', values: dailyTotals(arrivals, 'check_in_date', () => 1, dayList) }, { name: 'Departures', values: dailyTotals(departures, 'check_out_date', () => 1, dayList) }], (v) => String(Math.round(v))));
+    y = chartRow(doc, margin, y, (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Service requests by type', types, (v) => String(Math.round(v))),
+      (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Reservations by status', rank(by(d.reservations, (r) => r.status)), (v) => String(Math.round(v))));
+    y = heading(doc, margin, y, 'Stays in the period');
+    y = plainTable(doc, margin, y + 2, ['Measure', 'Value'], [['New guest records', count(d.guests.length)], ['Reservations created', count(d.reservations.length)], ['Arrivals due', count(arrivals.length)], ['Departures due', count(departures.length)], ['Average length of stay', stays.length ? `${avgStay.toFixed(1)} nights` : '-'], ['Cancelled or no-show', count(cancelled.length)]]);
     y = heading(doc, margin, y, 'Service requests by status');
-    y = plainTable(doc, margin, y + 2, ['Status', 'Requests'], Object.entries(by(d.services, (s) => s.status)).map(([k, v]) => [k, count(v.length)]));
+    y = plainTable(doc, margin, y + 2, ['Status', 'Requests', 'Share'], Object.entries(by(d.services, (s) => s.status)).map(([k, v]) => [k, count(v.length), pct(v.length, d.services.length)]));
     y = heading(doc, margin, y, 'Service requests by type');
-    return plainTable(doc, margin, y + 2, ['Type', 'Requests'], Object.entries(by(d.services, (s) => s.service_type || s.type || s.category)).map(([k, v]) => [k, count(v.length)]));
+    return plainTable(doc, margin, y + 2, ['Type', 'Requests', 'Completed'], types.map((t) => [t.label, count(t.value), count(d.services.filter((s) => (s.service_type || s.type || s.category) === t.label && is(s.status, 'completed')).length)]));
   });
 
   // 14 Controls
