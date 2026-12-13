@@ -1,3 +1,4 @@
+import StayChangeReasonModal from './StayChangeReasonModal';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import { HousekeepingPanel, WaitlistPanel } from './OperationsExtras';
@@ -41,6 +42,7 @@ const ReservationOperationsPage = () => {
 
   const [availability, setAvailability] = useState({ checkIn: today, checkOut: tomorrow, roomType: 'all' });
   const [availableRooms, setAvailableRooms] = useState([]);
+  const [pendingReassign, setPendingReassign] = useState(null);
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [maintenance, setMaintenance] = useState([]);
   const [ratePlans, setRatePlans] = useState([]);
@@ -114,10 +116,12 @@ const ReservationOperationsPage = () => {
     await refreshData(true);
   };
 
-  const handleReassign = async (reservation, roomId) => {
+  const handleReassign = async (reservation, roomId, reason) => {
     const room = rooms.find((candidate) => String(candidate.id) === String(roomId));
     if (!room) return;
-    const result = await reassignRoom(reservation, room);
+    const result = await reassignRoom(reservation, room, { reason });
+    if (result.needsReason) { setPendingReassign({ reservation, roomId, summary: result.needsReason.summary }); return; }
+    setPendingReassign(null);
     if (!result.success) return showNotice(result.error, 'error');
     setSelectedReservation(null);
     showNotice(`Room reassigned to ${room.room_number}.`);
@@ -173,6 +177,14 @@ const ReservationOperationsPage = () => {
   return (
     <DashboardLayout activeLink="Operations" title="Reservation Operations">
       <div className="space-y-6 pb-10">
+        {pendingReassign && (
+          <StayChangeReasonModal
+            summary={pendingReassign.summary}
+            dark={isDarkMode}
+            onCancel={() => setPendingReassign(null)}
+            onConfirm={(reason) => handleReassign(pendingReassign.reservation, pendingReassign.roomId, reason)}
+          />
+        )}
         {notice && <div className={`rounded-xl border px-4 py-3 text-sm ${notice.type === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-700'}`}>{notice.message}</div>}
         <div>
           <h1 className="text-2xl font-bold">Reservation Operations</h1>

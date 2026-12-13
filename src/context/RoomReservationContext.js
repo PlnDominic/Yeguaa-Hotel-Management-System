@@ -527,10 +527,22 @@ export const RoomReservationProvider = ({ children }) => {
     return { success: true, data: result.data };
   };
 
+  // Tell admins and managers why a stay was changed (room change or earlier check-out). Never blocks the change itself.
+  const reportStayChange = async (reservationId, kind, reason, detail) => {
+    const { error } = await supabase.rpc('report_stay_change', { p_reservation: reservationId, p_kind: kind, p_reason: String(reason).trim(), p_detail: detail });
+    if (error) console.error('Could not notify management of the stay change:', error);
+  };
+
   // Reassign a reservation to a different room after rechecking date overlap.
-  const reassignRoom = async (reservation, room) => {
+  const reassignRoom = async (reservation, room, options = {}) => {
+    const moving = reservation.room_id && String(reservation.room_id) !== String(room.id);
+    const detail = { from: reservation.room_number, to: room.room_number };
+    if (moving && !String(options.reason || '').trim()) {
+      return { success: false, needsReason: { kind: 'room_change', detail, summary: `Move ${reservation.guest_name || 'this guest'} from room ${detail.from} to room ${detail.to}` } };
+    }
     const result = await reassignReservation(reservation, room);
     if (result.error) return { success: false, error: result.error.message };
+    if (moving) await reportStayChange(reservation.id, 'room_change', options.reason, detail);
     dispatch({ type: 'UPDATE_RESERVATION', payload: result.data });
     dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: reservation.room_id, status: 'Available' } });
     dispatch({ type: 'UPDATE_ROOM_STATUS', payload: { roomId: room.id, status: 'Reserved' } });
@@ -539,7 +551,7 @@ export const RoomReservationProvider = ({ children }) => {
   };
 
   // Update a reservation
-  const updateReservation = async (reservationData) => {
+  const updateReservation = async (reservationData, options = {}) => {
     try {
       // Re-check availability (excluding this reservation) when dates are being changed
       const existing = state.reservations.find(r => r.id === reservationData.id);
@@ -549,6 +561,16 @@ export const RoomReservationProvider = ({ children }) => {
       const newCheckIn = reservationData.checkInDate || reservationData.check_in_date;
       const newCheckOut = reservationData.checkOutDate || reservationData.check_out_date;
       const movingRoom = String(existing.room_id) !== String(room.id);
+      const day = (v) => String(v || '').slice(0, 10);
+      const shortened = Boolean(newCheckOut && existing.check_out_date && day(newCheckOut) < day(existing.check_out_date));
+      if ((movingRoom || shortened) && !String(options.reason || '').trim()) {
+        const kinds = [movingRoom && 'room_change', shortened && 'checkout_shortened'].filter(Boolean);
+        return { success: false, needsReason: {
+          kinds,
+          summary: [movingRoom && `Move ${existing.guest_name || 'this guest'} from room ${existing.room_number} to room ${room.room_number}`,
+            shortened && `Shorten the check-out from ${day(existing.check_out_date)} to ${day(newCheckOut)}`].filter(Boolean).join(' and '),
+        } };
+      }
       if (newCheckIn && newCheckOut && ['Reserved', 'Confirmed'].includes(reservationData.status)) {
         const availability = await validateRoomAvailability(room.id, newCheckIn, newCheckOut, existing.id);
         if (availability.error) return { success: false, error: availability.error.message };
@@ -569,6 +591,8 @@ export const RoomReservationProvider = ({ children }) => {
         updated_at: new Date().toISOString()
       });
       if (error) throw error;
+      if (movingRoom) await reportStayChange(existing.id, 'room_change', options.reason, { from: existing.room_number, to: room.room_number });
+      if (shortened) await reportStayChange(existing.id, 'checkout_shortened', options.reason, { from: day(existing.check_out_date), to: day(newCheckOut) });
       await refreshData(true);
 
       sendSmsNotification('reservation_updated', reservationData.id);

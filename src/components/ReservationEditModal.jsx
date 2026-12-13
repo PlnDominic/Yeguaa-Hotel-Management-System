@@ -4,6 +4,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import { useTheme } from '../context/ThemeContext';
 import { datePickerConfig } from '../utils/dateUtils';
 import '../styles/FuturisticDatepicker.css';
+import StayChangeReasonModal from './StayChangeReasonModal';
 
 import Select from './ui/Select';
 const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms }) => {
@@ -24,6 +25,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
     status: 'Confirmed'
   });
   const [errors, setErrors] = useState({});
+  const [pendingChange, setPendingChange] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -164,13 +166,25 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
     };
     
     // Call the update function provided by parent component
-    onUpdate(updatedReservation)
+    submitUpdate(updatedReservation);
+  };
+
+  // A room change or an earlier check-out first asks reception for the reason.
+  const submitUpdate = (updatedReservation, reason) => {
+    setIsLoading(true);
+    onUpdate(updatedReservation, reason)
       .then(() => {
         setIsLoading(false);
+        setPendingChange(null);
         onClose();
       })
       .catch(error => {
         setIsLoading(false);
+        if (error.needsReason) {
+          setPendingChange({ reservation: updatedReservation, summary: error.needsReason.summary });
+          return;
+        }
+        setPendingChange(null);
         setErrors({ submit: error.message || 'Failed to update reservation' });
       });
   };
@@ -651,6 +665,15 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
             </div>
           </form>
       </div>
+      {pendingChange && (
+        <StayChangeReasonModal
+          summary={pendingChange.summary}
+          dark={isDarkMode}
+          busy={isLoading}
+          onCancel={() => setPendingChange(null)}
+          onConfirm={(reason) => submitUpdate(pendingChange.reservation, reason)}
+        />
+      )}
     </div>
   );
 };

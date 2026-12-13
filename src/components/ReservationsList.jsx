@@ -1013,10 +1013,16 @@ const ReservationsList = () => {
   };
 
   // Handle update reservation
-  const handleUpdateReservation = async (updatedReservation) => {
+  const handleUpdateReservation = async (updatedReservation, reason) => {
     try {
       // Call the context method to update reservation
-      const result = await updateReservation(updatedReservation);
+      const result = await updateReservation(updatedReservation, { reason });
+
+      if (result.needsReason) {
+        const err = new Error(result.needsReason.summary);
+        err.needsReason = result.needsReason;
+        return Promise.reject(err);
+      }
 
       if (result.success) {
         // Refresh the reservations list

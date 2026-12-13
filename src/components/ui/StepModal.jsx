@@ -183,6 +183,35 @@ export const RoomCards = ({ rooms, selectedId, onSelect, price, label, meta }) =
   );
 };
 
+/** Room type categories to pick from. types: [{ type, total, free, price }]. The room itself is assigned automatically. */
+export const RoomTypeCards = ({ types, selected, onSelect, loading }) => (
+  <div className="sm-rooms" role="radiogroup" aria-label="Room types" style={{ maxHeight: 'none' }}>
+    {types.length === 0 && <div className="sm-empty">{loading ? 'Checking availability…' : 'No room types found.'}</div>}
+    {types.map((t) => {
+      const isFree = t.free > 0;
+      const isSelected = selected === t.type;
+      return (
+        <button
+          key={t.type}
+          type="button"
+          role="radio"
+          aria-checked={isSelected}
+          disabled={!isFree}
+          title={isFree ? `${t.free} of ${t.total} rooms free for these dates` : 'No room of this type is free for these dates'}
+          className={`sm-room sm-room--${isFree ? 'available' : 'occupied'} ${isSelected ? 'is-selected' : ''}`}
+          onClick={() => isFree && onSelect(t.type)}
+        >
+          <span className="sm-room-head">
+            <span className="sm-room-id"><b>{t.type}</b><small>{loading ? 'Checking…' : isFree ? `${t.free} of ${t.total} free` : 'Fully booked'}</small></span>
+            {t.price > 0 && <span className="sm-room-price">GH₵{t.price}</span>}
+          </span>
+          <i className="sm-dot sm-dot--corner" />
+        </button>
+      );
+    })}
+  </div>
+);
+
 export const DateInput = ({ selected, onChange, minDate, error }) => (
   <DatePicker
     selected={selected}

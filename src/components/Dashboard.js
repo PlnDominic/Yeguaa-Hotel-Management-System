@@ -1881,13 +1881,16 @@ const Dashboard = () => {
           ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms, 'cleaning'],
         ];
         const tabs = [['rooms', 'Rooms'], ['checkins', 'Check-ins'], ['tasks', 'Tasks'], ['reservations', 'Reservations']];
+        // Room map: one group of cards per room type.
         const roomBlocks = new Map();
         for (const room of rooms) {
           const block = room.block?.trim() || 'Main Block';
           if (/^QA[\s_-]+MOCK(?:[\s_-]+BLOCK)?$/i.test(block)) continue;
-          if (!roomBlocks.has(block)) roomBlocks.set(block, []);
-          roomBlocks.get(block).push(room);
+          const type = String(room.type || '').trim() || 'Other';
+          if (!roomBlocks.has(type)) roomBlocks.set(type, []);
+          roomBlocks.get(type).push(room);
         }
+        for (const list of roomBlocks.values()) list.sort((a, b) => String(a.room_number).localeCompare(String(b.room_number), undefined, { numeric: true }));
         const listRow = (key, title, meta, right, onClick) => (
           <div key={key} className="db-row" onClick={onClick}>
             <div className="min-w-0">
@@ -1953,7 +1956,7 @@ const Dashboard = () => {
                 <div className="db-empty">Loading rooms…</div>
               ) : [...roomBlocks].map(([block, blockRooms]) => (
                 <section key={block} aria-label={block}>
-                  <div className="db-sub mt-5 mb-2">{block}</div>
+                  <div className="db-sub mt-5 mb-2">{block} · {blockRooms.length} room{blockRooms.length === 1 ? '' : 's'}</div>
                   <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-2">{blockRooms.map(roomTile)}</div>
                 </section>
               ))}

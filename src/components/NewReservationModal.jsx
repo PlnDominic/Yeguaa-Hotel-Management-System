@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import supabase from '../supabaseClient';
+import { getAvailableRooms } from '../services/operationsService';
 import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
-import { StepModal, Step, Field, Counter, RoomCards, DateInput, ReviewList } from './ui/StepModal';
+import { StepModal, Step, Field, Counter, RoomTypeCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { toast } from 'react-hot-toast';
 import useStayRates from '../hooks/useStayRates';
@@ -18,15 +20,44 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
     guestName: '',
     phoneNumber: '',
     email: '',
-    roomNumber: '',
+    roomType: '',
     stayType: 'overnight',
     checkInDate: new Date(),
     checkOutDate: new Date(new Date().setDate(new Date().getDate() + 1)),
     adults: 1,
     children: 0,
     specialRequests: '',
-    paymentMethod: 'Credit Card'
+    paymentMethod: 'Credit Card',
+    depositAmount: '',
+    depositMethod: 'Cash',
+    depositReference: ''
   });
+  const [freeRooms, setFreeRooms] = useState([]);
+  const [checking, setChecking] = useState(false);
+  const isoDay = (d) => (d instanceof Date ? d.toISOString().split('T')[0] : d);
+
+  // Which rooms are free for the chosen dates, so each room type can show how many are left.
+  useEffect(() => {
+    if (!isOpen || !formData.checkInDate || !formData.checkOutDate) return undefined;
+    let live = true;
+    setChecking(true);
+    getAvailableRooms({ checkIn: isoDay(formData.checkInDate), checkOut: isoDay(formData.checkOutDate) })
+      .then(({ data }) => { if (live) setFreeRooms(data || []); })
+      .finally(() => { if (live) setChecking(false); });
+    return () => { live = false; };
+  }, [isOpen, formData.checkInDate, formData.checkOutDate]);
+
+  const typeCards = useMemo(() => {
+    const map = new Map();
+    for (const room of rooms) {
+      if (!room.type || /^QA[\s_-]+MOCK/i.test(room.block || '')) continue;
+      if (!map.has(room.type)) map.set(room.type, { type: room.type, total: 0, free: 0, sample: room });
+      map.get(room.type).total += 1;
+    }
+    for (const room of freeRooms) if (map.has(room.type)) map.get(room.type).free += 1;
+    return [...map.values()].map((t) => ({ ...t, price: rateFor(t.sample, formData.stayType) || 0 }))
+      .sort((a, b) => a.price - b.price || a.type.localeCompare(b.type));
+  }, [rooms, freeRooms, rateFor, formData.stayType]);
 
   // Error state
   const [errors, setErrors] = useState({});
@@ -67,7 +98,8 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
       if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) newErrors.email = 'Enter a valid email address';
     } else if (step === 2) {
-      if (!formData.roomNumber) newErrors.roomNumber = 'Please select a room';
+      if (!formData.roomType) newErrors.roomType = 'Please choose a room type';
+      else if (!typeCards.find((t) => t.type === formData.roomType && t.free > 0)) newErrors.roomType = 'No room of this type is free for those dates';
       if (!formData.checkInDate) newErrors.checkInDate = 'Check-in date is required';
       if (!formData.checkOutDate) newErrors.checkOutDate = 'Check-out date is required';
 
@@ -76,6 +108,10 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
         formData.checkOutDate <= formData.checkInDate) {
         newErrors.checkOutDate = 'Check-out date must be after check-in date';
       }
+    } else if (step === 3) {
+      const dep = formData.depositAmount === '' ? 0 : Number(formData.depositAmount);
+      if (formData.depositAmount !== '' && !(dep > 0)) newErrors.depositAmount = 'Enter an amount above zero, or leave it empty';
+      if (dep > 0 && formData.depositMethod !== 'Cash' && !formData.depositReference.trim()) newErrors.depositReference = 'Enter the payment reference';
     }
 
     setErrors(newErrors);
@@ -107,31 +143,40 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       ? formData.checkOutDate.toISOString().split('T')[0]
       : formData.checkOutDate;
 
-    // Find selected room to get its current price
-    // Use loose equality to match string/number IDs
-    const selectedRoom = rooms.find(r => String(r.id) === String(formData.roomNumber));
-
-    // Create reservation object
-    const reservationData = {
-      guestName: formData.guestName,
-      phoneNumber: formData.phoneNumber,
-      roomNumber: formData.roomNumber,
-      roomPrice: selectedRoom ? (rateFor(selectedRoom, formData.stayType) || selectedRoom.price) : 0,
-      stayType: formData.stayType,
-      checkInDate: checkInDateStr,
-      checkOutDate: checkOutDateStr,
-      adults: formData.adults,
-      children: formData.children,
-      specialRequests: formData.specialRequests,
-      paymentMethod: formData.paymentMethod,
-      email: formData.email.trim()
-    };
+    const sample = typeCards.find((t) => t.type === formData.roomType)?.sample;
+    // Rooms of the chosen type that are free for these dates; the first one that books successfully is assigned.
+    const candidates = freeRooms.filter((r) => r.type === formData.roomType);
 
     try {
-      // Create the reservation in the context
-      const result = await createReservation(formData.roomNumber, reservationData);
+      let result = { success: false, error: 'No room of this type is free for those dates' };
+      for (const room of candidates) {
+        result = await createReservation(room.id, {
+          guestName: formData.guestName,
+          phoneNumber: formData.phoneNumber,
+          roomNumber: room.id,
+          roomPrice: rateFor(room, formData.stayType) || room.price || (sample ? rateFor(sample, formData.stayType) : 0),
+          stayType: formData.stayType,
+          checkInDate: checkInDateStr,
+          checkOutDate: checkOutDateStr,
+          adults: formData.adults,
+          children: formData.children,
+          specialRequests: formData.specialRequests,
+          paymentMethod: formData.paymentMethod,
+          email: formData.email.trim()
+        });
+        if (result.success || !/not (available|found)/i.test(String(result.error))) break;
+      }
 
       if (result.success) {
+        const deposit = Number(formData.depositAmount) || 0;
+        if (deposit > 0 && result.data?.id) {
+          const { error: depositError } = await supabase.rpc('record_reservation_deposit', {
+            p_reservation: result.data.id, p_amount: deposit, p_method: formData.depositMethod,
+            p_reference: formData.depositReference.trim() || null,
+          });
+          if (depositError) toast.error(`Reservation saved, but the deposit was not recorded: ${depositError.message}. Take it from the reservation list.`);
+          else toast.success(`Deposit of ₵${deposit.toLocaleString()} recorded`);
+        }
         onAddReservation(result.data);
         refreshData();
         handleModalClose();
@@ -152,7 +197,11 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
       guestName: '',
       phoneNumber: '',
       email: '',
-      roomNumber: '',
+      roomType: '',
+      stayType: 'overnight',
+      depositAmount: '',
+      depositMethod: 'Cash',
+      depositReference: '',
       checkInDate: new Date(),
       checkOutDate: new Date(new Date().setDate(new Date().getDate() + 1)),
       adults: 1,
@@ -167,7 +216,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
 
   const setCount = (name) => (value) => setFormData(prev => ({ ...prev, [name]: value }));
   const nights = Math.max(1, Math.ceil((formData.checkOutDate - formData.checkInDate) / 86400000) || 1);
-  const selectedRoom = rooms.find(room => String(room.id) === String(formData.roomNumber));
+  const selectedRoom = typeCards.find((t) => t.type === formData.roomType)?.sample;
   const q = quote(selectedRoom, formData.stayType, nights);
   const total = q.total;
   const fmt = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -175,7 +224,7 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
 
   const recap = [
     formData.guestName && { label: 'Guest', value: formData.guestName },
-    selectedRoom && { label: 'Room', value: `Room ${selectedRoom.room_number} · ${selectedRoom.type}` },
+    selectedRoom && { label: 'Room', value: `${selectedRoom.type} (room assigned automatically)` },
     selectedRoom && { label: 'Stay', value: `${fmt(formData.checkInDate)} → ${fmt(formData.checkOutDate)} · ${q.stayType.kind === 'flat' ? q.stayType.name : `${nights} night${nights !== 1 ? 's' : ''}`}` }
   ].filter(Boolean);
 
@@ -205,15 +254,14 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
     if (currentStep === 2) {
       return (
         <Step title="Room & dates" lead="Choose an available room and the length of stay.">
-          {errors.roomNumber && <p className="sm-error" style={{ marginBottom: 12 }}>{errors.roomNumber}</p>}
-          <RoomCards
-            rooms={rooms}
-            selectedId={formData.roomNumber}
-            onSelect={(id) => handleChange({ target: { name: 'roomNumber', value: id } })}
-            label={(room) => `Room ${room.room_number}`}
-            meta={(room) => room.type}
-            price={(room) => rateFor(room, formData.stayType) || 0}
+          {errors.roomType && <p className="sm-error" style={{ marginBottom: 12 }}>{errors.roomType}</p>}
+          <RoomTypeCards
+            types={typeCards}
+            selected={formData.roomType}
+            loading={checking}
+            onSelect={(type) => handleChange({ target: { name: 'roomType', value: type } })}
           />
+          <p className="sm-hint">A free room of this type is assigned when you confirm. Change the dates to see what is free.</p>
           {stayTypes.length > 1 && (
             <div className="sm-grid">
               <Field label="Stay type">
@@ -245,6 +293,21 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
                 {['Credit Card', 'Debit Card', 'Cash', 'Bank Transfer', 'Mobile Money'].map(m => <option key={m} value={m}>{m}</option>)}
               </Select>
             </Field>
+            <Field label="Deposit amount (₵, optional)" error={errors.depositAmount}>
+              <input className="sm-input" type="number" min="0" step="0.01" name="depositAmount" value={formData.depositAmount} onChange={handleChange} placeholder="0.00" />
+            </Field>
+            {formData.depositAmount !== '' && (
+              <Field label="Deposit paid by">
+                <Select className="sm-select" name="depositMethod" value={formData.depositMethod} onChange={handleChange}>
+                  {['Cash', 'Mobile money', 'Card', 'Bank transfer'].map(m => <option key={m} value={m}>{m}</option>)}
+                </Select>
+              </Field>
+            )}
+            {formData.depositAmount !== '' && formData.depositMethod !== 'Cash' && (
+              <Field label="Payment reference" error={errors.depositReference}>
+                <input className="sm-input" type="text" name="depositReference" value={formData.depositReference} onChange={handleChange} autoComplete="off" />
+              </Field>
+            )}
             <Field label="Special requests" span>
               <textarea className="sm-textarea" name="specialRequests" value={formData.specialRequests} onChange={handleChange} placeholder="Any special requirements..." />
             </Field>
@@ -258,10 +321,11 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
           ['Guest', formData.guestName],
           ['Phone', formData.phoneNumber],
           ['Email', formData.email || 'Not provided'],
-          ['Room', selectedRoom ? `Room ${selectedRoom.room_number} · ${q.stayType.name} · ${money(q.rate || 0)}${q.stayType.kind === 'flat' ? '' : '/night'}` : 'N/A'],
+          ['Room type', selectedRoom ? `${selectedRoom.type} · ${q.stayType.name} · ${money(q.rate || 0)}${q.stayType.kind === 'flat' ? '' : '/night'}` : 'N/A'],
           ['Dates', `${fmt(formData.checkInDate)} – ${fmt(formData.checkOutDate)} (${nights} night${nights !== 1 ? 's' : ''})`],
           ['Guests', `${formData.adults} adult${formData.adults !== 1 ? 's' : ''}, ${formData.children} child${formData.children !== 1 ? 'ren' : ''}`],
           ['Payment', formData.paymentMethod],
+          ['Deposit', Number(formData.depositAmount) > 0 ? `${money(formData.depositAmount)} · ${formData.depositMethod}${formData.depositReference ? ` · ${formData.depositReference}` : ''}` : 'None'],
           ['Special requests', formData.specialRequests || 'None']
         ]} />
         {errors.general && <div role="alert" className="sm-alert">{errors.general}</div>}
