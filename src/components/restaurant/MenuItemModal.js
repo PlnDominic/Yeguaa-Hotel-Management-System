@@ -13,6 +13,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    category_id: '',
     price: '',
     preparation_time: '',
     station: 'bar',
@@ -28,6 +29,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
       setFormData({
         name: menuItem.name || '',
         description: menuItem.description || '',
+        category_id: menuItem.category_id || '',
         price: menuItem.price ? menuItem.price.toString() : '',
         preparation_time: menuItem.preparation_time ? menuItem.preparation_time.toString() : '',
         station: menuItem.station || 'bar',
@@ -38,6 +40,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
       setFormData({
         name: '',
         description: '',
+        category_id: '',
         price: '',
         preparation_time: '',
         station: 'bar',
@@ -70,6 +73,10 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
       newErrors.name = 'Name is required';
     }
 
+    if (!formData.category_id) {
+      newErrors.category_id = 'Choose a category';
+    }
+
     if (!formData.price) {
       newErrors.price = 'Price is required';
     } else if (isNaN(parseFloat(formData.price)) || parseFloat(formData.price) <= 0) {
@@ -97,6 +104,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
       // Format data for submission
       const submissionData = {
         ...formData,
+        category_id: formData.category_id || null,
         price: parseFloat(formData.price),
         preparation_time: formData.preparation_time ? parseInt(formData.preparation_time) : null
       };
@@ -175,6 +183,28 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
                     />
                     {errors.name && (
                       <p className="mt-1 text-sm text-red-500">{errors.name}</p>
+                    )}
+                  </div>
+
+                  {/* Category */}
+                  <div className="col-span-2">
+                    <label className="block mb-1 font-medium">
+                      Category <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      name="category_id"
+                      value={formData.category_id}
+                      onChange={handleChange}
+                      className={`w-full px-3 py-2 rounded-lg border ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'} ${errors.category_id ? 'border-red-500' : ''}`}
+                    >
+                      <option value="">{categories?.length ? 'Choose a category…' : 'No categories yet'}</option>
+                      {(categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </Select>
+                    {errors.category_id && (
+                      <p className="mt-1 text-sm text-red-500">{errors.category_id}</p>
+                    )}
+                    {!categories?.length && (
+                      <p className="mt-1 text-xs text-gray-500">Add a category first (Menu Management, Categories), then choose it here.</p>
                     )}
                   </div>
 
