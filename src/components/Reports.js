@@ -19,7 +19,7 @@ import { generateBoardReportDirectly } from './BoardLevelReport';
 
 import Select from './ui/Select';
 import { DateField } from './ui/DateField';
-import { fetchDailyReport, printDailyReport } from '../utils/dailyReport';
+import { fetchDailyReport, printDailyReport, dailyReportPdf } from '../utils/dailyReport';
 // Simple Toast Notification Component
 const Toast = ({ message, type, onClose }) => {
   useEffect(() => {
@@ -579,8 +579,16 @@ const Reports = () => {
     try {
       if (selectedReportType === 'daily') {
         const data = await fetchDailyReport(supabase, dailyDate);
-        if (!printDailyReport(data, user?.fullName || user?.username || '')) throw new Error('Could not open the print dialog');
-        toast.success('Daily report ready: choose Print, or Save as PDF in the print window');
+        const preparedBy = user?.fullName || user?.username || '';
+        // Keep a PDF copy in Report History (it can be downloaded or previewed there), then open the print dialog.
+        const pdf = dailyReportPdf(data, preparedBy, logoDataUrl).output('datauristring');
+        await saveReportToSupabase({
+          id: uuidv4(), name: `Daily Report ${dailyDate}`, date: new Date().toISOString(), type: 'DAILY', format: 'pdf',
+          generatedBy: preparedBy || 'System', filename: `Daily_Report_${dailyDate}.pdf`, fileContent: pdf, previewData: pdf,
+        });
+        fetchReportHistory();
+        if (!printDailyReport(data, preparedBy)) toast.error('Saved to Report History, but the print dialog could not open');
+        else toast.success('Daily report saved to Report History and sent to print');
         return;
       }
       if (selectedReportType === 'financial') {
@@ -809,7 +817,7 @@ const Reports = () => {
                         <button
                           onClick={() => {
                             // Direct download using the stored file content
-                            if (report.type === 'PDF' || report.type === 'BOARD') {
+                            if (report.type === 'PDF' || report.type === 'BOARD' || report.type === 'DAILY') {
                               // Create a link to download the PDF
                               const link = document.createElement('a');
                               link.href = report.fileContent;

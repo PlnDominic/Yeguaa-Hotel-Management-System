@@ -1,4 +1,6 @@
-import { HOTEL_NAME } from '../lib/hotelBrand';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { HOTEL_NAME, addReportLogo } from '../lib/hotelBrand';
 import { esc, money, printHtml, PRINT_CSS } from './printDocument';
 
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', momo: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge (to be settled)' };
@@ -58,3 +60,30 @@ export const dailyReportHtml = (d, preparedBy = '') => {
 };
 
 export const printDailyReport = (d, preparedBy) => printHtml(dailyReportHtml(d, preparedBy));
+
+const gh = (n) => `GHS ${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The same report as a PDF (for Report History). Returns the jsPDF document. */
+export const dailyReportPdf = (d, preparedBy = '', logo = null) => {
+  const doc = new jsPDF();
+  const w = doc.internal.pageSize.width;
+  if (logo) { try { addReportLogo(doc, logo, 15, 12, 43, 21); } catch { /* the report is still complete without the logo */ } }
+  doc.setFontSize(20); doc.setTextColor(44, 62, 80); doc.text('Daily Report', w / 2, 24, { align: 'center' });
+  doc.setFontSize(10); doc.setTextColor(100);
+  doc.text(HOTEL_NAME, w - 15, 18, { align: 'right' });
+  doc.text(`Business day: ${d.date}`, w - 15, 24, { align: 'right' });
+  doc.text(`Prepared by ${preparedBy || '-'} on ${new Date().toLocaleString()}`, w - 15, 30, { align: 'right' });
+  const rev = d.revenue;
+  const occ = d.totalRooms ? `${Math.round(((d.inHouse || 0) / d.totalRooms) * 100)}%` : '-';
+  const table = (head, body, foot) => autoTable(doc, { startY: (doc.lastAutoTable?.finalY || 38) + 6, head: [head], body: body.length ? body : [['None']], foot: foot ? [foot] : undefined, theme: 'grid', styles: { fontSize: 9 }, headStyles: { fillColor: [41, 128, 185], textColor: 255 }, footStyles: { fillColor: [241, 196, 15], textColor: 0, fontStyle: 'bold' } });
+  table(['Summary', ''], [['Collected', gh(d.payments.total)], ['Arrivals', d.arrivals ?? '-'], ['Departures', d.departures ?? '-'], ['In house', d.inHouse ?? '-'], ['Occupancy', occ]]);
+  const depts = rev?.departments?.length ? rev.departments.map((x) => [x.name, gh(x.net)]) : Object.entries(d.payments.byDept).map(([k, v]) => [DEPT[k] || k, gh(v)]);
+  table([rev?.departments?.length ? 'Revenue by department (net)' : 'Collections by department', 'Amount'], depts, rev ? ['Net revenue', gh(rev.net_revenue)] : null);
+  if (rev) table(['Taxes and levies', 'Amount'], [['Total taxes and levies', gh(rev.tax_total)], ['Gross (what guests paid)', gh(rev.gross_revenue)]]);
+  table(['Receipts by method', 'Amount'], Object.entries(d.payments.byMethod).map(([k, v]) => [METHOD[k] || k, gh(v)]));
+  table(['Front desk close', 'Collected', 'Cash', 'Counted', 'Over / short', 'How'], d.frontdeskCloses.map((r) => [r.user_name || '-', gh(r.gross_total), gh(r.by_method?.cash), r.cash_counted == null ? '-' : gh(r.cash_counted), r.over_short == null ? '-' : gh(r.over_short), r.close_type === 'auto' ? 'Midnight' : 'Manual']));
+  table(['Bar / restaurant close', 'Sales', 'Bar', 'Kitchen', 'Counted', 'Over / short'], d.barCloses.map((r) => [r.server_name || '-', gh(r.gross_total), gh(r.bar_total), gh(r.kitchen_total), r.cash_counted == null ? '-' : gh(r.cash_counted), r.over_short == null ? '-' : gh(r.over_short)]));
+  const expTotal = d.expenses.filter((e) => e.status !== 'rejected').reduce((s, e) => s + Number(e.amount || 0), 0);
+  table(['Expense', 'Payee', 'For', 'Paid from', 'Status', 'Amount'], d.expenses.map((e) => [`#${e.expense_no}`, e.payee, e.description, METHOD[e.paid_from] || e.paid_from, e.status, gh(e.amount)]), d.expenses.length ? ['Total (pending and approved)', '', '', '', '', gh(expTotal)] : null);
+  return doc;
+};
