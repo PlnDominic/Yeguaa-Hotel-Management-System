@@ -33,11 +33,21 @@ export const useFinanceStyles = () => {
   };
 };
 
-export const Tabs = ({ tabs, value, onChange, s }) => (
-  <div className="flex flex-wrap gap-2 border-b pb-2" style={{ borderColor: s.rule }}>
+export const Tabs = ({ tabs, value, onChange }) => (
+  <div className="am-fin-tabs" role="tablist">
     {tabs.map(([id, label]) => (
-      <button key={id} type="button" onClick={() => onChange(id)}
-        className={`rounded-lg px-3 py-1.5 text-sm font-medium ${value === id ? 'bg-orange-500 text-white' : s.ghost}`}>{label}</button>
+      <button key={id} type="button" role="tab" aria-selected={value === id} onClick={() => onChange(id)}
+        className={`am-fin-tab${value === id ? ' is-on' : ''}`}>{label}</button>
+    ))}
+  </div>
+);
+
+/** Segmented control for views that live inside one tab (for example Trial balance / Profit & loss / Balance sheet). */
+export const SubTabs = ({ tabs, value, onChange }) => (
+  <div className="am-seg" role="tablist">
+    {tabs.map(([id, label]) => (
+      <button key={id} type="button" role="tab" aria-selected={value === id} onClick={() => onChange(id)}
+        className={`am-seg-btn${value === id ? ' is-on' : ''}`}>{label}</button>
     ))}
   </div>
 );
@@ -53,16 +63,19 @@ export const Field = ({ label, children, s }) => (
   </label>
 );
 
-/** Table with a header row; `rows` are arrays of cell values (strings or nodes). */
-export const Grid = ({ head, rows, s, empty = 'Nothing to show.' }) => (
-  <div className={`overflow-x-auto rounded-xl border ${s.card}`}>
-    <table className="min-w-full text-sm">
-      <thead><tr className={s.muted}>{head.map((h, i) => <th key={i} className={`px-3 py-2 text-left font-medium ${/amount|debit|credit|balance|total|^#$/i.test(h) ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
+/** Table with a header row; `rows` are arrays of cell values (strings or nodes). Money columns are right-aligned; totals rows are emphasised. */
+const NUMERIC_HEAD = /amount|debit|credit|balance|total|variance|gross|net|paye|ssnit|basic|expected|counted|^#$/i;
+const isNumeric = (c) => typeof c === 'string' && /^-?\s*GH₵[\d,.]+$/.test(c.trim());
+const isTotal = (r) => typeof r[0] === 'string' && /^(total|gross profit|net profit|profit to date)\b/i.test(r[0].trim());
+export const Grid = ({ head, rows, empty = 'Nothing to show.' }) => (
+  <div className="am-grid">
+    <table>
+      <thead><tr>{head.map((h, i) => <th key={i} className={NUMERIC_HEAD.test(h) ? 'num' : ''}>{h}</th>)}</tr></thead>
       <tbody>
-        {rows.length === 0 && <tr><td colSpan={head.length} className={`px-3 py-6 text-center ${s.muted}`}>{empty}</td></tr>}
+        {rows.length === 0 && <tr><td colSpan={head.length} className="am-grid-empty">{empty}</td></tr>}
         {rows.map((r, i) => (
-          <tr key={i} className="border-t" style={{ borderColor: s.rule }}>
-            {r.map((c, j) => <td key={j} className={`px-3 py-2 ${/amount|debit|credit|balance|total/i.test(head[j] || '') ? 'text-right tabular-nums' : ''}`}>{c}</td>)}
+          <tr key={i} className={isTotal(r) ? 'is-total' : ''}>
+            {r.map((c, j) => <td key={j} className={NUMERIC_HEAD.test(head[j] || '') || isNumeric(c) ? 'num' : ''}>{c}</td>)}
           </tr>
         ))}
       </tbody>

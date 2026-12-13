@@ -4,13 +4,15 @@ import supabase from '../supabaseClient';
 import TaxPanel from './finance/TaxPanel';
 import AdbPanel from './finance/AdbPanel';
 import { OverShortPanel, RevenueReportPanel } from './finance/ReportsPanel';
-import { Field, Grid, Notice, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { Field, Grid, Notice, SubTabs, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
 
 import Select from './ui/Select';
 const AccountingPage = () => {
   const s = useFinanceStyles();
   const [tab, setTab] = useState('tb');
+  const [tbView, setTbView] = useState('tb');   // Trial balance, Profit & loss and Balance sheet live together under one tab
+  const view = tab === 'tb' ? tbView : tab;
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const { busy, message, setMessage, run } = useAction();
@@ -90,18 +92,19 @@ const AccountingPage = () => {
     <DashboardLayout activeLink="Accounting" title="Accounting">
       <div className="space-y-4 p-4 md:p-6">
         <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }}
-          tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet'], ['adb', 'ADB account'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
-        {['tb', 'pl', 'journals', 'bs'].includes(tab) && (
+          tabs={[['tb', 'Trial balance'], ['adb', 'ADB account'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
+        {tab === 'tb' && <SubTabs s={s} value={tbView} onChange={setTbView} tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet']]} />}
+        {['tb', 'pl', 'journals', 'bs'].includes(view) && (
           <div className="flex flex-wrap items-end gap-3">
-            {tab !== 'bs' && <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
-            <Field s={s} label={tab === 'bs' ? 'As at' : 'To'}><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+            {view !== 'bs' && <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
+            <Field s={s} label={view === 'bs' ? 'As at' : 'To'}><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
             <button type="button" className={s.ghost} onClick={() => { setFrom(daysAgo(30)); setTo(today()); }}>Last 30 days</button>
           </div>
         )}
         <Notice message={message} />
         {(tbError || bsError) && <Notice message={{ ok: false, text: tbError || bsError }} />}
 
-        {tab === 'tb' && (
+        {view === 'tb' && (
           <>
             <Grid s={s} head={['Code', 'Account', 'Type', 'Debit', 'Credit']}
               rows={rows.filter((r) => Number(r.debit) || Number(r.credit)).map((r) => [r.code, r.name, r.type, money(r.debit), money(r.credit)])} />
@@ -109,7 +112,7 @@ const AccountingPage = () => {
           </>
         )}
 
-        {tab === 'pl' && (
+        {view === 'pl' && (
           <div className="grid gap-4 md:grid-cols-2">
             <Grid s={s} head={['Revenue', 'Amount']} rows={[...revenue.map((r) => [`${r.code} ${r.name}`, money(net(r))]), ['Total revenue', money(totalRevenue)]]} />
             <Grid s={s} head={['Cost of sales and expenses', 'Amount']}
@@ -118,7 +121,7 @@ const AccountingPage = () => {
           </div>
         )}
 
-        {tab === 'bs' && (
+        {view === 'bs' && (
           <div className="grid gap-4 md:grid-cols-2">
             <Grid s={s} head={['Assets', 'Balance']}
               rows={[...bsOf('asset').map((r) => [`${r.code} ${r.name}`, money(Number(r.debit) - Number(r.credit))]), ['Total assets', money(bsOf('asset').reduce((t, r) => t + Number(r.debit) - Number(r.credit), 0))]]} />
