@@ -4,7 +4,7 @@ import supabase from '../supabaseClient';
 import TaxPanel from './finance/TaxPanel';
 import AdbPanel from './finance/AdbPanel';
 import { OverShortPanel, RevenueReportPanel } from './finance/ReportsPanel';
-import { Field, Grid, Notice, SubTabs, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { Field, Grid, Kpis, Notice, Statement, SubTabs, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
 
 import Select from './ui/Select';
@@ -112,25 +112,57 @@ const AccountingPage = () => {
           </>
         )}
 
-        {view === 'pl' && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Grid s={s} head={['Revenue', 'Amount']} rows={[...revenue.map((r) => [`${r.code} ${r.name}`, money(net(r))]), ['Total revenue', money(totalRevenue)]]} />
-            <Grid s={s} head={['Cost of sales and expenses', 'Amount']}
-              rows={[...cogs.map((r) => [`${r.code} ${r.name}`, money(net(r))]), ['Total cost of sales', money(totalCogs)], ['Gross profit', money(totalRevenue - totalCogs)],
-                ...expenses.map((r) => [`${r.code} ${r.name}`, money(net(r))]), ['Total expenses', money(totalExp)], ['NET PROFIT', money(totalRevenue - totalCogs - totalExp)]]} />
-          </div>
-        )}
+        {view === 'pl' && (() => {
+          const gross = totalRevenue - totalCogs;
+          const profit = gross - totalExp;
+          const acct = (r) => [{ code: r.code, name: r.name }, money(net(r))];
+          return (
+            <div className="space-y-4">
+              <Kpis items={[
+                { label: 'Revenue', value: money(totalRevenue) },
+                { label: 'Gross profit', value: money(gross), note: totalRevenue ? `${((gross / totalRevenue) * 100).toFixed(1)}% margin` : undefined },
+                { label: 'Net profit', value: money(profit), tone: profit < 0 ? 'bad' : profit > 0 ? 'good' : undefined, note: totalRevenue ? `${((profit / totalRevenue) * 100).toFixed(1)}% of revenue` : undefined },
+              ]} />
+              <Statement title="Profit & loss" caption={`${from} to ${to}`}
+                sections={[
+                  { heading: 'Revenue', rows: revenue.map(acct), total: ['Total revenue', money(totalRevenue)] },
+                  { heading: 'Cost of sales', rows: cogs.map(acct), total: ['Total cost of sales', money(totalCogs)], subtotal: ['Gross profit', money(gross)] },
+                  { heading: 'Expenses', rows: expenses.map(acct), total: ['Total expenses', money(totalExp)] },
+                ]}
+                grand={['Net profit', money(profit), profit < 0 ? 'bad' : 'good']} />
+            </div>
+          );
+        })()}
 
-        {view === 'bs' && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Grid s={s} head={['Assets', 'Balance']}
-              rows={[...bsOf('asset').map((r) => [`${r.code} ${r.name}`, money(Number(r.debit) - Number(r.credit))]), ['Total assets', money(bsOf('asset').reduce((t, r) => t + Number(r.debit) - Number(r.credit), 0))]]} />
-            <Grid s={s} head={['Liabilities and equity', 'Balance']}
-              rows={[...bsOf('liability').map((r) => [`${r.code} ${r.name}`, money(Number(r.credit) - Number(r.debit))]),
-                ...bsOf('equity').map((r) => [`${r.code} ${r.name}`, money(Number(r.credit) - Number(r.debit))]), ['Profit to date', money(earnings)],
-                ['Total', money(bsOf('liability').concat(bsOf('equity')).reduce((t, r) => t + Number(r.credit) - Number(r.debit), 0) + earnings)]]} />
-          </div>
-        )}
+        {view === 'bs' && (() => {
+          const bal = (r, debitNormal) => (debitNormal ? Number(r.debit) - Number(r.credit) : Number(r.credit) - Number(r.debit));
+          const assets = bsOf('asset'); const liabilities = bsOf('liability'); const equity = bsOf('equity');
+          const totalAssets = assets.reduce((t, r) => t + bal(r, true), 0);
+          const totalLiab = liabilities.reduce((t, r) => t + bal(r, false), 0);
+          const totalEquity = equity.reduce((t, r) => t + bal(r, false), 0) + earnings;
+          const balanced = Math.abs(totalAssets - (totalLiab + totalEquity)) < 0.005;
+          const acct = (debitNormal) => (r) => [{ code: r.code, name: r.name }, money(bal(r, debitNormal))];
+          return (
+            <div className="space-y-4">
+              <Kpis items={[
+                { label: 'Total assets', value: money(totalAssets) },
+                { label: 'Liabilities', value: money(totalLiab) },
+                { label: 'Equity (with profit to date)', value: money(totalEquity), note: balanced ? 'Balanced' : 'OUT OF BALANCE', tone: balanced ? undefined : 'bad' },
+              ]} />
+              <div className="grid gap-4 md:grid-cols-2 items-start">
+                <Statement title="Assets" caption={`As at ${to}`}
+                  sections={[{ heading: 'Assets', rows: assets.map(acct(true)) }]}
+                  grand={['Total assets', money(totalAssets)]} />
+                <Statement title="Liabilities and equity" caption={`As at ${to}`}
+                  sections={[
+                    { heading: 'Liabilities', rows: liabilities.map(acct(false)), total: ['Total liabilities', money(totalLiab)] },
+                    { heading: 'Equity', rows: [...equity.map(acct(false)), ['Profit to date', money(earnings)]], total: ['Total equity', money(totalEquity)] },
+                  ]}
+                  grand={['Total liabilities and equity', money(totalLiab + totalEquity)]} />
+              </div>
+            </div>
+          );
+        })()}
 
         {tab === 'journals' && (
           <>

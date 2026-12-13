@@ -83,6 +83,44 @@ export const Grid = ({ head, rows, empty = 'Nothing to show.' }) => (
   </div>
 );
 
+/** Headline figures above a statement. items: [{ label, value, tone: 'good' | 'bad' | undefined, note }] */
+export const Kpis = ({ items }) => (
+  <div className="am-kpis">
+    {items.map((k) => (
+      <div key={k.label} className="am-kpi">
+        <span className="am-kpi-label">{k.label}</span>
+        <strong className={`am-kpi-value${k.tone ? ` is-${k.tone}` : ''}`}>{k.value}</strong>
+        {k.note && <span className="am-kpi-note">{k.note}</span>}
+      </div>
+    ))}
+  </div>
+);
+
+/**
+ * A financial statement card. sections: [{ heading, rows: [[label, amount]], total?: [label, amount], subtotal?: [label, amount] }],
+ * grand: [label, amount, tone]. Account rows may pass { code, name } as the label.
+ */
+export const Statement = ({ title, caption, sections, grand, empty = 'No entries in this period.' }) => (
+  <div className="am-stmt">
+    <div className="am-stmt-head"><h3>{title}</h3>{caption && <span>{caption}</span>}</div>
+    {sections.every((sec) => sec.rows.length === 0) && <p className="am-stmt-empty">{empty}</p>}
+    {sections.map((sec) => (
+      <div key={sec.heading} className="am-stmt-sec">
+        <div className="am-stmt-h">{sec.heading}</div>
+        {sec.rows.map(([label, amount], i) => (
+          <div key={i} className="am-stmt-row">
+            <span>{label && typeof label === 'object' ? <><span className="am-stmt-code">{label.code}</span>{label.name}</> : label}</span>
+            <span className="num">{amount}</span>
+          </div>
+        ))}
+        {sec.total && <div className="am-stmt-row is-total"><span>{sec.total[0]}</span><span className="num">{sec.total[1]}</span></div>}
+        {sec.subtotal && <div className="am-stmt-row is-sub"><span>{sec.subtotal[0]}</span><span className="num">{sec.subtotal[1]}</span></div>}
+      </div>
+    ))}
+    {grand && <div className={`am-stmt-grand${grand[2] ? ` is-${grand[2]}` : ''}`}><span>{grand[0]}</span><span className="num">{grand[1]}</span></div>}
+  </div>
+);
+
 /** Run an async action, showing a notice with the server's own message on failure. */
 export const useAction = () => {
   const [busy, setBusy] = useState(false);

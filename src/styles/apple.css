@@ -736,3 +736,28 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-grid .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .am-grid tr.is-total td { font-weight: 700; box-shadow: inset 0 1px 0 var(--am-sub); }
 .am-grid-empty { text-align: center; color: var(--am-sub) !important; padding: 28px 16px !important; }
+
+/* ---------- Statements (Profit & loss, Balance sheet) ---------- */
+.am-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.am-kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border-radius: 16px; background: var(--am-card); }
+.am-kpi-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--am-sub); }
+.am-kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--am-text); }
+.am-kpi-value.is-good { color: #34C759; }
+.am-kpi-value.is-bad { color: var(--am-red); }
+.am-kpi-note { font-size: 12px; color: var(--am-sub); }
+.am-stmt { border-radius: 16px; background: var(--am-card); padding: 18px 20px 8px; }
+.am-stmt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.am-stmt-head h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--am-text); }
+.am-stmt-head span { font-size: 12px; color: var(--am-sub); }
+.am-stmt-sec { padding: 10px 0 4px; }
+.am-stmt-h { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--am-sub); padding-bottom: 4px; }
+.am-stmt-row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0 6px 12px; font-size: 14px; color: var(--am-text); }
+.am-stmt-row .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.am-stmt-code { display: inline-block; min-width: 44px; margin-right: 6px; color: var(--am-sub); font-variant-numeric: tabular-nums; }
+.am-stmt-row.is-total { padding-left: 0; margin-top: 4px; font-weight: 700; box-shadow: inset 0 1px 0 var(--am-line); }
+.am-stmt-row.is-sub { padding-left: 0; font-weight: 700; color: var(--am-red); }
+.am-stmt-grand { display: flex; justify-content: space-between; align-items: baseline; margin: 10px -20px 0; padding: 14px 20px; border-radius: 0 0 16px 16px; font-size: 17px; font-weight: 700; background: var(--am-select); color: var(--am-text); }
+.am-stmt-grand .num { font-variant-numeric: tabular-nums; font-size: 20px; }
+.am-stmt-grand.is-good .num { color: #34C759; }
+.am-stmt-grand.is-bad .num { color: var(--am-red); }
+.am-stmt-empty { margin: 8px 0; font-size: 13px; color: var(--am-sub); }
