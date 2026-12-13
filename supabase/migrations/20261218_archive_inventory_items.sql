@@ -47,3 +47,6 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.inventory_remove_item(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.inventory_remove_item(UUID) TO authenticated;
+
+-- Make the API pick up the new function straight away.
+NOTIFY pgrst, 'reload schema';
