@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
 import { accraDate } from '../../hooks/useMyDay';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const qty = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }));
 
@@ -70,11 +72,11 @@ const StockSheetPanel = ({ dark }) => {
           <p className={`text-sm ${muted}`}>Opening stock, what was sold, what should be left, and what was actually counted.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <select className={field} value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Stock location">
+          <Select className={field} value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Stock location">
             {locations.length === 0 && <option value="">No stock locations</option>}
             {locations.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
-          <input type="date" className={field} value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Business date" />
+          </Select>
+          <DateField className={field} value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Business date" />
         </div>
       </div>
 

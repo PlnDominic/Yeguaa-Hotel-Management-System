@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useStaff } from '../../context/StaffContext';
 import { FaChartLine, FaStar, FaPlus, FaEdit, FaTrash, FaUser, FaCalendarAlt } from 'react-icons/fa';
 import { format, parseISO, subMonths } from 'date-fns';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const PerformanceTracking = () => {
   const { staff, performanceMetrics, loading, fetchStaff, fetchPerformanceMetrics, addPerformanceMetric } = useStaff();
   const [selectedStaff, setSelectedStaff] = useState('');
@@ -141,7 +143,7 @@ const PerformanceTracking = () => {
         </h2>
         
         <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
-          <select
+          <Select
             value={selectedStaff}
             onChange={(e) => setSelectedStaff(e.target.value)}
             className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -152,9 +154,9 @@ const PerformanceTracking = () => {
                 {member.first_name} {member.last_name}
               </option>
             ))}
-          </select>
+          </Select>
           
-          <select
+          <Select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value)}
             className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -163,7 +165,7 @@ const PerformanceTracking = () => {
             <option value="3months">Last 3 Months</option>
             <option value="6months">Last 6 Months</option>
             <option value="12months">Last 12 Months</option>
-          </select>
+          </Select>
           
           <button
             onClick={() => handleOpenModal()}
@@ -280,7 +282,7 @@ const PerformanceTracking = () => {
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <FaUser className="text-gray-400" />
                   </div>
-                  <select
+                  <Select
                     name="staff_id"
                     value={formData.staff_id}
                     onChange={handleChange}
@@ -293,7 +295,7 @@ const PerformanceTracking = () => {
                         {member.first_name} {member.last_name} - {member.position}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -303,8 +305,7 @@ const PerformanceTracking = () => {
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <FaCalendarAlt className="text-gray-400" />
                   </div>
-                  <input
-                    type="date"
+                  <DateField
                     name="date"
                     value={formData.date}
                     onChange={handleChange}
@@ -316,7 +317,7 @@ const PerformanceTracking = () => {
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Category *</label>
-                <select
+                <Select
                   name="category"
                   value={formData.category}
                   onChange={handleChange}
@@ -331,7 +332,7 @@ const PerformanceTracking = () => {
                   <option value="problem_solving">Problem Solving</option>
                   <option value="leadership">Leadership</option>
                   <option value="technical_skills">Technical Skills</option>
-                </select>
+                </Select>
               </div>
 
               <div className="mb-4">

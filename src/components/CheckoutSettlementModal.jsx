@@ -9,6 +9,7 @@ import useTaxSettings from '../hooks/useTaxSettings';
 import { useUser } from '../context/UserContext';
 import { departmentForSource, issuerName, taxRowsHtml } from '../utils/tax';
 
+import Select from './ui/Select';
 const PAYMENT_METHODS = { Cash: 'cash', 'Mobile Money': 'mobile_money', Card: 'card', 'Bank Transfer': 'bank' };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -222,7 +223,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input aria-label="Payment received" type="number" min="0" step="0.01" placeholder="Payment received now (GH₵)" value={payment.amount} onChange={(event) => setPayment({ ...payment, amount: event.target.value })} className={input} />
-                <select aria-label="Payment method" value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })} className={input}>{Object.keys(PAYMENT_METHODS).map((method) => <option key={method}>{method}</option>)}</select>
+                <Select aria-label="Payment method" value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })} className={input}>{Object.keys(PAYMENT_METHODS).map((method) => <option key={method}>{method}</option>)}</Select>
               </div>
               {payment.method !== 'Cash' && Number(payment.amount) > 0 && (
                 <input aria-label="Payment reference" maxLength={100} placeholder="Payment reference" value={payment.reference} onChange={(event) => setPayment({ ...payment, reference: event.target.value })} className={input + ' w-full'} />

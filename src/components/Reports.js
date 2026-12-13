@@ -17,6 +17,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { useUser } from '../context/UserContext';
 import { generateBoardReportDirectly } from './BoardLevelReport';
 
+import Select from './ui/Select';
 // Simple Toast Notification Component
 const Toast = ({ message, type, onClose }) => {
   useEffect(() => {
@@ -623,7 +624,7 @@ const Reports = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 sm:gap-3">
-            <select
+            <Select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               className={`w-full sm:w-auto p-2 sm:p-2.5 text-sm sm:text-base rounded-lg border ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-300'}`}
@@ -632,16 +633,16 @@ const Reports = () => {
               <option value="30days">Last 30 Days</option>
               <option value="90days">Last 90 Days</option>
               <option value="12months">Last 12 Months</option>
-            </select>
+            </Select>
 
-            <select
+            <Select
               value={selectedReportType}
               onChange={handleReportTypeChange}
               className={`w-full sm:w-auto p-2 sm:p-2.5 text-sm sm:text-base rounded-lg border ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-300'}`}
             >
               <option value="financial">Financial Report</option>
               <option value="board">Board-Level Executive Report</option>
-            </select>
+            </Select>
 
             <button
               onClick={handleGenerateReport}

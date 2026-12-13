@@ -9,6 +9,7 @@ import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
 import { toast } from 'react-toastify';
 
+import Select from './ui/Select';
 // Hotel Configuration - Centralized branding
 const HOTEL_CONFIG = {
   name: HOTEL_NAME,
@@ -771,7 +772,7 @@ const EnhancedReports = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div>
             <label className="block text-sm font-medium mb-2">Report Type</label>
-            <select 
+            <Select 
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -781,12 +782,12 @@ const EnhancedReports = () => {
               <option value="occupancy">Occupancy Analysis</option>
               <option value="guests">Guest Report</option>
               <option value="housekeeping">Housekeeping Report</option>
-            </select>
+            </Select>
           </div>
 
           <div>
             <label className="block text-sm font-medium mb-2">Date Range</label>
-            <select 
+            <Select 
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -795,7 +796,7 @@ const EnhancedReports = () => {
               <option value="30days">Last 30 Days</option>
               <option value="90days">Last 90 Days</option>
               <option value="12months">Last 12 Months</option>
-            </select>
+            </Select>
           </div>
 
           <div className="flex items-end">

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { Field, Grid, Notice, monthStart, useAction, useLoad } from '../finance/shared';
+import { DateField, MonthField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const monthEnd = (first) => { const d = new Date(`${first}T00:00:00`); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toLocaleDateString('en-CA'); };
 
 /** What the clock and the roster say for a month: this is what payroll uses. */
@@ -15,7 +17,7 @@ export const AttendanceView = ({ s }) => {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <Field s={s} label="Month"><input type="month" className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
+        <Field s={s} label="Month"><MonthField className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
       </div>
       <Notice message={error ? { ok: false, text: error } : null} />
       <Grid s={s} head={['Name', 'Department', 'Rostered days', 'Present', 'Absent', 'Late', 'Paid leave', 'Unpaid leave', 'Hours', 'Overtime clocked']}
@@ -60,12 +62,12 @@ export const LeavePanel = ({ s, canEdit }) => {
       <Notice message={message || (error ? { ok: false, text: error } : null)} />
       {canEdit && (
         <div className={`rounded-xl border p-4 grid gap-3 md:grid-cols-6 items-end ${s.card}`}>
-          <Field s={s} label="Staff"><select className={s.input} value={form.staff_id} onChange={(e) => setForm({ ...form, staff_id: e.target.value })}>
-            <option value="">Choose…</option>{(data?.staff || []).map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}</select></Field>
-          <Field s={s} label="Type"><select className={s.input} value={form.leave_type} onChange={(e) => setForm({ ...form, leave_type: e.target.value })}>
-            {['annual', 'sick', 'personal', 'maternity', 'paternity', 'unpaid'].map((t) => <option key={t} value={t}>{t}</option>)}</select></Field>
-          <Field s={s} label="From"><input type="date" className={s.input} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></Field>
-          <Field s={s} label="To"><input type="date" className={s.input} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} /></Field>
+          <Field s={s} label="Staff"><Select className={s.input} value={form.staff_id} onChange={(e) => setForm({ ...form, staff_id: e.target.value })}>
+            <option value="">Choose…</option>{(data?.staff || []).map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}</Select></Field>
+          <Field s={s} label="Type"><Select className={s.input} value={form.leave_type} onChange={(e) => setForm({ ...form, leave_type: e.target.value })}>
+            {['annual', 'sick', 'personal', 'maternity', 'paternity', 'unpaid'].map((t) => <option key={t} value={t}>{t}</option>)}</Select></Field>
+          <Field s={s} label="From"><DateField className={s.input} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></Field>
+          <Field s={s} label="To"><DateField className={s.input} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} /></Field>
           <Field s={s} label="Reason"><input className={s.input} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
           <button type="button" className={s.primary} disabled={busy} onClick={add}>Record leave</button>
         </div>

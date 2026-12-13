@@ -4,6 +4,7 @@ import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
 import { useUser } from '../context/UserContext';
 
+import Select from './ui/Select';
 const KINDS = [
   ['void', 'Void an order or bill'], ['refund', 'Refund'], ['discount', 'Discount'],
   ['complimentary', 'Complimentary item / room'], ['cancellation', 'Cancellation'],
@@ -220,10 +221,10 @@ const ControlCentrePage = () => {
           <section className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <button className={primary} disabled={busy} onClick={runChecks}>{busy ? 'Checking…' : 'Run checks now'}</button>
-              <select className={`${input} !w-auto`} value={flagFilter} onChange={(e) => setFlagFilter(e.target.value)}>
+              <Select className={`${input} !w-auto`} value={flagFilter} onChange={(e) => setFlagFilter(e.target.value)}>
                 <option value="open">Open</option><option value="acknowledged">Acknowledged</option>
                 <option value="resolved">Resolved</option><option value="all">All</option>
-              </select>
+              </Select>
               <span className={`text-sm ${muted}`}>Looks back 7 days: deletions, price changes, unbilled rooms, unpaid check-outs, stock and pool exceptions.</span>
             </div>
             {flags.length === 0 && <p className={`text-sm ${muted}`}>Nothing here.</p>}
@@ -255,13 +256,13 @@ const ControlCentrePage = () => {
             <form onSubmit={submitRequest} className={`rounded-xl border p-4 space-y-3 h-fit ${card}`}>
               <h3 className="font-semibold">Ask for approval</h3>
               <p className={`text-xs ${muted}`}>Voids, refunds, discounts, complimentary items, adjustments and write-offs need a manager's decision. You cannot approve your own request.</p>
-              <select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value, subject: '' })}>
+              <Select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value, subject: '' })}>
                 {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              </Select>
               {NEEDS_ITEM.includes(form.kind) && (
-                <select className={input} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required>
+                <Select className={input} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} required>
                   <option value="">Which stock item?</option>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-                </select>
+                </Select>
               )}
               <input className={input} type="number" min="0" step="0.01" placeholder="Amount (GH₵), if any"
                 value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
@@ -338,9 +339,9 @@ const ControlCentrePage = () => {
             {isAdmin ? (
               <form onSubmit={addRecipient} className={`rounded-xl border p-4 grid gap-3 md:grid-cols-5 ${card}`}>
                 <input className={input} placeholder="Name" value={recipientForm.name} onChange={(e) => setRecipientForm({ ...recipientForm, name: e.target.value })} required />
-                <select className={input} value={recipientForm.channel} onChange={(e) => setRecipientForm({ ...recipientForm, channel: e.target.value })}><option value="sms">SMS</option><option value="email">Email</option></select>
+                <Select className={input} value={recipientForm.channel} onChange={(e) => setRecipientForm({ ...recipientForm, channel: e.target.value })}><option value="sms">SMS</option><option value="email">Email</option></Select>
                 <input className={input} placeholder={recipientForm.channel === 'sms' ? 'Phone, e.g. +233240000000' : 'Email address'} value={recipientForm.destination} onChange={(e) => setRecipientForm({ ...recipientForm, destination: e.target.value })} required />
-                <select className={input} value={recipientForm.min_severity} onChange={(e) => setRecipientForm({ ...recipientForm, min_severity: e.target.value })}><option value="high">High only</option><option value="medium">Medium and above</option><option value="low">Everything</option></select>
+                <Select className={input} value={recipientForm.min_severity} onChange={(e) => setRecipientForm({ ...recipientForm, min_severity: e.target.value })}><option value="high">High only</option><option value="medium">Medium and above</option><option value="low">Everything</option></Select>
                 <button className={primary}>Add</button>
               </form>
             ) : <p className={`text-sm ${muted}`}>Only the owner can add or remove recipients.</p>}
@@ -360,12 +361,12 @@ const ControlCentrePage = () => {
         {tab === 'audit' && isManager && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <select className={`${input} !w-auto`} value={auditTable} onChange={(e) => setAuditTable(e.target.value)}>
+              <Select className={`${input} !w-auto`} value={auditTable} onChange={(e) => setAuditTable(e.target.value)}>
                 <option value="">All records</option>
                 {['rooms', 'reservations', 'guests', 'invoices', 'invoice_items', 'restaurant_orders', 'restaurant_order_items', 'restaurant_menu_items',
                   'inventory_items', 'inventory_transactions', 'checkin_records', 'checkout_settlements', 'pool_visits', 'rate_plans',
                   'user_profiles', 'user_permissions', 'approval_requests'].map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
-              </select>
+              </Select>
               <button className={ghost} onClick={loadAudit}>Refresh</button>
               <span className={`text-sm ${muted}`}>Latest 200 changes. This log cannot be edited or deleted by anyone.</span>
             </div>

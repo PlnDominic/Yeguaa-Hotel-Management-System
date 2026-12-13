@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { Field, Grid, Notice, Tabs, fmtTime, money, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 const DEPARTMENTS = ['rooms', 'restaurant', 'bar', 'pool', 'services'];
 
 // Upload a receipt photo to the private bucket and return its path.
@@ -89,9 +91,9 @@ const CashPage = () => {
             <form onSubmit={submitCashUp} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
               <p className={`text-sm ${s.muted}`}>Count what is in your till and enter it. You will not see what the system expects until you submit, and a submitted cash-up cannot be changed.</p>
               <div className="grid gap-3 md:grid-cols-4">
-                <Field s={s} label="Department"><select className={s.input} value={cu.department} onChange={(e) => setCu({ ...cu, department: e.target.value })}>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></Field>
-                <Field s={s} label="Business date"><input type="date" className={s.input} value={cu.date} onChange={(e) => setCu({ ...cu, date: e.target.value })} /></Field>
-                <Field s={s} label="Shift"><select className={s.input} value={cu.shift} onChange={(e) => setCu({ ...cu, shift: e.target.value })}>{['day', 'evening', 'night'].map((d) => <option key={d}>{d}</option>)}</select></Field>
+                <Field s={s} label="Department"><Select className={s.input} value={cu.department} onChange={(e) => setCu({ ...cu, department: e.target.value })}>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</Select></Field>
+                <Field s={s} label="Business date"><DateField className={s.input} value={cu.date} onChange={(e) => setCu({ ...cu, date: e.target.value })} /></Field>
+                <Field s={s} label="Shift"><Select className={s.input} value={cu.shift} onChange={(e) => setCu({ ...cu, shift: e.target.value })}>{['day', 'evening', 'night'].map((d) => <option key={d}>{d}</option>)}</Select></Field>
               </div>
               <div className="grid gap-3 md:grid-cols-3">
                 <Field s={s} label="Cash counted (GH₵)"><input type="number" min="0" step="0.01" className={s.input} value={cu.cash} onChange={(e) => setCu({ ...cu, cash: e.target.value })} required /></Field>
@@ -137,8 +139,8 @@ const CashPage = () => {
             <form onSubmit={submitVoucher} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
               <strong>New petty cash voucher</strong>
               <div className="grid gap-3 md:grid-cols-3">
-                <Field s={s} label="Float"><select className={s.input} value={pv.float_id} onChange={(e) => setPv({ ...pv, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</select></Field>
-                <Field s={s} label="Expense category"><select className={s.input} value={pv.account_id} onChange={(e) => setPv({ ...pv, account_id: e.target.value })} required><option value="">Choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></Field>
+                <Field s={s} label="Float"><Select className={s.input} value={pv.float_id} onChange={(e) => setPv({ ...pv, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</Select></Field>
+                <Field s={s} label="Expense category"><Select className={s.input} value={pv.account_id} onChange={(e) => setPv({ ...pv, account_id: e.target.value })} required><option value="">Choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></Field>
                 <Field s={s} label="Amount (GH₵)"><input type="number" min="0.01" step="0.01" className={s.input} value={pv.amount} onChange={(e) => setPv({ ...pv, amount: e.target.value })} required /></Field>
                 <Field s={s} label="Paid to"><input className={s.input} value={pv.payee} onChange={(e) => setPv({ ...pv, payee: e.target.value })} required /></Field>
                 <Field s={s} label="What for"><input className={s.input} value={pv.description} onChange={(e) => setPv({ ...pv, description: e.target.value })} required /></Field>
@@ -152,7 +154,7 @@ const CashPage = () => {
                 v.status === 'pending' && s.isManager ? <span key={v.id} className="flex gap-2"><button type="button" className={s.ghost} onClick={() => decide('petty_cash_vouchers', v, 'approved', reloadVouchers)}>Approve</button><button type="button" className={s.ghost} onClick={() => decide('petty_cash_vouchers', v, 'rejected', reloadVouchers)}>Reject</button></span> : ''])} />
 
             <form onSubmit={doCount} className={`flex flex-wrap items-end gap-3 rounded-xl border p-4 ${s.card}`}>
-              <Field s={s} label="Count the float"><select className={s.input} value={count.float_id} onChange={(e) => setCount({ ...count, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</select></Field>
+              <Field s={s} label="Count the float"><Select className={s.input} value={count.float_id} onChange={(e) => setCount({ ...count, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</Select></Field>
               <Field s={s} label="Cash in the box (GH₵)"><input type="number" min="0" step="0.01" className={s.input} value={count.counted} onChange={(e) => setCount({ ...count, counted: e.target.value })} required /></Field>
               <button type="submit" className={s.primary} disabled={busy}>Record count</button>
             </form>
@@ -162,13 +164,13 @@ const CashPage = () => {
                 <form onSubmit={(e) => { e.preventDefault(); run(() => supabase.from('petty_cash_floats').insert({ department: newFloat.department, custodian: newFloat.custodian, float_size: Number(newFloat.float_size) }), 'Float created.').then(() => { setNewFloat({ department: '', custodian: '', float_size: '' }); reloadFloats(); }); }} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
                   <strong>Set up a float</strong>
                   <Field s={s} label="Department"><input className={s.input} value={newFloat.department} onChange={(e) => setNewFloat({ ...newFloat, department: e.target.value })} required /></Field>
-                  <Field s={s} label="Custodian"><select className={s.input} value={newFloat.custodian} onChange={(e) => setNewFloat({ ...newFloat, custodian: e.target.value })} required><option value="">Choose…</option>{(staff || []).map((p) => <option key={p.user_id} value={p.user_id}>{p.full_name}</option>)}</select></Field>
+                  <Field s={s} label="Custodian"><Select className={s.input} value={newFloat.custodian} onChange={(e) => setNewFloat({ ...newFloat, custodian: e.target.value })} required><option value="">Choose…</option>{(staff || []).map((p) => <option key={p.user_id} value={p.user_id}>{p.full_name}</option>)}</Select></Field>
                   <Field s={s} label="Float size (GH₵)"><input type="number" min="0" step="0.01" className={s.input} value={newFloat.float_size} onChange={(e) => setNewFloat({ ...newFloat, float_size: e.target.value })} required /></Field>
                   <button type="submit" className={s.primary} disabled={busy}>Create float</button>
                 </form>
                 <form onSubmit={(e) => { e.preventDefault(); run(() => supabase.from('petty_cash_topups').insert({ float_id: topup.float_id, amount: Number(topup.amount), note: topup.note || null }), 'Float topped up from the main cash.').then(() => { setTopup({ float_id: '', amount: '', note: '' }); reloadBalances(); }); }} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
                   <strong>Top up a float</strong>
-                  <Field s={s} label="Float"><select className={s.input} value={topup.float_id} onChange={(e) => setTopup({ ...topup, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</select></Field>
+                  <Field s={s} label="Float"><Select className={s.input} value={topup.float_id} onChange={(e) => setTopup({ ...topup, float_id: e.target.value })} required><option value="">Choose…</option>{(floats || []).map((f) => <option key={f.id} value={f.id}>{f.department}</option>)}</Select></Field>
                   <Field s={s} label="Amount (GH₵)"><input type="number" min="0.01" step="0.01" className={s.input} value={topup.amount} onChange={(e) => setTopup({ ...topup, amount: e.target.value })} required /></Field>
                   <Field s={s} label="Note"><input className={s.input} value={topup.note} onChange={(e) => setTopup({ ...topup, note: e.target.value })} /></Field>
                   <button type="submit" className={s.primary} disabled={busy}>Top up</button>
@@ -183,9 +185,9 @@ const CashPage = () => {
             <form onSubmit={submitExpense} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
               <strong>New expense</strong>
               <div className="grid gap-3 md:grid-cols-3">
-                <Field s={s} label="Category"><select className={s.input} value={ex.account_id} onChange={(e) => setEx({ ...ex, account_id: e.target.value })} required><option value="">Choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></Field>
+                <Field s={s} label="Category"><Select className={s.input} value={ex.account_id} onChange={(e) => setEx({ ...ex, account_id: e.target.value })} required><option value="">Choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select></Field>
                 <Field s={s} label="Amount (GH₵)"><input type="number" min="0.01" step="0.01" className={s.input} value={ex.amount} onChange={(e) => setEx({ ...ex, amount: e.target.value })} required /></Field>
-                <Field s={s} label="Paid from"><select className={s.input} value={ex.paid_from} onChange={(e) => setEx({ ...ex, paid_from: e.target.value })}><option value="cash">Cash</option><option value="mobile_money">Mobile money</option><option value="bank">Bank</option></select></Field>
+                <Field s={s} label="Paid from"><Select className={s.input} value={ex.paid_from} onChange={(e) => setEx({ ...ex, paid_from: e.target.value })}><option value="cash">Cash</option><option value="mobile_money">Mobile money</option><option value="bank">Bank</option></Select></Field>
                 <Field s={s} label="Paid to"><input className={s.input} value={ex.payee} onChange={(e) => setEx({ ...ex, payee: e.target.value })} required /></Field>
                 <Field s={s} label="What for"><input className={s.input} value={ex.description} onChange={(e) => setEx({ ...ex, description: e.target.value })} required /></Field>
                 <Field s={s} label="Payment reference (momo / bank)"><input className={s.input} value={ex.payment_ref} onChange={(e) => setEx({ ...ex, payment_ref: e.target.value })} /></Field>

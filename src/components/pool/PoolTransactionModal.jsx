@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaTimes, FaSwimmingPool, FaMoneyBillWave, FaUser, FaCreditCard } from 'react-icons/fa';
 import { useTheme } from '../../context/ThemeContext';
 
+import Select from '../ui/Select';
 const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
@@ -131,7 +132,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <FaSwimmingPool className={isDarkMode ? 'text-gray-400' : 'text-gray-500'} />
                                     </div>
-                                    <select
+                                    <Select
                                         name="pass_type"
                                         value={formData.pass_type}
                                         onChange={handleChange}
@@ -141,7 +142,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                         <option value="Child Day Pass">Child Day Pass</option>
                                         <option value="Family Pass (4)">Family Pass (4)</option>
                                         <option value="Weekend Special">Weekend Special</option>
-                                    </select>
+                                    </Select>
                                 </div>
                             </div>
 
@@ -172,7 +173,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                             <FaCreditCard className={isDarkMode ? 'text-gray-400' : 'text-gray-500'} />
                                         </div>
-                                        <select
+                                        <Select
                                             name="payment_method"
                                             value={formData.payment_method}
                                             onChange={handleChange}
@@ -181,7 +182,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                                             <option value="Cash">Cash</option>
                                             <option value="Mobile Money">Mobile Money</option>
                                             <option value="Card">Card</option>
-                                        </select>
+                                        </Select>
                                     </div>
                                 </div>
                             </div>

@@ -3,6 +3,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaPlus, FaMinus, FaExchangeAlt } from 'react-icons/fa';
 
+import Select from '../ui/Select';
 const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, readOnly = false }) => {
   const { inventoryItems, addTransaction } = useInventory();
   const { theme } = useTheme();
@@ -243,7 +244,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
                 <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
                   Item *
                 </label>
-                <select
+                <Select
                   name="item_id"
                   value={formData.item_id}
                   onChange={handleChange}
@@ -257,7 +258,7 @@ const TransactionModal = ({ isOpen, onClose, itemId = null, transaction = null, 
                       {item.name} - ({item.current_stock} {item.unit_of_measure} available)
                     </option>
                   ))}
-                </select>
+                </Select>
                 {errors.item_id && (
                   <p className="mt-1 text-sm text-red-600">{errors.item_id}</p>
                 )}

@@ -3,6 +3,7 @@ import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { Field, Grid, Notice, money, useAction, useFinanceStyles, useLoad } from './finance/shared';
 
+import Select from './ui/Select';
 const RecipesPage = () => {
   const s = useFinanceStyles();
   const { busy, message, setMessage, run } = useAction();
@@ -53,7 +54,7 @@ const RecipesPage = () => {
             s.isManager ? <button key={`e${c.menu_item_id}`} type="button" className={s.ghost} onClick={() => { setMessage(null); edit(c.menu_item_id); }}>Edit</button> : ''])} empty="No recipes yet." />
         {s.isManager && (
           <div className="flex flex-wrap items-end gap-3">
-            <Field s={s} label="Add a recipe for"><select className={s.input} value="" onChange={(e) => e.target.value && edit(e.target.value)}><option value="">Choose a dish…</option>{(menu || []).filter((m) => !costed.has(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+            <Field s={s} label="Add a recipe for"><Select className={s.input} value="" onChange={(e) => e.target.value && edit(e.target.value)}><option value="">Choose a dish…</option>{(menu || []).filter((m) => !costed.has(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           </div>
         )}
         {editing && (
@@ -62,7 +63,7 @@ const RecipesPage = () => {
             <Field s={s} label="Portions this recipe makes"><input type="number" min="0.01" step="0.01" className={s.input} value={editing.yield_portions} onChange={(e) => setEditing({ ...editing, yield_portions: e.target.value })} /></Field>
             {editing.ingredients.map((ing, i) => (
               <div key={i} className="grid grid-cols-5 gap-2">
-                <select className={`${s.input} col-span-3`} value={ing.item_id} onChange={(e) => setEditing({ ...editing, ingredients: editing.ingredients.map((x, k) => (k === i ? { ...x, item_id: e.target.value } : x)) })}><option value="">Ingredient…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure}) · {money(x.unit_cost)}</option>)}</select>
+                <Select className={`${s.input} col-span-3`} value={ing.item_id} onChange={(e) => setEditing({ ...editing, ingredients: editing.ingredients.map((x, k) => (k === i ? { ...x, item_id: e.target.value } : x)) })}><option value="">Ingredient…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure}) · {money(x.unit_cost)}</option>)}</Select>
                 <input className={`${s.input} col-span-2`} type="number" min="0" step="0.0001" placeholder={`Quantity${ing.item_id ? ` of ${itemName(ing.item_id)}` : ''} for the whole recipe`} value={ing.quantity} onChange={(e) => setEditing({ ...editing, ingredients: editing.ingredients.map((x, k) => (k === i ? { ...x, quantity: e.target.value } : x)) })} />
               </div>
             ))}

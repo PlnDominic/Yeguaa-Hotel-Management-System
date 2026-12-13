@@ -3,6 +3,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useRoomReservation } from '../context/RoomReservationContext';
 import DatePickerWrapper from './ui/DatePickerWrapper';
 
+import Select from './ui/Select';
 const normalizeDate = (value, fallback) => {
   if (!value) return fallback;
   if (value instanceof Date) return isNaN(value.getTime()) ? fallback : value;
@@ -144,7 +145,7 @@ const GuestEditModal = ({ isOpen, onClose, guest, onUpdateGuest }) => {
             </div>
             <div>
               <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Gender</label>
-              <select
+              <Select
                 name="gender"
                 value={guestInfo.gender}
                 onChange={handleChange}
@@ -154,7 +155,7 @@ const GuestEditModal = ({ isOpen, onClose, guest, onUpdateGuest }) => {
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
                 <option value="Other">Other</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -162,7 +163,7 @@ const GuestEditModal = ({ isOpen, onClose, guest, onUpdateGuest }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Room</label>
-              <select
+              <Select
                 name="room"
                 value={guestInfo.room}
                 onChange={handleChange}
@@ -174,7 +175,7 @@ const GuestEditModal = ({ isOpen, onClose, guest, onUpdateGuest }) => {
                     Room {room.room_number} (₵{room.price})
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.room && <p className="text-red-500 text-xs italic">{errors.room}</p>}
               {roomsForSelect.length === 0 && <p className="text-yellow-500 text-xs italic">No rooms available currently</p>}
             </div>

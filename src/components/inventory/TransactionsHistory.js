@@ -6,7 +6,9 @@ import { FaSort, FaSortUp, FaSortDown, FaSearch, FaFileExport } from 'react-icon
 import { format } from 'date-fns';
 import TransactionModal from './TransactionModal';
 import toast from 'react-hot-toast';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const TransactionsHistory = ({ itemId = null }) => {
   const { transactions, fetchTransactions, loading } = useInventory();
   const { theme } = useTheme();
@@ -294,7 +296,7 @@ const TransactionsHistory = ({ itemId = null }) => {
 
           {/* Transaction Type Filter */}
           <div>
-            <select
+            <Select
               className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark'
                   ? 'bg-gray-700 border-gray-600 text-white'
                   : 'bg-white border-gray-300 text-gray-800'
@@ -307,13 +309,12 @@ const TransactionsHistory = ({ itemId = null }) => {
               <option value="consumption">Consumption</option>
               <option value="adjustment">Adjustments</option>
               <option value="transfer">Transfers</option>
-            </select>
+            </Select>
           </div>
 
           {/* Date Range Filters */}
           <div className="flex space-x-2">
-            <input
-              type="date"
+            <DateField
               className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark'
                   ? 'bg-gray-700 border-gray-600 text-white'
                   : 'bg-white border-gray-300 text-gray-800'
@@ -322,8 +323,7 @@ const TransactionsHistory = ({ itemId = null }) => {
               onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
               placeholder="Start Date"
             />
-            <input
-              type="date"
+            <DateField
               className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'dark'
                   ? 'bg-gray-700 border-gray-600 text-white'
                   : 'bg-white border-gray-300 text-gray-800'

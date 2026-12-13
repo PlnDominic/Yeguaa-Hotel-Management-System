@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { DEFAULT_COMPONENTS, DEFAULT_DEPARTMENTS, round2 } from '../../utils/tax';
 import { Field, Grid, Notice, money, monthStart, today, useAction, useLoad } from './shared';
+import { DateField } from '../ui/DateField';
 
 const DEPARTMENTS = [['rooms', 'Rooms'], ['restaurant', 'Restaurant'], ['bar', 'Bar'], ['pool', 'Pool'], ['services', 'Other services']];
 
@@ -48,8 +49,8 @@ const TaxPanel = ({ s }) => {
       {owedError && <Notice message={{ ok: false, text: owedError }} />}
 
       <div className="flex flex-wrap items-end gap-3">
-        <Field s={s} label="From"><input type="date" className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field s={s} label="To"><input type="date" className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field s={s} label="To"><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <Grid s={s} head={['Payable to', 'Account', 'Amount owed']}
         rows={[...(owed || []).filter((r) => r.account_code !== '2100' || Number(r.collected) !== 0).map((r) => [r.account_name.replace(/ payable$/i, ''), r.account_code, money(r.collected)]),

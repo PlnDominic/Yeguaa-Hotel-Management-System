@@ -34,6 +34,7 @@ import StoreRequisitions from './StoreRequisitions';
 import DashboardLayout from '../DashboardLayout';
 
 import usePermission from '../../hooks/usePermission';
+import Select from '../ui/Select';
 const InventoryPage = () => {
   const { can } = usePermission();
   const {
@@ -251,7 +252,7 @@ const InventoryPage = () => {
             </div>
 
             <div className="w-full sm:flex-1 sm:min-w-[180px]">
-              <select
+              <Select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className={`w-full px-4 py-2 rounded-lg appearance-none text-sm sm:text-base ${theme === 'dark'
@@ -265,7 +266,7 @@ const InventoryPage = () => {
                     {category.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="flex w-full sm:w-auto">

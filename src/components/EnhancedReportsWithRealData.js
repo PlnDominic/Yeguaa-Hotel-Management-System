@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import { v4 as uuidv4 } from 'uuid';
 import BoardLevelReport from './BoardLevelReport';
 
+import Select from './ui/Select';
 // Hotel Configuration - Centralized branding
 const HOTEL_CONFIG = {
   name: HOTEL_NAME,
@@ -1105,7 +1106,7 @@ const EnhancedReportsWithRealData = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div>
             <label className="block text-sm font-medium mb-2">Report Type</label>
-            <select 
+            <Select 
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1114,12 +1115,12 @@ const EnhancedReportsWithRealData = () => {
               <option value="financial">Financial Report</option>
               <option value="occupancy">Occupancy Analysis</option>
               <option value="monthly">Monthly Performance</option>
-            </select>
+            </Select>
           </div>
 
           <div>
             <label className="block text-sm font-medium mb-2">Date Range</label>
-            <select 
+            <Select 
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1128,7 +1129,7 @@ const EnhancedReportsWithRealData = () => {
               <option value="30days">Last 30 Days</option>
               <option value="90days">Last 90 Days</option>
               <option value="12months">Last 12 Months</option>
-            </select>
+            </Select>
           </div>
 
           <div className="flex items-end">

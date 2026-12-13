@@ -3,7 +3,9 @@ import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { printGrn } from '../utils/grnPrint';
 import { Field, Grid, Notice, Tabs, fmtTime, money, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 const ProcurementPage = () => {
   const s = useFinanceStyles();
   const [tab, setTab] = useState('orders');
@@ -111,7 +113,7 @@ const ProcurementPage = () => {
               <form onSubmit={createOrder} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
                 <strong>New purchase order</strong>
                 <div className="flex flex-wrap items-end gap-3">
-                  <Field s={s} label="Supplier"><select className={s.input} value={po.supplier_id} onChange={(e) => setPo({ ...po, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+                  <Field s={s} label="Supplier"><Select className={s.input} value={po.supplier_id} onChange={(e) => setPo({ ...po, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
                     <span className="flex items-end gap-2">
                       <Field s={s} label="New supplier"><input className={s.input} value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} /></Field>
                       <button type="button" className={s.ghost} disabled={!newSupplier.trim()} onClick={() => run(() => supabase.from('inventory_suppliers').insert({ name: newSupplier.trim() }), 'Supplier added.').then(() => { setNewSupplier(''); reloadSuppliers(); })}>Add</button>
@@ -119,7 +121,7 @@ const ProcurementPage = () => {
                 </div>
                 {po.lines.map((l, i) => (
                   <div key={i} className="grid grid-cols-6 gap-2">
-                    <select className={`${s.input} col-span-3`} value={l.item_id} onChange={(e) => setLine(i, { item_id: e.target.value, unit_price: l.unit_price || String((items || []).find((x) => x.id === e.target.value)?.unit_cost || '') })}><option value="">Item…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure})</option>)}</select>
+                    <Select className={`${s.input} col-span-3`} value={l.item_id} onChange={(e) => setLine(i, { item_id: e.target.value, unit_price: l.unit_price || String((items || []).find((x) => x.id === e.target.value)?.unit_cost || '') })}><option value="">Item…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.unit_of_measure})</option>)}</Select>
                     <input className={s.input} type="number" min="0" step="0.01" placeholder="Qty" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
                     <input className={`${s.input} col-span-2`} type="number" min="0" step="0.01" placeholder="Unit price (GH₵)" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} />
                   </div>
@@ -179,10 +181,10 @@ const ProcurementPage = () => {
                 <strong>Enter a supplier invoice</strong>
                 <p className={`text-sm ${s.muted}`}>Choose the order it belongs to. Quantities start at what was received; change prices to match the invoice. Anything that does not match the order or the goods received is flagged.</p>
                 <div className="grid gap-3 md:grid-cols-4">
-                  <Field s={s} label="Purchase order"><select className={s.input} value={inv.po_id} onChange={(e) => pickOrder(e.target.value)}><option value="">None (flagged)…</option>{(orders || []).filter((o) => ['ordered', 'received', 'approved'].includes(o.status)).map((o) => <option key={o.id} value={o.id}>{supplierName(o.supplier_id)} · {new Date(o.created_at).toLocaleDateString()}</option>)}</select></Field>
-                  <Field s={s} label="Supplier"><select className={s.input} value={inv.supplier_id} onChange={(e) => setInv({ ...inv, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+                  <Field s={s} label="Purchase order"><Select className={s.input} value={inv.po_id} onChange={(e) => pickOrder(e.target.value)}><option value="">None (flagged)…</option>{(orders || []).filter((o) => ['ordered', 'received', 'approved'].includes(o.status)).map((o) => <option key={o.id} value={o.id}>{supplierName(o.supplier_id)} · {new Date(o.created_at).toLocaleDateString()}</option>)}</Select></Field>
+                  <Field s={s} label="Supplier"><Select className={s.input} value={inv.supplier_id} onChange={(e) => setInv({ ...inv, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
                   <Field s={s} label="Invoice number"><input className={s.input} value={inv.invoice_no} onChange={(e) => setInv({ ...inv, invoice_no: e.target.value })} required /></Field>
-                  <Field s={s} label="Invoice date"><input type="date" className={s.input} value={inv.invoice_date} onChange={(e) => setInv({ ...inv, invoice_date: e.target.value })} /></Field>
+                  <Field s={s} label="Invoice date"><DateField className={s.input} value={inv.invoice_date} onChange={(e) => setInv({ ...inv, invoice_date: e.target.value })} /></Field>
                 </div>
                 {inv.lines.map((l, i) => (
                   <div key={i} className="grid grid-cols-6 gap-2">
@@ -228,7 +230,7 @@ const ProcurementPage = () => {
         {tab === 'counts' && (
           <>
             <form onSubmit={doCount} className={`flex flex-wrap items-end gap-3 rounded-xl border p-4 ${s.card}`}>
-              <Field s={s} label="Item"><select className={s.input} value={sc.item_id} onChange={(e) => setSc({ ...sc, item_id: e.target.value })} required><option value="">Choose…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              <Field s={s} label="Item"><Select className={s.input} value={sc.item_id} onChange={(e) => setSc({ ...sc, item_id: e.target.value })} required><option value="">Choose…</option>{(items || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
               <Field s={s} label="Counted on the shelf"><input type="number" min="0" step="0.01" className={s.input} value={sc.counted} onChange={(e) => setSc({ ...sc, counted: e.target.value })} required /></Field>
               <Field s={s} label="Note"><input className={s.input} value={sc.note} onChange={(e) => setSc({ ...sc, note: e.target.value })} /></Field>
               <button type="submit" className={s.primary} disabled={busy}>Record count</button>

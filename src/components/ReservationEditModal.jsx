@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { datePickerConfig } from '../utils/dateUtils';
 import '../styles/FuturisticDatepicker.css';
 
+import Select from './ui/Select';
 const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
@@ -302,7 +303,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                 <div className="guest-label">
                   <i className="fas fa-user"></i> Adults
                 </div>
-                <select
+                <Select
                   name="adults"
                   value={formData.adults}
                   onChange={handleChange}
@@ -310,13 +311,13 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                   {[1, 2, 3, 4, 5, 6].map(num => (
                     <option key={num} value={num}>{num}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="guest-select">
                 <div className="guest-label">
                   <i className="fas fa-child"></i> Children
                 </div>
-                <select
+                <Select
                   name="children"
                   value={formData.children}
                   onChange={handleChange}
@@ -324,7 +325,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                   {[0, 1, 2, 3, 4].map(num => (
                     <option key={num} value={num}>{num}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
           </div>
@@ -347,7 +348,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
             <label className="form-label">
               Room Type <span className="required">*</span>
             </label>
-                  <select
+                  <Select
                     name="roomType"
                     value={formData.roomType}
                     onChange={handleChange}
@@ -360,7 +361,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                     <option value="Deluxe">Deluxe</option>
                     <option value="Suite">Suite</option>
                     <option value="Executive">Executive</option>
-                  </select>
+                  </Select>
                 </div>
                 
           <div className="form-group">
@@ -371,7 +372,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
               <span className="input-icon">
                 <i className="fas fa-door-open"></i>
               </span>
-              <select
+              <Select
                     name="roomNumber"
                     value={formData.roomNumber}
                     onChange={handleChange}
@@ -383,7 +384,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                     Room {room.room_number} - {room.type} (₵{room.price})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             {errors.roomNumber && <p className="text-red-500 text-xs mt-1">{errors.roomNumber}</p>}
           </div>
@@ -429,7 +430,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                 
           <div className="form-group">
             <label className="form-label">Status</label>
-                  <select
+                  <Select
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
@@ -439,12 +440,12 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                     <option value="Checked In">Checked In</option>
                     <option value="Checked Out">Checked Out</option>
                     <option value="Cancelled">Cancelled</option>
-                  </select>
+                  </Select>
                 </div>
 
           <div className="form-group">
             <label className="form-label">Payment Method</label>
-                  <select
+                  <Select
                     name="paymentMethod"
                     value={formData.paymentMethod}
                     onChange={handleChange}
@@ -454,7 +455,7 @@ const ReservationEditModal = ({ isOpen, onClose, reservation, onUpdate, rooms })
                     <option value="Cash">Cash</option>
                     <option value="Bank Transfer">Bank Transfer</option>
                     <option value="Mobile Money">Mobile Money</option>
-                  </select>
+                  </Select>
                 </div>
                 
           <div className="form-group" style={{ gridColumn: '1 / -1' }}>

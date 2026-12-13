@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { printPayslip } from '../../utils/payslipPrint';
 import { Field, Grid, Notice, money, monthStart, useAction, useLoad } from '../finance/shared';
+import { MonthField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const STATUS = { draft: 'Draft', submitted: 'Waiting for approval', approved: 'Approved - to be paid', paid: 'Paid' };
 
 const LineEditor = ({ s, line, onSave, busy }) => {
@@ -59,15 +61,15 @@ const PayrollPanel = ({ s, isHr, canApprove, canPay }) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field s={s} label="Pay month"><input type="month" className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
+        <Field s={s} label="Pay month"><MonthField className={s.input} value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} /></Field>
         {isHr && (!r || r.status === 'draft') && <button type="button" className={s.primary} disabled={busy} onClick={prepare}>{r ? 'Refresh from attendance' : 'Prepare payroll'}</button>}
         {isHr && r?.status === 'draft' && data.lines.length > 0 && <button type="button" className={s.ghost} disabled={busy} onClick={submit}>Submit for approval</button>}
         {canApprove && r?.status === 'submitted' && <>
           <button type="button" className={s.primary} disabled={busy} onClick={approve}>Approve</button>
           <button type="button" className={s.ghost} disabled={busy} onClick={sendBack}>Send back</button></>}
         {canPay && r?.status === 'approved' && <>
-          <select className={`${s.input} max-w-[160px]`} value={method} onChange={(e) => setMethod(e.target.value)}>
-            <option value="bank">Bank</option><option value="mobile_money">Mobile money</option><option value="cash">Cash</option></select>
+          <Select className={`${s.input} max-w-[160px]`} value={method} onChange={(e) => setMethod(e.target.value)}>
+            <option value="bank">Bank</option><option value="mobile_money">Mobile money</option><option value="cash">Cash</option></Select>
           <button type="button" className={s.primary} disabled={busy} onClick={pay}>Mark as paid</button></>}
       </div>
       <Notice message={message || (error ? { ok: false, text: error } : null)} />

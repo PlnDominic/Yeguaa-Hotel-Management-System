@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { FaTimes, FaCalendarAlt, FaClock, FaUser, FaClipboardList } from 'react-icons/fa';
 import { format } from 'date-fns';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
   const [formData, setFormData] = useState({
     staff_id: '',
@@ -84,7 +86,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <FaUser className="text-gray-400" />
               </div>
-              <select
+              <Select
                 name="staff_id"
                 value={formData.staff_id}
                 onChange={handleChange}
@@ -97,7 +99,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
                     {member.first_name} {member.last_name} - {member.position}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -107,8 +109,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <FaCalendarAlt className="text-gray-400" />
               </div>
-              <input
-                type="date"
+              <DateField
                 name="shift_date"
                 value={formData.shift_date}
                 onChange={handleChange}
@@ -155,7 +156,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
 
           <div className="mb-4">
             <label className="block text-gray-700 dark:text-gray-300 mb-1">Shift Type *</label>
-            <select
+            <Select
               name="shift_type"
               value={formData.shift_type}
               onChange={handleChange}
@@ -169,7 +170,7 @@ const ScheduleModal = ({ isOpen, onClose, onSave, schedule, staff }) => {
               <option value="night">Night Shift</option>
               <option value="on_call">On Call</option>
               <option value="training">Training</option>
-            </select>
+            </Select>
           </div>
 
           <div className="mb-4">

@@ -6,6 +6,7 @@ import DuplicateGuestHint from './DuplicateGuestHint';
 import { toast } from 'react-hot-toast';
 import useStayRates from '../hooks/useStayRates';
 
+import Select from './ui/Select';
 const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
@@ -216,9 +217,9 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
           {stayTypes.length > 1 && (
             <div className="sm-grid">
               <Field label="Stay type">
-                <select className="sm-select" name="stayType" value={formData.stayType} onChange={handleChange}>
+                <Select className="sm-select" name="stayType" value={formData.stayType} onChange={handleChange}>
                   {stayTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
-                </select>
+                </Select>
               </Field>
               {selectedRoom && !rateFor(selectedRoom, formData.stayType) && <p className="sm-error">No {q.stayType.name.toLowerCase()} rate is set for this room type.</p>}
               {q.note && <p className="sm-hint">{q.note}</p>}
@@ -240,9 +241,9 @@ const NewReservationModal = ({ isOpen, onRequestClose, onAddReservation }) => {
         <Step title="Payment & notes" lead="How will the guest pay, and is there anything we should prepare?">
           <div className="sm-grid">
             <Field label="Payment method">
-              <select className="sm-select" name="paymentMethod" value={formData.paymentMethod} onChange={handleChange}>
+              <Select className="sm-select" name="paymentMethod" value={formData.paymentMethod} onChange={handleChange}>
                 {['Credit Card', 'Debit Card', 'Cash', 'Bank Transfer', 'Mobile Money'].map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field label="Special requests" span>
               <textarea className="sm-textarea" name="specialRequests" value={formData.specialRequests} onChange={handleChange} placeholder="Any special requirements..." />

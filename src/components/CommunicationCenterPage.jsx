@@ -8,7 +8,9 @@ import BulkMessaging from './BulkMessaging';
 import { sendStaffSms, getSmsLog } from '../services/smsService';
 import { buildProfiles, normalizePhone } from '../utils/guestIdentity';
 import '../styles/ComposeCard.css';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 // Label + control
 const Field = ({ id, label, children }) => (
   <div className="cc-field">
@@ -126,10 +128,10 @@ const CommunicationCenterPage = () => {
           <div className="cc-card-head"><h2 id="cc-title">Send an SMS</h2></div>
           <form onSubmit={send} className="cc-body">
             <Field id="cc-guest" label="Guest">
-              <select id="cc-guest" defaultValue="" onChange={(e) => pickGuest(e.target.value)} className="cc-select">
+              <Select id="cc-guest" defaultValue="" onChange={(e) => pickGuest(e.target.value)} className="cc-select">
                 <option value="">Choose a guest, or type the details below</option>
                 {profiles.filter((p) => p.phones.length).map((p) => <option key={p.key} value={p.key}>{p.name} · +{p.phones[0]}</option>)}
-              </select>
+              </Select>
             </Field>
 
             <div className="cc-row">
@@ -142,17 +144,17 @@ const CommunicationCenterPage = () => {
             </div>
 
             <Field id="cc-type" label="Message">
-              <select id="cc-type" value={form.template} onChange={set('template')} className="cc-select">
+              <Select id="cc-type" value={form.template} onChange={set('template')} className="cc-select">
                 {Object.entries(TEMPLATES).map(([key, t]) => <option key={key} value={key}>{t.label}</option>)}
-              </select>
+              </Select>
               <p className="cc-help">{template.hint}</p>
             </Field>
 
             {(has('checkInDate') || has('roomNumber') || has('checkOutDate') || has('amount')) && (
               <div className="cc-row">
-                {has('checkInDate') && <Field id="cc-in" label="Check-in date"><input id="cc-in" type="date" value={form.checkInDate} onChange={set('checkInDate')} className="cc-input" /></Field>}
+                {has('checkInDate') && <Field id="cc-in" label="Check-in date"><DateField id="cc-in" value={form.checkInDate} onChange={set('checkInDate')} className="cc-input" /></Field>}
                 {has('roomNumber') && <Field id="cc-room" label="Room (optional)"><input id="cc-room" placeholder="e.g. 4" value={form.roomNumber} onChange={set('roomNumber')} className="cc-input" /></Field>}
-                {has('checkOutDate') && <Field id="cc-out" label="Check-out date"><input id="cc-out" type="date" value={form.checkOutDate} onChange={set('checkOutDate')} className="cc-input" /></Field>}
+                {has('checkOutDate') && <Field id="cc-out" label="Check-out date"><DateField id="cc-out" value={form.checkOutDate} onChange={set('checkOutDate')} className="cc-input" /></Field>}
                 {has('amount') && <Field id="cc-amount" label="Amount (GH₵)"><input id="cc-amount" type="number" min="0" step="0.01" placeholder="0.00" value={form.amount} onChange={set('amount')} className="cc-input" /></Field>}
               </div>
             )}

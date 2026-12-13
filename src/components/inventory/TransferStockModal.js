@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { FaExchangeAlt, FaTimes } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 
+import Select from '../ui/Select';
 const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
     const { inventoryItems, transferStock } = useInventory();
     const { theme } = useTheme();
@@ -118,7 +119,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                         <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             Item
                         </label>
-                        <select
+                        <Select
                             name="item_id"
                             value={formData.item_id}
                             onChange={handleChange}
@@ -132,7 +133,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                                     {item.name} (Main Store: {item.current_stock})
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
 
                     {/* From Location */}
@@ -140,7 +141,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                         <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             From Location
                         </label>
-                        <select
+                        <Select
                             name="from_location"
                             value={formData.from_location}
                             onChange={handleChange}
@@ -150,7 +151,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                             {locations.map(loc => (
                                 <option key={`from-${loc}`} value={loc}>{loc}</option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
 
                     {/* To Location */}
@@ -158,7 +159,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                         <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                             To Location
                         </label>
-                        <select
+                        <Select
                             name="to_location"
                             value={formData.to_location}
                             onChange={handleChange}
@@ -169,7 +170,7 @@ const TransferStockModal = ({ isOpen, onClose, preselectedItem = null }) => {
                             {locations.filter(l => l !== formData.from_location).map(loc => (
                                 <option key={`to-${loc}`} value={loc}>{loc}</option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
 
                     {/* Quantity */}

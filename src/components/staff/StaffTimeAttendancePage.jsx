@@ -11,6 +11,7 @@ import ThemeToggle from '../ThemeToggle';
 import { toast } from 'react-hot-toast';
 import { downloadXlsx } from '../../utils/exportXlsx';
 import supabase from '../../supabaseClient';
+import { DateField } from '../ui/DateField';
 
 const StaffTimeAttendancePage = () => {
   const navigate = useNavigate();
@@ -751,8 +752,7 @@ const StaffTimeAttendancePage = () => {
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <FaCalendarAlt className="text-blue-400 light:text-blue-500" />
                     </div>
-                    <input
-                      type="date"
+                    <DateField
                       value={dateRange.startDate}
                       onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
                       className="pl-10 w-full p-3 border border-gray-600 dark:border-gray-600 light:border-gray-300 rounded-lg bg-gray-800 dark:bg-gray-800 light:bg-white text-white dark:text-white light:text-gray-800 shadow-inner focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
@@ -766,8 +766,7 @@ const StaffTimeAttendancePage = () => {
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <FaCalendarAlt className="text-blue-400 light:text-blue-500" />
                     </div>
-                    <input
-                      type="date"
+                    <DateField
                       value={dateRange.endDate}
                       onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
                       className="pl-10 w-full p-3 border border-gray-600 dark:border-gray-600 light:border-gray-300 rounded-lg bg-gray-800 dark:bg-gray-800 light:bg-white text-white dark:text-white light:text-gray-800 shadow-inner focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"

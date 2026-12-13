@@ -12,7 +12,9 @@ import {
   setHousekeepingStatus,
   updateWaitlistEntry
 } from '../services/operationsService';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 const useStyles = () => {
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -93,10 +95,10 @@ export const WaitlistPanel = ({ onNotice }) => {
       <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <input aria-label="Guest name" placeholder="Guest name" value={form.guest_name} onChange={(event) => setForm({ ...form, guest_name: event.target.value })} className={input} />
         <input aria-label="Guest phone" placeholder="Phone" value={form.guest_phone} onChange={(event) => setForm({ ...form, guest_phone: event.target.value })} className={input} />
-        <select aria-label="Room type" value={form.room_type} onChange={(event) => setForm({ ...form, room_type: event.target.value })} className={input}><option value="all">Any room type</option>{roomTypes.map((type) => <option key={type} value={type}>{type}</option>)}</select>
-        <input aria-label="Check-in" type="date" min={today} value={form.check_in_date} onChange={(event) => setForm({ ...form, check_in_date: event.target.value })} className={input} />
-        <input aria-label="Check-out" type="date" min={form.check_in_date} value={form.check_out_date} onChange={(event) => setForm({ ...form, check_out_date: event.target.value })} className={input} />
-        <select aria-label="Priority" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className={input}>{Object.entries(PRIORITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <Select aria-label="Room type" value={form.room_type} onChange={(event) => setForm({ ...form, room_type: event.target.value })} className={input}><option value="all">Any room type</option>{roomTypes.map((type) => <option key={type} value={type}>{type}</option>)}</Select>
+        <DateField aria-label="Check-in" min={today} value={form.check_in_date} onChange={(event) => setForm({ ...form, check_in_date: event.target.value })} className={input} />
+        <DateField aria-label="Check-out" min={form.check_in_date} value={form.check_out_date} onChange={(event) => setForm({ ...form, check_out_date: event.target.value })} className={input} />
+        <Select aria-label="Priority" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className={input}>{Object.entries(PRIORITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
         <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white md:col-span-3">Add to waitlist</button>
       </form>
       <div className="mt-4 space-y-2">
@@ -156,10 +158,10 @@ export const HousekeepingPanel = ({ onNotice }) => {
           <h2 className="text-lg font-semibold">Housekeeping</h2>
           <p className="text-sm opacity-70">Rooms must be Clean or Inspected before check-in. Check-out marks a room Dirty. Housekeepers send a cleaned room for inspection; the housekeeping manager approves it.</p>
         </div>
-        <select aria-label="Filter housekeeping status" value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} !w-auto`}>
+        <Select aria-label="Filter housekeeping status" value={filter} onChange={(event) => setFilter(event.target.value)} className={`${input} !w-auto`}>
           <option value="all">All rooms</option>
           {HOUSEKEEPING_STATUSES.map((status) => <option key={status}>{status}</option>)}
-        </select>
+        </Select>
       </div>
       {isAuthority && report && (
         <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border p-3 text-sm sm:grid-cols-4" aria-label="Housekeeping daily report">
@@ -182,9 +184,9 @@ export const HousekeepingPanel = ({ onNotice }) => {
                   <button type="button" onClick={() => change(room, 'Dirty')} className="flex-1 rounded-md bg-amber-600 px-2 py-1.5 text-xs font-semibold text-white">Send back</button>
                 </div>
               )}
-              <select aria-label={`Set housekeeping status for room ${room.room_number}`} value={status} onChange={(event) => change(room, event.target.value)} className={`${input} mt-2`}>
+              <Select aria-label={`Set housekeeping status for room ${room.room_number}`} value={status} onChange={(event) => change(room, event.target.value)} className={`${input} mt-2`}>
                 {(isAuthority ? HOUSEKEEPING_STATUSES : [...new Set([status, ...HOUSEKEEPER_STATUSES])]).map((option) => <option key={option}>{option}</option>)}
-              </select>
+              </Select>
             </div>
           );
         })}

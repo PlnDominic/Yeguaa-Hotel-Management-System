@@ -2,7 +2,9 @@ import React, { useRef, useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { Field, Grid, Notice, daysAgo, money, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 // Minimal CSV reader: handles quoted fields; first row is the header.
 export const parseCsv = (text) => {
   const rows = []; let row = []; let cell = ''; let quoted = false;
@@ -87,15 +89,15 @@ const ReconciliationPage = () => {
         <p className={`text-sm ${s.muted}`}>Import the bank or mobile-money statement, then reconcile. Every payment recorded in the system is matched to money that actually arrived; anything that does not match is flagged.</p>
         <Notice message={message} />
         <div className="flex flex-wrap items-end gap-3">
-          <Field s={s} label="From"><input type="date" className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field s={s} label="To"><input type="date" className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field s={s} label="To"><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <button type="button" className={s.primary} disabled={busy || !s.isManager} onClick={reconcile}>Reconcile now</button>
         </div>
 
         <div className={`rounded-xl border p-4 ${s.card}`}>
           <strong>Statement import</strong>
           <div className="mt-3 flex flex-wrap items-end gap-3">
-            <Field s={s} label="Account"><select className={s.input} value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value="">All / choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+            <Field s={s} label="Account"><Select className={s.input} value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value="">All / choose…</option>{(accounts || []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
             <Field s={s} label="CSV file (date, reference, amount, description)"><input ref={fileRef} type="file" accept=".csv,text/csv" className={s.input} onChange={(e) => readFile(e.target.files?.[0])} /></Field>
             {preview && <button type="button" className={s.primary} disabled={busy} onClick={doImport}>Import {preview.good.length} lines</button>}
           </div>
@@ -103,7 +105,7 @@ const ReconciliationPage = () => {
           {s.isManager && (
             <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(() => supabase.from('bank_accounts').insert(newAccount), 'Account added.').then(() => { setNewAccount({ name: '', kind: 'mobile_money' }); reloadAccounts(); }); }}>
               <Field s={s} label="New account name"><input className={s.input} value={newAccount.name} onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })} required /></Field>
-              <Field s={s} label="Kind"><select className={s.input} value={newAccount.kind} onChange={(e) => setNewAccount({ ...newAccount, kind: e.target.value })}><option value="mobile_money">Mobile money</option><option value="bank">Bank</option><option value="card">Card settlement</option></select></Field>
+              <Field s={s} label="Kind"><Select className={s.input} value={newAccount.kind} onChange={(e) => setNewAccount({ ...newAccount, kind: e.target.value })}><option value="mobile_money">Mobile money</option><option value="bank">Bank</option><option value="card">Card settlement</option></Select></Field>
               <button type="submit" className={s.ghost} disabled={busy}>Add account</button>
             </form>
           )}

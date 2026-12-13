@@ -4,6 +4,7 @@ import { useRestaurant } from '../../context/RestaurantContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaUtensils, FaSave } from 'react-icons/fa';
 
+import Select from '../ui/Select';
 const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
   const { categories, addMenuItem, updateMenuItem } = useRestaurant();
   const { theme } = useTheme();
@@ -235,7 +236,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
 
                   <div>
                     <label className="block mb-1 font-medium">Served from</label>
-                    <select
+                    <Select
                       name="station"
                       value={formData.station}
                       onChange={handleChange}
@@ -243,7 +244,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
                     >
                       <option value="bar">Bar (served at once)</option>
                       <option value="kitchen">Kitchen (goes to the kitchen page)</option>
-                    </select>
+                    </Select>
                   </div>
 
                   {/* Availability Option */}

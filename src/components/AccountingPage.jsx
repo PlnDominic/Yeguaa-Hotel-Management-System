@@ -5,7 +5,9 @@ import TaxPanel from './finance/TaxPanel';
 import AdbPanel from './finance/AdbPanel';
 import { OverShortPanel, RevenueReportPanel } from './finance/ReportsPanel';
 import { Field, Grid, Notice, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 const AccountingPage = () => {
   const s = useFinanceStyles();
   const [tab, setTab] = useState('tb');
@@ -91,8 +93,8 @@ const AccountingPage = () => {
           tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet'], ['adb', 'ADB account'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
         {['tb', 'pl', 'journals', 'bs'].includes(tab) && (
           <div className="flex flex-wrap items-end gap-3">
-            {tab !== 'bs' && <Field s={s} label="From"><input type="date" className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
-            <Field s={s} label={tab === 'bs' ? 'As at' : 'To'}><input type="date" className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+            {tab !== 'bs' && <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
+            <Field s={s} label={tab === 'bs' ? 'As at' : 'To'}><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
             <button type="button" className={s.ghost} onClick={() => { setFrom(daysAgo(30)); setTo(today()); }}>Last 30 days</button>
           </div>
         )}
@@ -148,21 +150,21 @@ const AccountingPage = () => {
           <form onSubmit={postManual} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
             <p className={`text-sm ${s.muted}`}>A manual journal needs a reason and an approval from a different manager. Ask for approval first, then choose it below.</p>
             <div className="grid gap-3 md:grid-cols-3">
-              <Field s={s} label="Date"><input type="date" className={s.input} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+              <Field s={s} label="Date"><DateField className={s.input} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
               <Field s={s} label="Memo"><input className={s.input} value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} required /></Field>
               <Field s={s} label="Approved request">
-                <select className={s.input} value={form.approval} onChange={(e) => setForm({ ...form, approval: e.target.value })} required>
+                <Select className={s.input} value={form.approval} onChange={(e) => setForm({ ...form, approval: e.target.value })} required>
                   <option value="">Choose…</option>
                   {(approved || []).filter((a) => a.kind === 'manual_journal').map((a) => <option key={a.id} value={a.id}>{a.reason?.slice(0, 50)}</option>)}
-                </select>
+                </Select>
               </Field>
             </div>
             <Field s={s} label="Reason"><input className={s.input} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} required /></Field>
             {form.lines.map((l, i) => (
               <div key={i} className="grid grid-cols-5 gap-2">
-                <select className={`${s.input} col-span-3`} value={l.code} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => k === i ? { ...x, code: e.target.value } : x) })}>
+                <Select className={`${s.input} col-span-3`} value={l.code} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => k === i ? { ...x, code: e.target.value } : x) })}>
                   <option value="">Account…</option>{(accounts || []).filter((a) => a.is_active).map((a) => <option key={a.id} value={a.code}>{a.code} {a.name}</option>)}
-                </select>
+                </Select>
                 <input className={s.input} type="number" step="0.01" min="0" placeholder="Debit" value={l.debit} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => k === i ? { ...x, debit: e.target.value, credit: '' } : x) })} />
                 <input className={s.input} type="number" step="0.01" min="0" placeholder="Credit" value={l.credit} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => k === i ? { ...x, credit: e.target.value, debit: '' } : x) })} />
               </div>
@@ -187,7 +189,7 @@ const AccountingPage = () => {
               <form onSubmit={addAccount} className={`grid gap-3 rounded-xl border p-4 md:grid-cols-4 ${s.card}`}>
                 <Field s={s} label="Code"><input className={s.input} value={newAccount.code} onChange={(e) => setNewAccount({ ...newAccount, code: e.target.value })} required /></Field>
                 <Field s={s} label="Name"><input className={s.input} value={newAccount.name} onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })} required /></Field>
-                <Field s={s} label="Type"><select className={s.input} value={newAccount.type} onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value })}>{['asset', 'liability', 'equity', 'revenue', 'cogs', 'expense'].map((t) => <option key={t}>{t}</option>)}</select></Field>
+                <Field s={s} label="Type"><Select className={s.input} value={newAccount.type} onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value })}>{['asset', 'liability', 'equity', 'revenue', 'cogs', 'expense'].map((t) => <option key={t}>{t}</option>)}</Select></Field>
                 <div className="flex items-end"><button type="submit" className={s.primary} disabled={busy}>Add account</button></div>
               </form>
             )}
@@ -199,15 +201,15 @@ const AccountingPage = () => {
             <p className={`text-sm ${s.muted}`}>Closing a month stops anyone posting into it. Reopening needs the owner and an approved request from another manager.</p>
             <Grid s={s} head={['Month', 'Status', 'Closed', 'Reopen reason']} rows={(periods || []).map((p) => [p.month, p.status, fmtTime(p.closed_at), p.reopen_reason || ''])} />
             <div className="flex flex-wrap items-end gap-3">
-              <Field s={s} label="Month"><input type="date" className={s.input} value={closeMonth} onChange={(e) => setCloseMonth(e.target.value)} /></Field>
+              <Field s={s} label="Month"><DateField className={s.input} value={closeMonth} onChange={(e) => setCloseMonth(e.target.value)} /></Field>
               {s.isManager && <button type="button" className={s.primary} disabled={busy} onClick={() => run(() => supabase.rpc('close_period', { p_month: closeMonth }), 'Month closed.').then(reloadPeriods)}>Close month</button>}
               <button type="button" className={s.ghost} onClick={() => requestApproval('period_reopen')}>Ask to reopen</button>
               {s.isAdmin && (
                 <>
-                  <select className={`${s.input} w-64`} value={reopenApproval} onChange={(e) => setReopenApproval(e.target.value)}>
+                  <Select className={`${s.input} w-64`} value={reopenApproval} onChange={(e) => setReopenApproval(e.target.value)}>
                     <option value="">Approved reopen request…</option>
                     {(approved || []).filter((a) => a.kind === 'period_reopen').map((a) => <option key={a.id} value={a.id}>{a.reason?.slice(0, 40)}</option>)}
-                  </select>
+                  </Select>
                   <button type="button" className={s.ghost} disabled={busy || !reopenApproval} onClick={() => run(() => supabase.rpc('reopen_period', { p_month: closeMonth, p_approval_id: reopenApproval }), 'Month reopened.').then(reloadPeriods)}>Reopen month</button>
                 </>
               )}

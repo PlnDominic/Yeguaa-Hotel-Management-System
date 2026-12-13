@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useStaff } from '../../context/StaffContext';
 import { FaClock, FaPlay, FaStop, FaFileExport, FaFilter, FaCalendarAlt } from 'react-icons/fa';
 import { format, parseISO, differenceInMinutes, startOfWeek, endOfWeek, addDays } from 'date-fns';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const TimeAttendance = () => {
   const { staff, timeEntries, loading, fetchStaff, fetchTimeEntries, recordTimeEntry } = useStaff();
   const [selectedStaff, setSelectedStaff] = useState('');
@@ -303,7 +305,7 @@ const TimeAttendance = () => {
           </h3>
           <div className="mb-4">
             <label className="block text-gray-700 dark:text-gray-300 mb-1">Staff Member</label>
-            <select
+            <Select
               value={clockingStaff}
               onChange={(e) => setClockingStaff(e.target.value)}
               className="w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -314,7 +316,7 @@ const TimeAttendance = () => {
                   {member.first_name} {member.last_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="mb-4">
             <label className="block text-gray-700 dark:text-gray-300 mb-1">Action</label>
@@ -367,7 +369,7 @@ const TimeAttendance = () => {
           </h3>
           <div className="mb-4">
             <label className="block text-gray-700 dark:text-gray-300 mb-1">Staff Member</label>
-            <select
+            <Select
               value={selectedStaff}
               onChange={(e) => setSelectedStaff(e.target.value)}
               className="w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -378,7 +380,7 @@ const TimeAttendance = () => {
                   {member.first_name} {member.last_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
@@ -387,8 +389,7 @@ const TimeAttendance = () => {
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <FaCalendarAlt className="text-gray-400" />
                 </div>
-                <input
-                  type="date"
+                <DateField
                   value={dateRange.startDate}
                   onChange={(e) => setDateRange({...dateRange, startDate: e.target.value})}
                   className="pl-10 w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -401,8 +402,7 @@ const TimeAttendance = () => {
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <FaCalendarAlt className="text-gray-400" />
                 </div>
-                <input
-                  type="date"
+                <DateField
                   value={dateRange.endDate}
                   onChange={(e) => setDateRange({...dateRange, endDate: e.target.value})}
                   className="pl-10 w-full p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"

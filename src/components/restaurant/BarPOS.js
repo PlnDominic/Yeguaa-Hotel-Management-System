@@ -13,6 +13,7 @@ import useCheckedInGuests from '../../hooks/useCheckedInGuests';
 import useMyDay from '../../hooks/useMyDay';
 import useLiveStock from '../../hooks/useLiveStock';
 
+import Select from '../ui/Select';
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
   ['card', 'Card', FaCreditCard],
@@ -248,10 +249,10 @@ const BarPOS = ({ activeBar }) => {
             ))}
           </div>
           {method === 'room' && (
-            <select value={guestId} onChange={(e) => setGuestId(e.target.value)} className={`${field} w-full mb-3`}>
+            <Select value={guestId} onChange={(e) => setGuestId(e.target.value)} className={`${field} w-full mb-3`}>
               <option value="">Choose a checked-in guest…</option>
               {guests.map((g) => <option key={g.id} value={g.id}>{g.name} · Room {g.roomLabel}</option>)}
-            </select>
+            </Select>
           )}
 
           {dayClosed && <p className="text-sm text-red-600 mb-2">You have closed your day. A manager can reopen it.</p>}

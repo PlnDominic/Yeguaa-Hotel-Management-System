@@ -4,7 +4,9 @@ import supabase from '../supabaseClient';
 import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faTasks, faCalendarAlt, faUser, faClipboardList } from '@fortawesome/free-solid-svg-icons';
+import { DateField } from './ui/DateField';
 
+import Select from './ui/Select';
 const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
@@ -201,7 +203,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
               <label className={`block mb-1.5 text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                 Priority
               </label>
-            <select 
+            <Select 
               name="priority"
               value={formData.priority}
               onChange={handleChange}
@@ -211,14 +213,14 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
               <option value="High">High</option>
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
-            </select>
+            </Select>
           </div>
           
             <div>
               <label className={`block mb-1.5 text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                 Status
               </label>
-              <select 
+              <Select 
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
@@ -229,7 +231,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
                 <option value="In Progress">In Progress</option>
                 <option value="Awaiting Check">Awaiting Check (done, needs sign-off)</option>
                 {(isAuthority || formData.status === 'Completed') && <option value="Completed" disabled={!isAuthority}>Completed</option>}
-              </select>
+              </Select>
             </div>
           </div>
           
@@ -254,8 +256,7 @@ const TaskModal = ({ isOpen, onClose, task = null, onSave }) => {
                 <FontAwesomeIcon icon={faCalendarAlt} className={`mr-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`} />
                 Due Date
               </label>
-            <input 
-              type="date" 
+            <DateField 
               name="dueDate"
               value={formData.dueDate}
               onChange={handleChange}

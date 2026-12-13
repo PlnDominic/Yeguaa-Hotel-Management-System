@@ -3,6 +3,7 @@ import supabase from '../supabaseClient';
 import { useTheme } from '../context/ThemeContext';
 import { notifyBillingChanged } from '../services/stayBilling';
 
+import Select from './ui/Select';
 export default function InvoicePaymentModal({ invoice, onClose, onSaved }) {
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -50,9 +51,9 @@ export default function InvoicePaymentModal({ invoice, onClose, onSaved }) {
           <input className={input} type="number" min="0.01" max={invoice.balanceDue} step="0.01" value={amount} onChange={event => setAmount(event.target.value)} required disabled={busy} />
         </label>
         <label className="block text-sm">Payment method
-          <select className={input} value={method} onChange={event => setMethod(event.target.value)} disabled={busy}>
+          <Select className={input} value={method} onChange={event => setMethod(event.target.value)} disabled={busy}>
             {['Cash', 'Mobile Money', 'Card', 'Bank Transfer'].map(value => <option key={value}>{value}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block text-sm">Transaction reference{method === 'Cash' ? ' (optional)' : ''}
           <input className={input} value={reference} onChange={event => setReference(event.target.value)} required={method !== 'Cash'} maxLength={100} disabled={busy} />

@@ -32,6 +32,7 @@ import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
 import { generateTempPassword, validatePassword } from '../utils/passwordPolicy';
 
+import Select from './ui/Select';
 const AdminAccessControl = () => {
   const { user } = useUser();
   const { theme } = useTheme();
@@ -812,7 +813,7 @@ const AdminAccessControl = () => {
                     <label htmlFor="role" className="block text-sm font-medium mb-2">
                       Role <span className="text-red-500">*</span>
                     </label>
-                    <select
+                    <Select
                       id="role"
                       name="role"
                       value={formData.role}
@@ -826,7 +827,7 @@ const AdminAccessControl = () => {
                       <option value="housekeeping_manager">Housekeeping Manager</option>
                       <option value="manager">Manager</option>
                       <option value="admin">Administrator</option>
-                    </select>
+                    </Select>
                   </div>
 
 
@@ -1174,7 +1175,7 @@ const AdminAccessControl = () => {
                         <label className="block text-sm font-medium mb-2">
                           Department
                         </label>
-                        <select
+                        <Select
                           name="department"
                           value={editFormData.department}
                           onChange={handleEditChange}
@@ -1189,7 +1190,7 @@ const AdminAccessControl = () => {
                           <option value="management">Management</option>
                           <option value="hr">Human Resources</option>
                           <option value="other">Other</option>
-                        </select>
+                        </Select>
                       </div>
 
                       {/* Role */}
@@ -1197,7 +1198,7 @@ const AdminAccessControl = () => {
                         <label className="block text-sm font-medium mb-2">
                           Role <span className="text-red-500">*</span>
                         </label>
-                        <select
+                        <Select
                           name="role"
                           value={editFormData.role}
                           onChange={handleEditChange}
@@ -1210,7 +1211,7 @@ const AdminAccessControl = () => {
                           <option value="housekeeping_manager">Housekeeping Manager</option>
                           <option value="manager">Manager</option>
                           <option value="admin">Administrator</option>
-                        </select>
+                        </Select>
                       </div>
                     </div>
                   </div>

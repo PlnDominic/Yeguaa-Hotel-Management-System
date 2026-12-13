@@ -16,6 +16,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faCalendarAlt, faUser, faHotel, faBed, faCreditCard, faPrint, faPlus, faTrash, faSave, faEdit, faMoneyBillWave, faSearch } from '@fortawesome/free-solid-svg-icons';
 
+import Select from './ui/Select';
 // Modify the ServiceSelectionModal to remove custom service functionality
 const ServiceSelectionModal = ({ isOpen, onClose, onAddService, isDarkMode, roomNumber, roomName, guestId, currentInvoiceItems }) => {
   console.log('ServiceSelectionModal props:', { isOpen, onClose, onAddService, isDarkMode, roomNumber, roomName, guestId, currentInvoiceItems });
@@ -1400,7 +1401,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                 No checked-in guests without an invoice.
               </div>
             ) : (
-              <select 
+              <Select 
                 className={`w-full p-2.5 rounded-lg border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-300'}`}
                 value={selectedGuest ? (selectedGuest.guest_id || selectedGuest.id || '') : ''}
                 onChange={(e) => {
@@ -1455,7 +1456,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
                     </option>
                   );
                 })}
-              </select>
+              </Select>
             )}
           </div>
           

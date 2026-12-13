@@ -3,6 +3,7 @@ import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
 import useCheckedInGuests from '../hooks/useCheckedInGuests';
 
+import Select from './ui/Select';
 const OTHER_ROOM = '__other__';
 
 const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave }) => {
@@ -215,7 +216,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Room</label>
-            <select
+            <Select
               value={otherRoom ? OTHER_ROOM : (inHouseRooms.has(String(formData.room)) ? String(formData.room) : (formData.room && !otherRoom ? '__current__' : ''))}
               onChange={(e) => pickRoom(e.target.value)}
               className={`w-full p-2 rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'}`}
@@ -227,7 +228,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
               )}
               {inHouse.map((g) => <option key={g.id} value={g.room}>Room {g.roomLabel} · {g.name}</option>)}
               <option value={OTHER_ROOM}>Another room (no charge)…</option>
-            </select>
+            </Select>
             {otherRoom && (
               <input
                 type="text"
@@ -246,7 +247,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
           
           <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Service</label>
-            <select 
+            <Select 
               name="serviceId"
               value={formData.serviceId}
               onChange={handleChange}
@@ -256,7 +257,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
               {services.filter(s => s.available).map(service => (
                 <option key={service.id} value={service.id}>{service.name}{Number(service.price) > 0 ? ` · GH₵${Number(service.price).toFixed(2)}` : ''}</option>
               ))}
-            </select>
+            </Select>
             
             {!formData.serviceId && (
               <div className="mt-2">
@@ -289,7 +290,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
           
           <div className="mb-4">
             <label className="block mb-2 text-sm font-medium">Status</label>
-            <select 
+            <Select 
               name="status"
               value={formData.status}
               onChange={handleChange}
@@ -300,7 +301,7 @@ const ServiceRequestModal = ({ isOpen, onClose, serviceRequest = null, onSave })
               <option value="In Progress">In Progress</option>
               <option value="Completed">Completed</option>
               <option value="Cancelled">Cancelled</option>
-            </select>
+            </Select>
           </div>
           
           <div className="mb-6">

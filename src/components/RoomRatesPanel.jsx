@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import supabase from '../supabaseClient';
 import { Notice, useAction, useFinanceStyles, useLoad } from './finance/shared';
 
+import Select from './ui/Select';
 /** The rate card (price per room type and stay type) and the stay types themselves. Managers only; every change is logged. */
 const RoomRatesPanel = () => {
   const s = useFinanceStyles();
@@ -91,7 +92,7 @@ const RoomRatesPanel = () => {
         </ul>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label>Name<input className={`${s.input} max-w-[160px]`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, code: e.target.value })} placeholder="e.g. Weekend" /></label>
-          <label>Charged<select className={s.input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="nightly">Per night</option><option value="flat">One flat charge</option></select></label>
+          <label>Charged<Select className={s.input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="nightly">Per night</option><option value="flat">One flat charge</option></Select></label>
           {form.kind === 'flat'
             ? <label>Up to (hours)<input type="number" min="1" className={`${s.input} max-w-[100px]`} value={form.max_hours} onChange={(e) => setForm({ ...form, max_hours: e.target.value })} /></label>
             : <label>Minimum nights<input type="number" min="1" className={`${s.input} max-w-[100px]`} value={form.min_nights} onChange={(e) => setForm({ ...form, min_nights: e.target.value })} /></label>}

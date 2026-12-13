@@ -8,6 +8,7 @@ import { useUser } from '../context/UserContext';
 import { toast } from 'react-toastify';
 import { v4 as uuidv4 } from 'uuid';
 
+import Select from './ui/Select';
 // Hotel Configuration
 const HOTEL_CONFIG = {
   name: HOTEL_NAME,
@@ -2201,7 +2202,7 @@ const BoardLevelReport = ({ onComplete }) => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div>
             <label className="block text-sm font-medium mb-2">Reporting Period</label>
-            <select
+            <Select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -2211,7 +2212,7 @@ const BoardLevelReport = ({ onComplete }) => {
               <option value="90days">Last 90 Days</option>
               <option value="thisMonth">This Month</option>
               <option value="lastMonth">Last Month</option>
-            </select>
+            </Select>
           </div>
 
           <div className="md:col-span-2 flex items-end">

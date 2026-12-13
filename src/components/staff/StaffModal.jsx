@@ -3,7 +3,9 @@ import { FaTimes, FaUser, FaIdCard, FaEnvelope, FaPhone, FaBuilding, FaUserTie, 
 import { useTheme } from '../../context/ThemeContext';
 import { useFinanceStyles } from '../finance/shared';
 import { HrFields, buildHrRow } from '../hr/PersonForm';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 // `hr` is the person's private HR record ({} for a new person) when the signed-in user may see HR records, otherwise undefined.
 const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canEditHr = false }) => {
   const fin = useFinanceStyles();
@@ -270,7 +272,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <FaBuilding className={iconClass} />
                       </div>
-                      <select
+                      <Select
                         name="department"
                         value={formData.department}
                         onChange={handleChange}
@@ -288,7 +290,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                         <option value="HR">Human Resources</option>
                         <option value="IT">IT</option>
                         <option value="Other">Other</option>
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -300,8 +302,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <FaIdCard className={iconClass} />
                       </div>
-                      <input
-                        type="date"
+                      <DateField
                         name="hire_date"
                         required
                         value={formData.hire_date}
@@ -316,7 +317,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
 
                   <div>
                     <label className={`block mb-2 font-medium ${labelClass}`}>Status</label>
-                    <select
+                    <Select
                       name="status"
                       value={formData.status}
                       onChange={handleChange}
@@ -327,7 +328,7 @@ const StaffModal = ({ isOpen, onClose, onSave, staff, viewMode = false, hr, canE
                       <option value="Inactive">Inactive</option>
                       <option value="On Leave">On Leave</option>
                       <option value="Terminated">Terminated</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
               </div>

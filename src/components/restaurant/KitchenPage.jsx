@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { accraDate } from '../../hooks/useMyDay';
 import { playChime } from '../../utils/chime';
 import '../../styles/Kitchen.css';
+import { DateField } from '../ui/DateField';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const NEXT = { pending: ['preparing', 'Start cooking'], preparing: ['ready', 'Mark ready'], ready: ['delivered', 'Delivered'] };
@@ -145,7 +146,7 @@ const KitchenPage = ({ canReport }) => {
         <div className={panel}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="font-bold text-lg">Kitchen day report</h3>
-            <input type="date" value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} className={`kt-date ${dark ? 'kt-date-dark' : ''}`} />
+            <DateField value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} className={`kt-date ${dark ? 'kt-date-dark' : ''}`} />
           </div>
           {report && (
             <>

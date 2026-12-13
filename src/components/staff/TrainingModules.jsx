@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useStaff } from '../../context/StaffContext';
 import { FaGraduationCap, FaPlus, FaEdit, FaTrash, FaCheck, FaFilePdf, FaVideo, FaBook, FaLink, FaDownload } from 'react-icons/fa';
 import { format, parseISO } from 'date-fns';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 const TrainingModules = () => {
   const { 
     staff, 
@@ -191,7 +193,7 @@ const TrainingModules = () => {
         </h2>
         
         <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
-          <select
+          <Select
             value={selectedStaff}
             onChange={(e) => setSelectedStaff(e.target.value)}
             className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -202,9 +204,9 @@ const TrainingModules = () => {
                 {member.first_name} {member.last_name}
               </option>
             ))}
-          </select>
+          </Select>
           
-          <select
+          <Select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -217,7 +219,7 @@ const TrainingModules = () => {
             <option value="compliance">Compliance</option>
             <option value="management">Management</option>
             <option value="software">Software Training</option>
-          </select>
+          </Select>
           
           <button
             onClick={handleModuleModalOpen}
@@ -402,7 +404,7 @@ const TrainingModules = () => {
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Category *</label>
-                <select
+                <Select
                   name="category"
                   value={moduleFormData.category}
                   onChange={handleModuleFormChange}
@@ -416,7 +418,7 @@ const TrainingModules = () => {
                   <option value="compliance">Compliance</option>
                   <option value="management">Management</option>
                   <option value="software">Software Training</option>
-                </select>
+                </Select>
               </div>
 
               <div className="mb-4">
@@ -434,7 +436,7 @@ const TrainingModules = () => {
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Content Type *</label>
-                <select
+                <Select
                   name="content_type"
                   value={moduleFormData.content_type}
                   onChange={handleModuleFormChange}
@@ -445,7 +447,7 @@ const TrainingModules = () => {
                   <option value="video">Video</option>
                   <option value="course">Online Course</option>
                   <option value="link">External Link</option>
-                </select>
+                </Select>
               </div>
 
               <div className="mb-4">
@@ -463,7 +465,7 @@ const TrainingModules = () => {
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Required for Roles</label>
-                <select
+                <Select
                   name="required_for_roles"
                   value={moduleFormData.required_for_roles}
                   onChange={handleModuleFormChange}
@@ -479,7 +481,7 @@ const TrainingModules = () => {
                   <option value="waiter">Waiter</option>
                   <option value="security">Security</option>
                   <option value="all">All Staff</option>
-                </select>
+                </Select>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Hold Ctrl/Cmd to select multiple roles
                 </p>
@@ -524,7 +526,7 @@ const TrainingModules = () => {
             <form onSubmit={handleAssignSubmit} className="p-4">
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Staff Member *</label>
-                <select
+                <Select
                   name="staff_id"
                   value={assignFormData.staff_id}
                   onChange={handleAssignFormChange}
@@ -537,12 +539,12 @@ const TrainingModules = () => {
                       {member.first_name} {member.last_name} - {member.position}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Training Module *</label>
-                <select
+                <Select
                   name="module_id"
                   value={assignFormData.module_id}
                   onChange={handleAssignFormChange}
@@ -555,13 +557,12 @@ const TrainingModules = () => {
                       {module.title} ({getCategoryLabel(module.category)})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="mb-4">
                 <label className="block text-gray-700 dark:text-gray-300 mb-1">Due Date *</label>
-                <input
-                  type="date"
+                <DateField
                   name="due_date"
                   value={assignFormData.due_date}
                   onChange={handleAssignFormChange}

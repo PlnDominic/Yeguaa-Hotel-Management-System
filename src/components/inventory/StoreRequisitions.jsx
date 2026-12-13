@@ -6,6 +6,7 @@ import { useUser } from '../../context/UserContext';
 import { useInventory } from '../../context/InventoryContext';
 import usePermission from '../../hooks/usePermission';
 
+import Select from '../ui/Select';
 const BADGE = { pending: 'bg-amber-100 text-amber-800', approved: 'bg-green-100 text-green-800', fulfilled: 'bg-blue-100 text-blue-800', rejected: 'bg-red-100 text-red-800' };
 const DEFAULT_LOCATIONS = ['VIP pub', 'Housekeeping', 'Supermarket', 'Pool'];
 
@@ -80,17 +81,17 @@ const StoreRequisitions = () => {
       <form onSubmit={submit} className={`${card} space-y-3`}>
         <strong>New store requisition</strong>
         <div className="grid gap-3 md:grid-cols-2">
-          <select className={input} value={form.deliver_to} onChange={(e) => setForm({ ...form, deliver_to: e.target.value })} required>
+          <Select className={input} value={form.deliver_to} onChange={(e) => setForm({ ...form, deliver_to: e.target.value })} required>
             <option value="">Items are for (department location)…</option>
             {locations.map((l) => <option key={l}>{l}</option>)}
-          </select>
+          </Select>
           <input className={input} placeholder="Note (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </div>
         {form.lines.map((l, i) => (
           <div key={i} className="grid grid-cols-6 gap-2">
-            <select className={`${input} col-span-4`} value={l.item_id} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => (k === i ? { ...x, item_id: e.target.value } : x)) })}>
+            <Select className={`${input} col-span-4`} value={l.item_id} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => (k === i ? { ...x, item_id: e.target.value } : x)) })}>
               <option value="">Item…</option>{items.map((it) => <option key={it.id} value={it.id}>{it.name} ({it.unit_of_measure}) · {it.current_stock} in store</option>)}
-            </select>
+            </Select>
             <input className={`${input} col-span-2`} type="number" min="0" step="0.01" placeholder="Quantity" value={l.quantity} onChange={(e) => setForm({ ...form, lines: form.lines.map((x, k) => (k === i ? { ...x, quantity: e.target.value } : x)) })} />
           </div>
         ))}

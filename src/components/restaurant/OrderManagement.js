@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import OrderModal from './OrderModal';
 import OrderDetailsModal from './OrderDetailsModal';
 
+import Select from '../ui/Select';
 const OrderManagement = ({ activeBar }) => {
   const { theme } = useTheme();
   const { currentUser } = useUser();
@@ -489,7 +490,7 @@ const OrderManagement = ({ activeBar }) => {
         </div>
 
         <div className="flex-1 min-w-full sm:min-w-[200px]">
-          <select
+          <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className={`w-full px-4 py-2 rounded-lg appearance-none ${theme === 'dark'
@@ -504,11 +505,11 @@ const OrderManagement = ({ activeBar }) => {
             <option value="delivered">Delivered</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </Select>
         </div>
 
         <div className="flex-1 min-w-full sm:min-w-[200px]">
-          <select
+          <Select
             value={orderTypeFilter}
             onChange={(e) => setOrderTypeFilter(e.target.value)}
             className={`w-full px-4 py-2 rounded-lg appearance-none ${theme === 'dark'
@@ -520,7 +521,7 @@ const OrderManagement = ({ activeBar }) => {
             <option value="dine-in">Dine-in</option>
             <option value="room-service">Room Service</option>
             <option value="takeaway">Takeaway</option>
-          </select>
+          </Select>
         </div>
 
         <button

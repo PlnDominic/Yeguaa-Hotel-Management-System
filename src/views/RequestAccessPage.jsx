@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import supabase from '../supabaseClient';
 import { createAccessRequest } from '../api/accessRequestService';
 
+import Select from '../components/ui/Select';
 // Same look as the sign-in page
 const inputClass = 'block w-full px-3 py-3 border-0 rounded-lg bg-white text-gray-900 placeholder-gray-400 shadow-[0_4px_14px_rgba(0,0,0,0.10)] focus:outline-none focus:ring-2 focus:ring-[#FA243C]/40 focus:shadow-[0_8px_22px_rgba(0,0,0,0.14)] transition-all';
 const labelClass = 'block text-sm font-semibold text-gray-700';
@@ -300,13 +301,13 @@ const RequestAccessPage = () => {
             </Field>
 
             <Field name="department" label="Department" error={getFieldError('department')}>
-              <select id="department" name="department" value={formData.department} onChange={handleChange} onBlur={handleBlur}
+              <Select id="department" name="department" value={formData.department} onChange={handleChange} onBlur={handleBlur}
                 className={inputClass} disabled={isSubmitting}>
                 <option value="">Select a department</option>
                 {departments.map(dept => (
                   <option key={dept.value} value={dept.value}>{dept.label}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
 
             <Field name="contact_number" label="Contact Number" error={getFieldError('contact_number')}>

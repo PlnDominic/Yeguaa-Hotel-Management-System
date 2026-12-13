@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { printRevenueReport } from '../../utils/revenueReportPrint';
 import { Field, Grid, Notice, money, today, useAction, useLoad } from './shared';
+import { DateField } from '../ui/DateField';
 
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
 const SOURCE = { cash_up: 'Cash-up', bar_close: 'Bar End of Day', stock_count: 'Stock count' };
@@ -13,8 +14,8 @@ const useRange = () => {
 };
 const RangeFields = ({ s, range }) => (
   <>
-    <Field s={s} label="From"><input type="date" className={s.input} value={range.from} onChange={(e) => range.setFrom(e.target.value)} /></Field>
-    <Field s={s} label="To"><input type="date" className={s.input} value={range.to} onChange={(e) => range.setTo(e.target.value)} /></Field>
+    <Field s={s} label="From"><DateField className={s.input} value={range.from} onChange={(e) => range.setFrom(e.target.value)} /></Field>
+    <Field s={s} label="To"><DateField className={s.input} value={range.to} onChange={(e) => range.setTo(e.target.value)} /></Field>
   </>
 );
 

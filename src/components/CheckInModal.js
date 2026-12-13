@@ -9,6 +9,7 @@ import { sendReservationConfirmationEmail } from '../services/emailConfirmation'
 import toast from 'react-hot-toast';
 import useStayRates from '../hooks/useStayRates';
 
+import Select from './ui/Select';
 const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
@@ -172,12 +173,12 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                             <input className="sm-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="off" />
                         </Field>
                         <Field label="Gender">
-                            <select className="sm-select" name="gender" value={guestInfo.gender} onChange={handleChange}>
+                            <Select className="sm-select" name="gender" value={guestInfo.gender} onChange={handleChange}>
                                 <option value="">Not specified</option>
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
                                 <option value="Other">Other</option>
-                            </select>
+                            </Select>
                         </Field>
                         <div className="sm-span">
                             <DuplicateGuestHint name={guestInfo.fullName} phone={guestInfo.phone} email={email} />
@@ -201,9 +202,9 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                     {stayTypes.length > 1 && (
                         <div className="sm-grid">
                             <Field label="Stay type">
-                                <select className="sm-select" name="stayType" value={guestInfo.stayType} onChange={handleChange}>
+                                <Select className="sm-select" name="stayType" value={guestInfo.stayType} onChange={handleChange}>
                                     {stayTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
-                                </select>
+                                </Select>
                             </Field>
                             {stayQuote.note && <p className="sm-hint">{stayQuote.note}</p>}
                         </div>

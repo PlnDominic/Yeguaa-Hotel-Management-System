@@ -4,6 +4,7 @@ import { FaPlus, FaEdit, FaTrash, FaExchangeAlt, FaCalendarAlt } from 'react-ico
 import { format, startOfWeek, endOfWeek, addDays, addWeeks, subWeeks, parseISO } from 'date-fns';
 import ScheduleModal from './ScheduleModal';
 
+import Select from '../ui/Select';
 const StaffScheduler = () => {
   const { staff, schedules, loading, fetchStaff, fetchSchedules, addSchedule, updateSchedule, deleteSchedule } = useStaff();
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -344,7 +345,7 @@ const StaffScheduler = () => {
         
         <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
           <div>
-            <select
+            <Select
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
               className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -353,11 +354,11 @@ const StaffScheduler = () => {
               {departments.map((dept, index) => (
                 <option key={index} value={dept}>{dept}</option>
               ))}
-            </select>
+            </Select>
           </div>
           
           <div>
-            <select
+            <Select
               value={selectedStaff}
               onChange={(e) => setSelectedStaff(e.target.value)}
               className="p-2 border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -368,7 +369,7 @@ const StaffScheduler = () => {
                   {member.first_name} {member.last_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           
           <button

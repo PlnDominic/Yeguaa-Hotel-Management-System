@@ -7,6 +7,7 @@ import { FaTimes, FaPlus, FaMinus, FaUtensils, FaSave, FaSearch } from 'react-ic
 import supabase from '../../supabaseClient';
 import toast from 'react-hot-toast';
 
+import Select from '../ui/Select';
 const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
   const { theme } = useTheme();
   const { menuItems } = useRestaurant();
@@ -371,7 +372,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                       <label className="block mb-1 font-medium">
                         Order Type <span className="text-red-500">*</span>
                       </label>
-                      <select
+                      <Select
                         name="order_type"
                         value={formData.order_type}
                         onChange={handleChange}
@@ -383,7 +384,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                         <option value="dine-in">Dine-in</option>
                         <option value="room-service">Room Service</option>
                         <option value="takeaway">Takeaway</option>
-                      </select>
+                      </Select>
                     </div>
 
                     {formData.order_type === 'room-service' && (
@@ -407,7 +408,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                             <p className="text-xs text-gray-400 mt-1">Guests must be checked in with a room assignment</p>
                           </div>
                         ) : (
-                          <select
+                          <Select
                             name="room_number"
                             value={formData.room_number}
                             onChange={handleChange}
@@ -422,7 +423,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                                 {guest.name} - Room {guest.room_name || guest.room}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         )}
                         {errors.room_number && (
                           <p className="mt-1 text-sm text-red-500">{errors.room_number}</p>

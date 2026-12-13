@@ -9,6 +9,7 @@ import supabase from '../supabaseClient';
 import GridBackground from './GridBackground';
 import { generateTempPassword, validatePassword } from '../utils/passwordPolicy';
 
+import Select from './ui/Select';
 const ManagerAccessControl = () => {
   const { user } = useUser();
   const navigate = useNavigate();
@@ -652,7 +653,7 @@ const ManagerAccessControl = () => {
                               Role
                             </label>
                             <div className="relative">
-                              <select
+                              <Select
                                 id="role"
                                 name="role"
                                 value={formData.role}
@@ -663,7 +664,7 @@ const ManagerAccessControl = () => {
                               >
                                 <option value="staff">Staff</option>
                                 <option value="manager">Manager</option>
-                              </select>
+                              </Select>
                               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                                 <svg className="w-5 h-5 text-white/30" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                                   <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd"></path>

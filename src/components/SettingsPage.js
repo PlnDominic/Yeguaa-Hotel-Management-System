@@ -20,6 +20,7 @@ import supabase from '../supabaseClient';
 import { syncRoomStatus } from '../utils/DataSync';
 import RoomRatesPanel from './RoomRatesPanel';
 
+import Select from './ui/Select';
 const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
   const { user, setCurrentUser } = useUser();
@@ -712,7 +713,7 @@ const SettingsPage = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium mb-2">Language</label>
-                  <select
+                  <Select
                     name="language"
                     value={formData.language}
                     onChange={handleChange}
@@ -724,11 +725,11 @@ const SettingsPage = () => {
                     <option value="German">German</option>
                     <option value="Portuguese">Portuguese</option>
                     <option value="Chinese">Chinese</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Time Zone</label>
-                  <select
+                  <Select
                     name="timezone"
                     value={formData.timezone}
                     onChange={handleChange}
@@ -741,11 +742,11 @@ const SettingsPage = () => {
                     <option value="GMT+8">GMT+8 (Beijing)</option>
                     <option value="GMT+5:30">GMT+5:30 (Mumbai)</option>
                     <option value="GMT+0">GMT+0 (Accra)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Date Format</label>
-                  <select
+                  <Select
                     name="dateFormat"
                     value={formData.dateFormat}
                     onChange={handleChange}
@@ -755,11 +756,11 @@ const SettingsPage = () => {
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                     <option value="DD-MM-YYYY">DD-MM-YYYY</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Time Format</label>
-                  <select
+                  <Select
                     name="timeFormat"
                     value={formData.timeFormat}
                     onChange={handleChange}
@@ -767,11 +768,11 @@ const SettingsPage = () => {
                   >
                     <option value="12-hour">12-hour (AM/PM)</option>
                     <option value="24-hour">24-hour</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Currency</label>
-                  <select
+                  <Select
                     name="currency"
                     value={formData.currency}
                     onChange={handleChange}
@@ -783,11 +784,11 @@ const SettingsPage = () => {
                     <option value="GBP">GBP (£)</option>
                     <option value="JPY">JPY (¥)</option>
                     <option value="NGN">NGN (₦)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Theme</label>
-                  <select
+                  <Select
                     name="theme"
                     value={formData.theme}
                     onChange={handleChange}
@@ -795,7 +796,7 @@ const SettingsPage = () => {
                   >
                     <option value="light">Light</option>
                     <option value="dark">Dark</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -951,7 +952,7 @@ const SettingsPage = () => {
             <div className="space-y-6">
               <div>
                 <label className="block text-sm font-medium mb-2">Session Timeout</label>
-                <select
+                <Select
                   name="security.sessionTimeout"
                   value={formData.security.sessionTimeout}
                   onChange={handleChange}
@@ -963,7 +964,7 @@ const SettingsPage = () => {
                   <option value="2 hours">2 hours</option>
                   <option value="4 hours">4 hours</option>
                   <option value="Never">Never</option>
-                </select>
+                </Select>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Automatically log out after period of inactivity
                 </p>

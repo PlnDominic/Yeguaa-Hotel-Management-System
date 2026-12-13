@@ -19,6 +19,8 @@ import useStayRates from '../hooks/useStayRates';
 import { reservationMoney } from '../utils/reservationMoney';
 
 import usePermission from '../hooks/usePermission';
+import { DateField } from './ui/DateField';
+import Select from './ui/Select';
 const ReservationsList = () => {
   const { can } = usePermission();
   const { theme } = useTheme();
@@ -386,8 +388,7 @@ const ReservationsList = () => {
           <div className="flex flex-wrap gap-4 mb-6">
             <div>
               <label className="block text-sm font-medium mb-1">Date</label>
-              <input
-                type="date"
+              <DateField
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
                 className={`rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'} p-2`}
@@ -396,7 +397,7 @@ const ReservationsList = () => {
 
             <div>
               <label className="block text-sm font-medium mb-1">Room Type</label>
-              <select
+              <Select
                 value={roomTypeFilter}
                 onChange={(e) => setRoomTypeFilter(e.target.value)}
                 className={`rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'} p-2`}
@@ -405,7 +406,7 @@ const ReservationsList = () => {
                 {roomTypes.map(type => (
                   <option key={type} value={type}>{type}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -515,7 +516,7 @@ const ReservationsList = () => {
               <form onSubmit={handleSubmit}>
                 <div className="mb-4">
                   <label className="block text-sm font-medium mb-1">Select Reservation</label>
-                  <select
+                  <Select
                     value={selectedReservationId || ''}
                     onChange={(e) => setSelectedReservationId(e.target.value)}
                     className={`w-full rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'} p-2`}
@@ -530,7 +531,7 @@ const ReservationsList = () => {
                         </option>
                       ))
                     }
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="mb-4">
@@ -818,9 +819,8 @@ const ReservationsList = () => {
               <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="checkInDate" className="block text-sm font-medium mb-1">Check-In Date</label>
-                  <input
+                  <DateField
                     id="checkInDate"
-                    type="date"
                     value={checkInDate}
                     onChange={(e) => setCheckInDate(e.target.value)}
                     className={`w-full rounded border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'} p-2`}
@@ -830,9 +830,8 @@ const ReservationsList = () => {
 
                 <div>
                   <label htmlFor="checkOutDate" className="block text-sm font-medium mb-1">Check-Out Date</label>
-                  <input
+                  <DateField
                     id="checkOutDate"
-                    type="date"
                     value={checkOutDate}
                     min={checkInDate}
                     onChange={(e) => setCheckOutDate(e.target.value)}
@@ -866,7 +865,7 @@ const ReservationsList = () => {
                 >
                   <div className="flex-1 min-w-full sm:min-w-[200px]">
                     <label className="block text-sm font-medium mb-1">Room Type</label>
-                    <select
+                    <Select
                       value={roomSelection.type}
                       onChange={(e) => updateRoomSelection(index, 'type', e.target.value)}
                       className={`w-full rounded border ${isDarkMode ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-300'} p-2`}
@@ -874,7 +873,7 @@ const ReservationsList = () => {
                       {roomTypes.map(type => (
                         <option key={type} value={type}>{type}</option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="flex-1 min-w-full sm:min-w-[150px]">

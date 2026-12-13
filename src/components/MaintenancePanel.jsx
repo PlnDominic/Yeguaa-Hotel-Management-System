@@ -5,6 +5,7 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import useHousekeepingAuthority from '../hooks/useHousekeepingAuthority';
 import { createMaintenanceTicket, getMaintenanceTickets, updateMaintenanceTicket } from '../services/operationsService';
 
+import Select from './ui/Select';
 const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
 const FILTERS = [['active', 'Open & in progress'], ['Open', 'Open'], ['In Progress', 'In progress'], ['Resolved', 'Resolved'], ['Cancelled', 'Cancelled'], ['all', 'All']];
 const PRIORITY_TONE = { Low: 'slate', Medium: 'blue', High: 'amber', Urgent: 'red' };
@@ -99,12 +100,12 @@ const MaintenancePanel = () => {
       {(
         <form onSubmit={submit} className={`rounded-2xl p-5 ${surface} ${shadow} grid gap-3 md:grid-cols-4`}>
           <h3 className="font-bold md:col-span-4">Report a fault</h3>
-          <select className={field} value={form.room_id} onChange={(e) => setForm({ ...form, room_id: e.target.value })} aria-label="Room">
+          <Select className={field} value={form.room_id} onChange={(e) => setForm({ ...form, room_id: e.target.value })} aria-label="Room">
             <option value="">Room…</option>
             {(rooms || []).map((r) => <option key={r.id} value={r.id}>Room {r.room_number} · {r.type}{r.status === 'Maintenance' ? ' (out of service)' : ''}</option>)}
-          </select>
+          </Select>
           <input className={`${field} md:col-span-2`} placeholder="What is wrong? e.g. Air conditioner not cooling" value={form.title} maxLength={200} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <select className={field} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} aria-label="Priority">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select>
+          <Select className={field} value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} aria-label="Priority">{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</Select>
           <textarea className={`${field} md:col-span-4`} rows={2} placeholder="Details (optional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <div className="md:col-span-4 flex items-center justify-between gap-3">
             <p className={`text-xs ${muted}`}>The room is taken out of service until the ticket is resolved.</p>

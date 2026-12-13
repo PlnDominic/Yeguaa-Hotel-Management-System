@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
+import Select from '../ui/Select';
 const STATUSES = ['pending', 'preparing', 'ready', 'delivered', 'completed', 'cancelled'];
 const money = (n) => `₵${Number(n || 0).toFixed(2)}`;
 
@@ -57,10 +58,10 @@ const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, onClo
           <div>
             <label className={`mb-1 block ${muted}`}>Status</label>
             {edit ? (
-              <select value={status} onChange={(e) => setStatus(e.target.value)} disabled={!canChange}
+              <Select value={status} onChange={(e) => setStatus(e.target.value)} disabled={!canChange}
                 className={`w-full rounded-lg border px-3 py-2 ${dark ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'}`}>
                 {STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-              </select>
+              </Select>
             ) : <span className="font-medium capitalize">{order.status}</span>}
           </div>
         </div>

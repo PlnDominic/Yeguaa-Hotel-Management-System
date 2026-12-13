@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sendBulkSms, getSmsCampaigns } from '../services/smsService';
+import Select from './ui/Select';
 import {
   AUDIENCES, CAMPAIGN_TYPES, MAX_BULK_RECIPIENTS, MAX_BULK_LENGTH,
   buildAudience, parseManualNumbers, smsParts, firstName
@@ -104,9 +105,9 @@ const BulkMessaging = ({ profiles, reservations, flash }) => {
         <form className="cc-body" onSubmit={(e) => { e.preventDefault(); if (canSend) setConfirming(true); }}>
           <div className="cc-row">
             <Field id="cb-type" label="What is it for?">
-              <select id="cb-type" value={campaign} onChange={(e) => setCampaign(e.target.value)} className="cc-select">
+              <Select id="cb-type" value={campaign} onChange={(e) => setCampaign(e.target.value)} className="cc-select">
                 {CAMPAIGN_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
+              </Select>
             </Field>
             <Field id="cb-title" label="Name (for your records)">
               <input id="cb-title" value={title} maxLength={80} placeholder="e.g. Weekend offer" onChange={(e) => setTitle(e.target.value)} className="cc-input" />
@@ -114,9 +115,9 @@ const BulkMessaging = ({ profiles, reservations, flash }) => {
           </div>
 
           <Field id="cb-audience" label="Who should get it?">
-            <select id="cb-audience" value={audience} onChange={(e) => changeAudience(e.target.value)} className="cc-select">
+            <Select id="cb-audience" value={audience} onChange={(e) => changeAudience(e.target.value)} className="cc-select">
               {AUDIENCES.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-            </select>
+            </Select>
           </Field>
 
           {audience === 'manual' && (

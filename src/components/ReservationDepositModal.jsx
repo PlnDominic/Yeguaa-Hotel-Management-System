@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import supabase from '../supabaseClient';
 
+import Select from './ui/Select';
 const METHODS = [['Cash', 'Cash'], ['Mobile money', 'Mobile money'], ['Card', 'Card'], ['Bank transfer', 'Bank transfer']];
 
 /** Takes a deposit before the guest arrives. The database posts the receipt and it is deducted at check-out. */
@@ -39,7 +40,7 @@ const ReservationDepositModal = ({ reservation, dark, onClose, onSaved }) => {
           <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className={field} autoFocus />
         </label>
         <label className="block text-sm">Paid by
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className={field}>{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <Select value={method} onChange={(e) => setMethod(e.target.value)} className={field}>{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
         </label>
         {needsRef && (
           <label className="block text-sm">Payment reference

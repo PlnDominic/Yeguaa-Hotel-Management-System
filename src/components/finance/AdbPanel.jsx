@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import supabase from '../../supabaseClient';
 import { Field, Grid, Notice, money, monthStart, today, useAction, useLoad } from './shared';
+import { DateField } from '../ui/DateField';
 
+import Select from '../ui/Select';
 /** The ADB (Agricultural Development Bank) account: ledger balance and movements, and cash banked or drawn with a second person's approval. */
 const AdbPanel = ({ s }) => {
   const { busy, message, run } = useAction();
@@ -34,8 +36,8 @@ const AdbPanel = ({ s }) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field s={s} label="From"><input type="date" className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field s={s} label="To"><input type="date" className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field s={s} label="To"><DateField className={s.input} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       <Notice message={message || (error ? { ok: false, text: error } : null)} />
       {st && (
@@ -56,10 +58,10 @@ const AdbPanel = ({ s }) => {
       <div className={`rounded-xl border p-4 space-y-3 ${s.card}`}>
         <h3 className="font-semibold">Cash banked or drawn</h3>
         <div className="grid gap-3 md:grid-cols-6 items-end">
-          <Field s={s} label="Type"><select className={s.input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-            <option value="deposit">Cash banked into ADB</option><option value="withdrawal">Cash drawn from ADB</option></select></Field>
+          <Field s={s} label="Type"><Select className={s.input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+            <option value="deposit">Cash banked into ADB</option><option value="withdrawal">Cash drawn from ADB</option></Select></Field>
           <Field s={s} label="Amount (GH₵)"><input type="number" min="0" step="0.01" className={s.input} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
-          <Field s={s} label="Date"><input type="date" max={today()} className={s.input} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+          <Field s={s} label="Date"><DateField max={today()} className={s.input} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
           <Field s={s} label="Bank slip / cheque no."><input className={s.input} value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} /></Field>
           <Field s={s} label="Note"><input className={s.input} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
           <button type="button" className={s.primary} disabled={busy} onClick={request}>Record</button>
