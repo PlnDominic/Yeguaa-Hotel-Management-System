@@ -107,7 +107,7 @@ function AppleSelect({ value, defaultValue, onChange, name, id, className, disab
       </button>
       {required && !multiple && <input tabIndex={-1} aria-hidden="true" className="am-select-req" value={current} required onChange={() => {}} />}
       {open && pos && createPortal(
-        <div ref={menu} role="listbox" aria-multiselectable={multiple || undefined} className="am-select-menu am-popover" style={{ position: 'fixed', zIndex: 10060, left: pos.left, minWidth: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}>
+        <div ref={menu} role="listbox" aria-multiselectable={multiple || undefined} className="am-select-menu am-popover" style={{ position: 'fixed', zIndex: 10060, left: pos.left, minWidth: Math.min(pos.width, 130), top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}>
           {items.map((it, k) => {
             if (it.kind === 'group') return <div key={`g${k}`} className="am-select-group">{it.label}</div>;
             optIndex += 1;
