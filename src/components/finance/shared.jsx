@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import supabase from '../../supabaseClient';
+import { collectBlocks, printBlocks, downloadPdf, downloadCsv } from '../../utils/accountingExport';
 
 export const money = (v) => (v == null || v === '' ? '' : `GH₵${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -120,6 +121,60 @@ export const Statement = ({ title, caption, sections, grand, empty = 'No entries
     {grand && <div className={`am-stmt-grand${grand[2] ? ` is-${grand[2]}` : ''}`}><span>{grand[0]}</span><span className="num">{grand[1]}</span></div>}
   </div>
 );
+
+/** Trial balance as a statement card: accounts grouped by type, Debit and Credit columns, a totals band that says whether it balances. */
+export const TrialCard = ({ groups, totals, caption, empty = 'No entries in this period.' }) => (
+  <div className="am-stmt am-tb">
+    <div className="am-stmt-head"><h3>Trial balance</h3>{caption && <span>{caption}</span>}</div>
+    <div className="am-tb-row is-colhead"><span /><span className="num">Debit</span><span className="num">Credit</span></div>
+    {groups.length === 0 && <p className="am-stmt-empty">{empty}</p>}
+    {groups.map((g) => (
+      <div key={g.heading} className="am-stmt-sec">
+        <div className="am-stmt-h">{g.heading}</div>
+        {g.rows.map((r) => (
+          <div key={r.code} className="am-tb-row">
+            <span><span className="am-stmt-code">{r.code}</span>{r.name}</span>
+            <span className="num">{r.debit}</span>
+            <span className="num">{r.credit}</span>
+          </div>
+        ))}
+        <div className="am-tb-row is-total"><span>Total {g.heading.toLowerCase()}</span><span className="num">{g.debit}</span><span className="num">{g.credit}</span></div>
+      </div>
+    ))}
+    <div className={`am-tb-grand ${totals.balanced ? 'is-good' : 'is-bad'}`}>
+      <span>{totals.balanced ? 'Balanced' : 'OUT OF BALANCE'}</span>
+      <span className="num">{totals.debit}</span><span className="num">{totals.credit}</span>
+    </div>
+  </div>
+);
+
+/** Print and Download PDF for whatever statements and tables are inside `targetRef`. */
+export const ExportBar = ({ targetRef, title, subtitle }) => {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const blocks = () => {
+    const b = collectBlocks(targetRef.current);
+    if (!b.length) { setNote('Nothing to export on this page yet.'); return null; }
+    setNote('');
+    return b;
+  };
+  const print = () => { const b = blocks(); if (b && !printBlocks({ title, subtitle, blocks: b })) setNote('Allow pop-ups to print.'); };
+  const csv = () => { const b = blocks(); if (b) downloadCsv({ title, subtitle, blocks: b }); };
+  const pdf = async () => {
+    const b = blocks();
+    if (!b) return;
+    setBusy(true);
+    try { await downloadPdf({ title, subtitle, blocks: b }); } catch (e) { setNote(`Could not make the PDF: ${e?.message || e}`); } finally { setBusy(false); }
+  };
+  return (
+    <div className="am-export">
+      <button type="button" className="am-export-btn" onClick={print}><i className="fas fa-print" aria-hidden="true" /> Print</button>
+      <button type="button" className="am-export-btn" onClick={pdf} disabled={busy}><i className="fas fa-file-pdf" aria-hidden="true" /> {busy ? 'Preparing…' : 'Download PDF'}</button>
+      <button type="button" className="am-export-btn" onClick={csv}><i className="fas fa-file-excel" aria-hidden="true" /> Export Excel</button>
+      {note && <span className="am-export-note">{note}</span>}
+    </div>
+  );
+};
 
 /** Run an async action, showing a notice with the server's own message on failure. */
 export const useAction = () => {

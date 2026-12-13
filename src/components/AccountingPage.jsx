@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import TaxPanel from './finance/TaxPanel';
 import AdbPanel from './finance/AdbPanel';
 import { OverShortPanel, RevenueReportPanel } from './finance/ReportsPanel';
-import { Field, Grid, Kpis, Notice, Statement, SubTabs, Tabs, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
+import { ExportBar, Field, Grid, Kpis, Notice, Statement, SubTabs, Tabs, TrialCard, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
 
 import Select from './ui/Select';
@@ -13,6 +13,8 @@ const AccountingPage = () => {
   const [tab, setTab] = useState('tb');
   const [tbView, setTbView] = useState('tb');   // Trial balance, Profit & loss and Balance sheet live together under one tab
   const view = tab === 'tb' ? tbView : tab;
+  const pageRef = useRef(null);
+  const TITLES = { tb: 'Trial balance', pl: 'Profit & loss', bs: 'Balance sheet', adb: 'ADB account', revenue: 'Revenue report', overshort: 'Over & short', journals: 'Journals', tax: 'Taxes & levies', chart: 'Chart of accounts', periods: 'Month close' };
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const { busy, message, setMessage, run } = useAction();
@@ -90,10 +92,14 @@ const AccountingPage = () => {
 
   return (
     <DashboardLayout activeLink="Accounting" title="Accounting">
-      <div className="space-y-4 p-4 md:p-6">
+      <div ref={pageRef} className="space-y-4 p-4 md:p-6">
         <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }}
           tabs={[['tb', 'Trial balance'], ['adb', 'ADB account'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
-        {tab === 'tb' && <SubTabs s={s} value={tbView} onChange={setTbView} tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet']]} />}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {tab === 'tb' ? <SubTabs s={s} value={tbView} onChange={setTbView} tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet']]} /> : <span />}
+          {tab !== 'manual' && <ExportBar targetRef={pageRef} title={TITLES[view] || 'Accounting'}
+            subtitle={view === 'bs' ? `As at ${to}` : ['tb', 'pl', 'journals'].includes(view) ? `${from} to ${to}` : ''} />}
+        </div>
         {['tb', 'pl', 'journals', 'bs'].includes(view) && (
           <div className="flex flex-wrap items-end gap-3">
             {view !== 'bs' && <Field s={s} label="From"><DateField className={s.input} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
@@ -104,13 +110,17 @@ const AccountingPage = () => {
         <Notice message={message} />
         {(tbError || bsError) && <Notice message={{ ok: false, text: tbError || bsError }} />}
 
-        {view === 'tb' && (
-          <>
-            <Grid s={s} head={['Code', 'Account', 'Type', 'Debit', 'Credit']}
-              rows={rows.filter((r) => Number(r.debit) || Number(r.credit)).map((r) => [r.code, r.name, r.type, money(r.debit), money(r.credit)])} />
-            <p className={`text-sm ${s.muted}`}>Totals: debit {money(sum(rows, 'debit'))} · credit {money(sum(rows, 'credit'))} {Math.abs(sum(rows, 'debit') - sum(rows, 'credit')) < 0.005 ? '· balanced' : '· OUT OF BALANCE'}</p>
-          </>
-        )}
+        {view === 'tb' && (() => {
+          const TYPES = [['asset', 'Assets'], ['liability', 'Liabilities'], ['equity', 'Equity'], ['revenue', 'Revenue'], ['cogs', 'Cost of sales'], ['expense', 'Expenses']];
+          const shown = rows.filter((r) => Number(r.debit) || Number(r.credit));
+          const cell = (v) => (Number(v) ? money(v) : '');
+          const groups = TYPES.map(([type, heading]) => {
+            const list = shown.filter((r) => r.type === type);
+            return { heading, rows: list.map((r) => ({ code: r.code, name: r.name, debit: cell(r.debit), credit: cell(r.credit) })), debit: money(sum(list, 'debit')), credit: money(sum(list, 'credit')) };
+          }).filter((g) => g.rows.length);
+          const balanced = Math.abs(sum(rows, 'debit') - sum(rows, 'credit')) < 0.005;
+          return <TrialCard groups={groups} caption={`${from} to ${to}`} totals={{ debit: money(sum(rows, 'debit')), credit: money(sum(rows, 'credit')), balanced }} />;
+        })()}
 
         {view === 'pl' && (() => {
           const gross = totalRevenue - totalCogs;
