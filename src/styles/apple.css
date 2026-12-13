@@ -701,3 +701,14 @@ html.light .am-ra-menu { background: #fff !important; }
 .am-ra-menu button:hover { background: rgba(255,255,255,.2); }
 html.light .am-ra-menu button:hover { background: rgba(0,0,0,.1); }
 .am-ra-menu button i { color: var(--am-text); opacity: .75; }
+
+/* Sidebar menu items (hotel-sidebar): compact inset pills, full-contrast text, red icons, firmer selected row */
+.hotel-sidebar-navigation ul { padding: 0 4px; }
+.hotel-sidebar-navigation a { min-height: 34px !important; padding: 5px 10px !important; gap: 10px !important; border-radius: 9px !important; font-size: 13.5px !important; font-weight: 500; color: var(--side-text) !important; }
+.hotel-sidebar-navigation a svg { width: 16px !important; height: 16px !important; flex-basis: 16px !important; color: var(--am-red) !important; }
+.hotel-sidebar-navigation a:hover { background: rgba(255,255,255,.12) !important; }
+html.light .hotel-sidebar-navigation a:hover, .hotel-sidebar[data-theme="light"] .hotel-sidebar-navigation a:hover { background: rgba(0,0,0,.06) !important; }
+.hotel-sidebar-navigation a[aria-current="page"] { background: rgba(255,255,255,.2) !important; color: var(--side-text) !important; font-weight: 700 !important; }
+html.light .hotel-sidebar-navigation a[aria-current="page"], .hotel-sidebar[data-theme="light"] .hotel-sidebar-navigation a[aria-current="page"] { background: rgba(0,0,0,.1) !important; }
+.hotel-sidebar-navigation a[aria-current="page"] svg { color: var(--am-red) !important; }
+.hotel-sidebar-heading { color: var(--side-text) !important; opacity: .65 !important; padding-left: 10px !important; }
