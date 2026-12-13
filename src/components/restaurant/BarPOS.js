@@ -198,6 +198,10 @@ const BarPOS = ({ activeBar }) => {
             <FaSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search drinks…" className={`${field} w-full pl-10`} />
           </div>
+          <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Filter by category" className={`${field} w-full sm:w-48`}>
+            <option value="">All categories</option>
+            {categories.filter((c) => menuItems.some((m) => m.category_id === c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
           <div role="button" tabIndex={0} onClick={() => { if (!cart.length || window.confirm('Discard this order and choose the type again?')) { setCart([]); setOrderType(null); } }}
             onKeyDown={(e) => { if (e.key === 'Enter') setOrderType(null); }}
             style={{ background: typeInfo.bg }} className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-white text-sm font-semibold cursor-pointer select-none shrink-0" title="Change order type">
@@ -299,7 +303,7 @@ const BarPOS = ({ activeBar }) => {
 
           {dayClosed && <p className="text-sm text-red-600 mb-2">You have closed your day. A manager can reopen it.</p>}
           <button type="button" onClick={charge} disabled={!cart.length || busy || dayClosed}
-            className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy || dayClosed ? 'bg-gray-400 cursor-not-allowed text-white' : 'bg-red-600 hover:bg-red-700 text-white'}`}>
+            className={`pos-complete w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg flex items-center justify-center shadow-lg transition-transform active:scale-95 ${!cart.length || busy || dayClosed ? 'bg-red-600 opacity-50 cursor-not-allowed text-white' : 'bg-red-600 hover:bg-red-700 text-white'}`}>
             <FaReceipt className="mr-2" /> {busy ? 'Processing...' : 'Complete Sale'}
           </button>
         </div>

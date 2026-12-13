@@ -1,4 +1,4 @@
-import { HOTEL_NAME, HOTEL_LOCATION, HOTEL_WORDMARK } from '../lib/hotelBrand';
+import { HOTEL_NAME, HOTEL_LOCATION, HOTEL_LOGO } from '../lib/hotelBrand';
 
 // Printable payslip and PAYE schedule, laid out like the hotel's existing paper forms.
 // `l` is a payroll_lines row, `month` the first day of the pay month (YYYY-MM-DD).
@@ -20,7 +20,7 @@ export const payslipHtml = (l, month) => {
 *{box-sizing:border-box}
 body{font:11px Arial,Helvetica,sans-serif;color:#000;margin:0;width:186mm}
 .top{display:flex;justify-content:space-between;align-items:flex-end;height:30mm}
-.top img{width:44mm}
+.top img{height:30mm;width:auto}
 .title{text-align:center;font-weight:bold;border-bottom:1px solid #000;padding-bottom:1px}
 .title span{border-bottom:1px solid #000}
 .row{display:flex;align-items:baseline;margin:0}
@@ -38,7 +38,7 @@ body{font:11px Arial,Helvetica,sans-serif;color:#000;margin:0;width:186mm}
 .lh{display:grid;grid-template-columns:36mm 30mm 33mm 28mm 33mm;font-weight:bold;text-decoration:underline}
 .dots{margin-left:36mm;font-size:10px}
 </style></head><body>
-<div class="top"><div>Location: ${esc(HOTEL_LOCATION)}</div><img src="${origin()}${HOTEL_WORDMARK}" alt="${esc(HOTEL_NAME)}"></div>
+<div class="top"><div>Location: ${esc(HOTEL_LOCATION)}</div><img src="${origin()}${HOTEL_LOGO}" alt="${esc(HOTEL_NAME)}"></div>
 <div class="title"><span>Payslip for ${esc(title)}</span></div>
 <div class="g r1"><b>Name:</b><span>${val(l.name)}</span><b>Bank:</b><span>${val(l.bank_name)}</span><b>SSNIT No.</b><span>${val(l.ssnit_no)}</span></div>
 <div class="g r2"><b>Employee ID:</b><span>${val(l.staff_no)}</span><b>Bank A/C No.</b><span>${val(l.bank_account)}</span><b>Job Title:</b><span>${val(l.position)}</span></div>

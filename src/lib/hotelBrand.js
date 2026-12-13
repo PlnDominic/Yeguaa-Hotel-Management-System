@@ -1,4 +1,5 @@
 export const HOTEL_WORDMARK = '/hotel-wordmark.png';
+export const HOTEL_LOGO = '/logo.jpg';
 export const HOTEL_NAME = 'Yeguaa International Hotel';
 
 export function addReportLogo(doc, image, x, y, width, height) {

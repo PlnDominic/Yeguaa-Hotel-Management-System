@@ -712,3 +712,8 @@ html.light .hotel-sidebar-navigation a:hover, .hotel-sidebar[data-theme="light"]
 html.light .hotel-sidebar-navigation a[aria-current="page"], .hotel-sidebar[data-theme="light"] .hotel-sidebar-navigation a[aria-current="page"] { background: rgba(0,0,0,.1) !important; }
 .hotel-sidebar-navigation a[aria-current="page"] svg { color: var(--am-red) !important; }
 .hotel-sidebar-heading { color: var(--side-text) !important; opacity: .65 !important; padding-left: 10px !important; }
+
+/* Point of Sale: Complete Sale is always red (dimmed while there is nothing to sell) */
+main button[class*="rounded-xl"][class*="pos-complete"]:not([class*="bg-orange-500"]):not([class*="bg-blue"]):not([class*="x1"]), main button.pos-complete.pos-complete.pos-complete { background: var(--am-red) !important; color: #fff !important; border-radius: 14px !important; }
+main button.pos-complete.pos-complete.pos-complete:hover:not(:disabled) { background: #e01530 !important; }
+main button.pos-complete.pos-complete.pos-complete:disabled { opacity: .55; }
