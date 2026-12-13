@@ -1,8 +1,8 @@
-import { HOTEL_NAME, HOTEL_WORDMARK, addReportLogo } from '../lib/hotelBrand';
+import { HOTEL_NAME, HOTEL_WORDMARK, HOTEL_LOCATION, addReportLogo } from '../lib/hotelBrand';
 import React, { useState, useEffect } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import supabase from '../supabaseClient';
 import { useUser } from '../context/UserContext';
 import { toast } from 'react-toastify';
@@ -19,13 +19,15 @@ const HOTEL_CONFIG = {
   website: 'www.yeguaahotel.com',
   logo: HOTEL_WORDMARK,
   colors: {
-    primary: [30, 64, 175],      // Blue
-    secondary: [5, 150, 105],     // Green
-    accent: [220, 38, 38],        // Red
-    gold: [217, 119, 6],         // Gold
-    dark: [31, 41, 55],          // Dark gray
-    text: [31, 41, 55],          // Text color (same as dark)
-    light: [248, 250, 252]       // Light gray
+    primary: [250, 36, 60],      // Yeguaa red
+    secondary: [52, 199, 89],
+    accent: [250, 36, 60],
+    gold: [217, 119, 6],
+    dark: [29, 29, 31],
+    text: [29, 29, 31],
+    grey: [110, 110, 115],
+    line: [226, 226, 230],
+    light: [245, 245, 247]
   }
 };
 
@@ -121,7 +123,15 @@ export const generateBoardReportDirectly = async (user, dateRange = '30days', ho
         .lte('shift_date', format(endDate, 'yyyy-MM-dd'))
     ]);
 
+    // Figures straight from the ledger-backed reports (the same ones on the Accounting page), so the board sees what the books say.
+    const [ledgerResult, overShortResult] = await Promise.all([
+      supabase.rpc('revenue_report', { p_from: format(startDate, 'yyyy-MM-dd'), p_to: format(endDate, 'yyyy-MM-dd') }),
+      supabase.rpc('over_short_report', { p_from: format(startDate, 'yyyy-MM-dd'), p_to: format(endDate, 'yyyy-MM-dd') })
+    ]);
+
     const hotelData = {
+      ledger: ledgerResult.error ? null : ledgerResult.data,
+      overShort: overShortResult.error ? null : overShortResult.data,
       rooms: roomsResult.data || [],
       reservations: reservationsResult.data || [],
       guests: guestsResult.data || [],
@@ -158,10 +168,7 @@ export const generateBoardReportDirectly = async (user, dateRange = '30days', ho
     generateCoverPage(doc, logo, dateRange, { fullName: user?.fullName, username: user?.username });
     doc.addPage();
     let yPos = generateExecutiveSummary(doc, margin, hotelData);
-    if (yPos > pageHeight - 60) {
-      doc.addPage();
-      yPos = margin;
-    }
+    doc.addPage();
     yPos = generateFinancialPerformance(doc, margin, yPos, hotelData);
     doc.addPage();
     yPos = generateOperationalPerformance(doc, margin, hotelData);
@@ -209,100 +216,168 @@ export const generateBoardReportDirectly = async (user, dateRange = '30days', ho
 };
 
 // ===== PDF GENERATION FUNCTIONS (Moved outside component) =====
+// Layout: white pages, red rule, dark text, light KPI tiles and plain tables - the same look as the rest of the app.
+const GHS = (v) => `GHS ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// SECTION 1: Cover Page
+// Cover page
 const generateCoverPage = (doc, logo, dateRange, user) => {
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
+  const { dark, primary } = HOTEL_CONFIG.colors;
 
-  // Background
-  doc.setFillColor(...HOTEL_CONFIG.colors.primary);
-  doc.rect(0, 0, pageWidth, pageHeight, 'F');
+  doc.setFillColor(...primary);
+  doc.rect(0, 0, pageWidth, 6, 'F');
 
-  // Logo
   if (logo) {
-    try {
-      addReportLogo(doc, logo, pageWidth / 2 - 75, 40, 150, 60);
-    } catch (e) {
-      console.warn('Could not add logo to PDF:', e);
-    }
+    try { addReportLogo(doc, logo, pageWidth / 2 - 60, 40, 120, 48); } catch (e) { console.warn('Could not add logo to PDF:', e); }
   }
 
-  // Hotel Name
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(32);
+  doc.setTextColor(...dark);
   doc.setFont('helvetica', 'bold');
-  doc.text(HOTEL_CONFIG.name.toUpperCase(), pageWidth / 2, 120, { align: 'center' });
+  doc.setFontSize(30);
+  doc.text('Board of Directors', pageWidth / 2, 130, { align: 'center' });
+  doc.setFontSize(30);
+  doc.text('Executive Summary', pageWidth / 2, 144, { align: 'center' });
 
-  // Tagline
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'italic');
-  doc.text(HOTEL_CONFIG.tagline, pageWidth / 2, 135, { align: 'center' });
+  doc.setDrawColor(...primary);
+  doc.setLineWidth(1.2);
+  doc.line(pageWidth / 2 - 18, 154, pageWidth / 2 + 18, 154);
 
-  // Report Title
-  doc.setFontSize(24);
-  doc.setFont('helvetica', 'bold');
-  doc.text('BOARD OF DIRECTORS', pageWidth / 2, 160, { align: 'center' });
-  doc.text('MONTHLY EXECUTIVE SUMMARY', pageWidth / 2, 175, { align: 'center' });
-
-  // Report Period
-  doc.setFontSize(14);
   doc.setFont('helvetica', 'normal');
-  const reportPeriod = `Reporting Period: ${format(getStartDateFromRange(dateRange), 'MMMM dd, yyyy')} - ${format(new Date(), 'MMMM dd, yyyy')}`;
-  doc.text(reportPeriod, pageWidth / 2, 195, { align: 'center' });
+  doc.setFontSize(13);
+  doc.setTextColor(...HOTEL_CONFIG.colors.grey);
+  doc.text(HOTEL_CONFIG.name, pageWidth / 2, 168, { align: 'center' });
+  doc.text(HOTEL_LOCATION, pageWidth / 2, 176, { align: 'center' });
 
-  // Prepared by
   doc.setFontSize(12);
-  doc.text(`Prepared by: ${user?.fullName || user?.username || 'Management'}`, pageWidth / 2, 210, { align: 'center' });
-  doc.text(`Date: ${format(new Date(), 'MMMM dd, yyyy')}`, pageWidth / 2, 220, { align: 'center' });
+  doc.setTextColor(...dark);
+  doc.text(`${format(getStartDateFromRange(dateRange), 'd MMMM yyyy')} - ${format(new Date(), 'd MMMM yyyy')}`, pageWidth / 2, 198, { align: 'center' });
+  doc.setFontSize(11);
+  doc.setTextColor(...HOTEL_CONFIG.colors.grey);
+  doc.text(`Prepared by ${user?.fullName || user?.username || 'Management'}  -  ${format(new Date(), 'd MMMM yyyy')}`, pageWidth / 2, 207, { align: 'center' });
 
-  // Confidentiality notice
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'italic');
-  doc.text('CONFIDENTIAL - FOR BOARD MEMBERS ONLY', pageWidth / 2, pageHeight - 40, { align: 'center' });
-
-  // Border
-  doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(2);
-  doc.rect(10, 10, pageWidth - 20, pageHeight - 20);
+  doc.setFontSize(9);
+  doc.text('CONFIDENTIAL - FOR BOARD MEMBERS ONLY', pageWidth / 2, pageHeight - 24, { align: 'center' });
 };
 
-// Add Footer
+// Footer on every page after the cover
 const addFooter = (doc, pageNum, totalPages) => {
+  if (pageNum === 1) return;
   const pageHeight = doc.internal.pageSize.height;
   const pageWidth = doc.internal.pageSize.width;
-
-  // Footer background
-  doc.setFillColor(...HOTEL_CONFIG.colors.dark);
-  doc.rect(0, pageHeight - 20, pageWidth, 20, 'F');
-
-  // Footer text
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(9);
+  doc.setDrawColor(...HOTEL_CONFIG.colors.line);
+  doc.setLineWidth(0.3);
+  doc.line(20, pageHeight - 16, pageWidth - 20, pageHeight - 16);
+  doc.setTextColor(...HOTEL_CONFIG.colors.grey);
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${HOTEL_CONFIG.name} - Board Report`, 20, pageHeight - 10);
-  doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - 20, pageHeight - 10, { align: 'right' });
-  doc.text(format(new Date(), 'MMMM yyyy'), pageWidth / 2, pageHeight - 10, { align: 'center' });
+  doc.text(`${HOTEL_CONFIG.name} - Board Report`, 20, pageHeight - 9);
+  doc.text(format(new Date(), 'MMMM yyyy'), pageWidth / 2, pageHeight - 9, { align: 'center' });
+  doc.text(`Page ${pageNum - 1} of ${totalPages - 1}`, pageWidth - 20, pageHeight - 9, { align: 'right' });
+};
+
+// Section page header: small hotel line, big title, red rule.
+const sectionHead = (doc, margin, no, title) => {
+  const pageWidth = doc.internal.pageSize.width;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...HOTEL_CONFIG.colors.grey);
+  doc.text(`${HOTEL_CONFIG.name.toUpperCase()}  |  SECTION ${no}`, margin, margin);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
+  doc.text(title, margin, margin + 11);
+  doc.setDrawColor(...HOTEL_CONFIG.colors.primary);
+  doc.setLineWidth(0.8);
+  doc.line(margin, margin + 16, pageWidth - margin, margin + 16);
+  return margin + 26;
+};
+
+// A row of KPI tiles. items: [label, value]
+const kpiTiles = (doc, margin, y, items) => {
+  const pageWidth = doc.internal.pageSize.width;
+  const gap = 4;
+  const w = (pageWidth - margin * 2 - gap * (items.length - 1)) / items.length;
+  items.forEach(([label, value], i) => {
+    const x = margin + i * (w + gap);
+    doc.setFillColor(...HOTEL_CONFIG.colors.light);
+    doc.roundedRect(x, y, w, 24, 3, 3, 'F');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...HOTEL_CONFIG.colors.grey);
+    doc.text(String(label).toUpperCase(), x + 4, y + 8, { maxWidth: w - 8 });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(value.length > 12 ? 11 : 14);
+    doc.setTextColor(...HOTEL_CONFIG.colors.dark);
+    doc.text(String(value), x + 4, y + 18, { maxWidth: w - 8 });
+  });
+  return y + 24 + 10;
+};
+
+// Plain table with a quiet header; the last row is bold when `total` is set.
+const plainTable = (doc, margin, y, head, body, total = false) => {
+  autoTable(doc, {
+    startY: y,
+    head: [head],
+    body,
+    theme: 'plain',
+    styles: { fontSize: 10, cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 }, textColor: HOTEL_CONFIG.colors.dark, lineColor: HOTEL_CONFIG.colors.line, lineWidth: { bottom: 0.2 } },
+    headStyles: { fontSize: 8, fontStyle: 'bold', textColor: HOTEL_CONFIG.colors.grey, lineWidth: { bottom: 0.5 }, lineColor: HOTEL_CONFIG.colors.dark },
+    columnStyles: head.reduce((o, _, i) => (i > 0 ? { ...o, [i]: { halign: 'right' } } : o), {}),
+    didParseCell: (d) => { if (d.section === 'head' && d.column.index > 0) d.cell.styles.halign = 'right'; if (total && d.section === 'body' && d.row.index === body.length - 1) d.cell.styles.fontStyle = 'bold'; },
+    margin: { left: margin, right: margin }
+  });
+  return doc.lastAutoTable.finalY + 10;
+};
+
+const heading = (doc, margin, y, text) => {
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
+  doc.text(text, margin, y);
+  return y + 7;
+};
+
+const bullets = (doc, margin, y, items) => {
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.5);
+  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
+  items.forEach((t) => {
+    const lines = doc.splitTextToSize(t, doc.internal.pageSize.width - margin * 2 - 8);
+    doc.setFillColor(...HOTEL_CONFIG.colors.primary);
+    doc.circle(margin + 1.5, y - 1.2, 0.9, 'F');
+    doc.text(lines, margin + 6, y);
+    y += lines.length * 5.5 + 2;
+  });
+  return y + 4;
 };
 
 // ===== CALCULATION FUNCTIONS =====
+
+// Statuses are stored as 'Checked In' / 'Occupied' etc.; match them whatever the capitalisation.
+const isInHouse = (r) => /^checked[\s_-]?in$/i.test(r.status || '');
+const roomIs = (r, word) => new RegExp(`^${word}$`, 'i').test(r.status || '');
+
 
 // Calculate executive metrics
 const calculateExecutiveMetrics = (data) => {
   const { rooms, reservations, guests, invoices, tasks, services } = data;
 
-  const totalRevenue = invoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
+  const invoiceTotal = invoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
   const paidRevenue = invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
-  const occupiedRooms = reservations.filter(r => r.status === 'confirmed' || r.status === 'checked_in').length;
+  // In-house right now: guests checked in (not "confirmed", which also counts future bookings).
+  const occupiedRooms = rooms.filter(r => roomIs(r, 'occupied')).length || reservations.filter(isInHouse).length;
   const totalRooms = rooms.length || 1;
-  const occupancyRate = ((occupiedRooms / totalRooms) * 100).toFixed(1);
+  const ledger = data.ledger;
+  const totalRevenue = ledger ? Number(ledger.gross_revenue) || 0 : invoiceTotal;
+  const occupancyRate = ledger?.rooms?.occupancy_pct != null ? String(ledger.rooms.occupancy_pct) : ((occupiedRooms / totalRooms) * 100).toFixed(1);
   const completedTasks = tasks.filter(t => t.status === 'completed' || t.status === 'Completed').length;
   const taskCompletionRate = tasks.length > 0 ? ((completedTasks / tasks.length) * 100).toFixed(1) : 0;
 
   return {
     totalRevenue,
     paidRevenue,
-    collectionRate: totalRevenue > 0 ? ((paidRevenue / totalRevenue) * 100).toFixed(1) : 0,
+    collectionRate: invoiceTotal > 0 ? ((paidRevenue / invoiceTotal) * 100).toFixed(1) : 0,
     occupancyRate,
     occupiedRooms,
     totalRooms,
@@ -315,6 +390,7 @@ const calculateExecutiveMetrics = (data) => {
 };
 
 // Calculate financial metrics
+const invoiceTotalFor = (invoices, paid) => { const t = invoices.reduce((x, i) => x + (parseFloat(i.amount) || 0), 0); return t > 0 ? ((paid / t) * 100).toFixed(1) : 0; };
 const calculateFinancialMetrics = (data) => {
   const { invoices, invoiceItems, restaurantOrders } = data;
 
@@ -330,6 +406,14 @@ const calculateFinancialMetrics = (data) => {
   const fbRevenue = restaurantOrders.reduce((sum, order) => sum + (parseFloat(order.total_amount) || 0), 0);
   const otherRevenue = totalRevenue - roomRevenue - fbRevenue;
 
+  const L = data.ledger;
+  if (L) {
+    const dep = (re) => (L.departments || []).filter(d => re.test(d.name || '')).reduce((t, d) => t + Number(d.net || 0), 0);
+    const net = Number(L.net_revenue) || 0;
+    const rooms = Number(L.rooms?.rooms_net_revenue) || dep(/room/i);
+    const fb = dep(/restaurant|bar|food|beverage|kitchen/i);
+    return { ledger: true, totalRevenue: Number(L.gross_revenue) || 0, netRevenue: net, taxTotal: Number(L.tax_total) || 0, paidRevenue, pendingRevenue, collectionRate: invoiceTotalFor(invoices, paidRevenue), roomRevenue: rooms, fbRevenue: fb, otherRevenue: Math.max(0, net - rooms - fb), departments: L.departments || [], taxes: L.taxes || [], receipts: L.receipts_by_method || {}, roomStats: L.rooms || {}, cashOverShort: Number(L.cash_over_short) || 0 };
+  }
   return {
     totalRevenue,
     paidRevenue,
@@ -349,11 +433,11 @@ const calculateOperationalMetrics = (data) => {
   const { rooms, reservations, guests, tasks, services } = data;
 
   const totalRooms = rooms.length || 1;
-  const occupiedRooms = reservations.filter(r => r.status === 'confirmed' || r.status === 'checked_in').length;
-  const availableRooms = rooms.filter(r => r.status === 'available' || r.status === 'Available').length;
-  const maintenanceRooms = rooms.filter(r => r.status === 'maintenance' || r.status === 'Maintenance').length;
+  const occupiedRooms = rooms.filter(r => roomIs(r, 'occupied')).length || reservations.filter(isInHouse).length;
+  const availableRooms = rooms.filter(r => roomIs(r, 'available')).length;
+  const maintenanceRooms = rooms.filter(r => roomIs(r, 'maintenance')).length;
 
-  const occupancyRate = ((occupiedRooms / totalRooms) * 100).toFixed(1);
+  const occupancyRate = data.ledger?.rooms?.occupancy_pct != null ? String(data.ledger.rooms.occupancy_pct) : ((occupiedRooms / totalRooms) * 100).toFixed(1);
   const availabilityRate = ((availableRooms / totalRooms) * 100).toFixed(1);
 
   const completedTasks = tasks.filter(t => t.status === 'completed' || t.status === 'Completed').length;
@@ -460,200 +544,111 @@ const calculateGuestExperienceMetrics = (data) => {
 
 // ===== SECTION GENERATION FUNCTIONS =====
 
-// SECTION 1: Executive Summary
 const generateExecutiveSummary = (doc, margin, hotelData) => {
-  let yPos = margin;
-
-  // Section Header
+  let y = sectionHead(doc, margin, 1, 'Executive overview');
+  const m = calculateExecutiveMetrics(hotelData);
+  y = kpiTiles(doc, margin, y, [['Revenue', GHS(m.totalRevenue)], ['Collection rate', `${m.collectionRate}%`], ['Occupancy', `${m.occupancyRate}%`], ['Task completion', `${m.taskCompletionRate}%`]]);
+  y = heading(doc, margin, y, 'Performance overview');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.5);
   doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 1: EXECUTIVE OVERVIEW', margin, yPos);
-  yPos += 15;
-
-  // Horizontal line
-  doc.setDrawColor(...HOTEL_CONFIG.colors.primary);
-  doc.setLineWidth(0.5);
-  doc.line(margin, yPos, doc.internal.pageSize.width - margin, yPos);
-  yPos += 10;
-
-  // Calculate key metrics
-  const metrics = calculateExecutiveMetrics(hotelData);
-
-  // Performance Overview
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Performance Overview', margin, yPos);
-  yPos += 10;
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...HOTEL_CONFIG.colors.text);
-
-  const overview = `During the reporting period, ${HOTEL_CONFIG.name} achieved a total revenue of GHS ${metrics.totalRevenue.toLocaleString()} ` +
-    `with a collection rate of ${metrics.collectionRate}%. The property maintained an occupancy rate of ${metrics.occupancyRate}%, ` +
-    `hosting ${metrics.totalGuests} guests across ${metrics.occupiedRooms} occupied rooms. Operational efficiency remained strong ` +
-    `with a task completion rate of ${metrics.taskCompletionRate}% across ${metrics.totalTasks} assigned tasks.`;
-
-  const overviewLines = doc.splitTextToSize(overview, doc.internal.pageSize.width - (margin * 2));
-  doc.text(overviewLines, margin, yPos);
-  yPos += (overviewLines.length * 6) + 10;
-
-  // Key Achievements
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Key Achievements', margin, yPos);
-  yPos += 10;
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-
-  const achievements = [
-    `Revenue collection efficiency of ${metrics.collectionRate}% demonstrates strong financial management`,
-    `Occupancy rate of ${metrics.occupancyRate}% reflects effective marketing and guest relations`,
-    `Completed ${metrics.completedTasks} operational tasks with ${metrics.taskCompletionRate}% efficiency`,
-    `Maintained operational excellence across all ${metrics.totalRooms} rooms`
-  ];
-
-  achievements.forEach(achievement => {
-    doc.text(`• ${achievement}`, margin + 5, yPos);
-    yPos += 8;
-  });
-
-  yPos += 10;
-
-  // Strategic Focus Areas
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Strategic Focus Areas', margin, yPos);
-  yPos += 10;
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-
-  const focusAreas = [
-    'Revenue optimization through dynamic pricing strategies',
-    'Guest experience enhancement and service quality improvement',
-    'Operational efficiency and cost management',
-    'Staff development and training programs'
-  ];
-
-  focusAreas.forEach(area => {
-    doc.text(`• ${area}`, margin + 5, yPos);
-    yPos += 8;
-  });
-
-  return yPos + 10;
+  const overview = `During the reporting period, ${HOTEL_CONFIG.name} achieved a total revenue of ${GHS(m.totalRevenue)} with a collection rate of ${m.collectionRate}%. ` +
+    `The property maintained an occupancy rate of ${m.occupancyRate}%, hosting ${m.totalGuests} guests across ${m.occupiedRooms} occupied rooms. ` +
+    `Operational efficiency remained steady, with a task completion rate of ${m.taskCompletionRate}% across ${m.totalTasks} assigned tasks.`;
+  const lines = doc.splitTextToSize(overview, doc.internal.pageSize.width - margin * 2);
+  doc.text(lines, margin, y);
+  y += lines.length * 5.5 + 8;
+  y = heading(doc, margin, y, 'Key achievements');
+  y = bullets(doc, margin, y, [
+    `Revenue collection of ${m.collectionRate}% reflects disciplined financial management`,
+    `Occupancy of ${m.occupancyRate}% across ${m.totalRooms} rooms`,
+    `${m.completedTasks} operational tasks completed (${m.taskCompletionRate}%)`
+  ]);
+  y = heading(doc, margin, y, 'Strategic focus areas');
+  return bullets(doc, margin, y, [
+    'Revenue optimisation through dynamic pricing',
+    'Guest experience and service quality',
+    'Operational efficiency and cost control',
+    'Staff development and training'
+  ]);
 };
 
-// SECTION 2: Financial Performance
-const generateFinancialPerformance = (doc, margin, startY, hotelData) => {
-  let yPos = startY;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 2: FINANCIAL PERFORMANCE', margin, yPos);
-  yPos += 15;
-  const financials = calculateFinancialMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `Total Revenue: GHS ${financials.totalRevenue.toLocaleString()} | Paid: GHS ${financials.paidRevenue.toLocaleString()} | Collection Rate: ${financials.collectionRate}%`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+const generateFinancialPerformance = (doc, margin, _startY, hotelData) => {
+  let y = sectionHead(doc, margin, 2, 'Financial performance');
+  const f = calculateFinancialMetrics(hotelData);
+  if (f.ledger) {
+    const r = f.roomStats || {};
+    y = kpiTiles(doc, margin, y, [['Net revenue', GHS(f.netRevenue)], ['Taxes & levies', GHS(f.taxTotal)], ['Gross (guests paid)', GHS(f.totalRevenue)], ['Cash over / (short)', GHS(f.cashOverShort)]]);
+    y = heading(doc, margin, y, 'Net revenue by department');
+    y = plainTable(doc, margin, y, ['Department', 'Net revenue'], [...f.departments.map((d) => [d.name, GHS(d.net)]), ['Total', GHS(f.netRevenue)]], true);
+    y = heading(doc, margin, y, 'Taxes and levies collected');
+    y = plainTable(doc, margin, y, ['Tax or levy', 'Collected'], [...f.taxes.map((t) => [t.name, GHS(t.amount)]), ['Total', GHS(f.taxTotal)]], true);
+    const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
+    if (Object.keys(f.receipts).length) {
+      y = heading(doc, margin, y, 'Receipts by method');
+      y = plainTable(doc, margin, y, ['Method', 'Amount'], Object.entries(f.receipts).map(([k, v]) => [METHOD[k] || k, GHS(v)]));
+    }
+    if (y > doc.internal.pageSize.height - 62) { doc.addPage(); y = margin; }
+    y = heading(doc, margin, y, 'Rooms');
+    return plainTable(doc, margin, y, ['Measure', 'Value'], [
+      ['Room nights sold / available', `${r.room_nights_sold ?? 0} / ${r.room_nights_available ?? 0}`],
+      ['Occupancy', r.occupancy_pct == null ? '-' : `${r.occupancy_pct}%`],
+      ['Average daily rate', r.adr == null ? '-' : GHS(r.adr)],
+      ['RevPAR', r.revpar == null ? '-' : GHS(r.revpar)]
+    ]);
+  }
+  const pct = (v) => (f.totalRevenue > 0 ? `${((v / f.totalRevenue) * 100).toFixed(1)}%` : '0.0%');
+  y = kpiTiles(doc, margin, y, [['Total revenue', GHS(f.totalRevenue)], ['Paid', GHS(f.paidRevenue)], ['Outstanding', GHS(f.pendingRevenue)], ['Collection rate', `${f.collectionRate}%`]]);
+  y = heading(doc, margin, y, 'Revenue by source');
+  return plainTable(doc, margin, y, ['Source', 'Amount', 'Share'], [
+    ['Rooms', GHS(f.roomRevenue), pct(f.roomRevenue)],
+    ['Food & beverage', GHS(f.fbRevenue), pct(f.fbRevenue)],
+    ['Other services', GHS(f.otherRevenue), pct(f.otherRevenue)],
+    ['Total', GHS(f.totalRevenue), '100.0%']
+  ], true);
 };
 
-// SECTION 3: Operational Performance  
 const generateOperationalPerformance = (doc, margin, hotelData) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 3: OPERATIONAL PERFORMANCE', margin, yPos);
-  yPos += 15;
-  const ops = calculateOperationalMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `Occupancy: ${ops.occupancyRate}% | Guests: ${ops.totalGuests} | Task Completion: ${ops.taskCompletionRate}%`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+  let y = sectionHead(doc, margin, 3, 'Operational performance');
+  const o = calculateOperationalMetrics(hotelData);
+  y = kpiTiles(doc, margin, y, [['Occupancy', `${o.occupancyRate}%`], ['Guests', String(o.totalGuests)], ['Task completion', `${o.taskCompletionRate}%`], ['Service completion', `${o.serviceCompletionRate}%`]]);
+  return plainTable(doc, margin, y, ['Measure', 'Value'], [
+    ['Total rooms', String(o.totalRooms)], ['Occupied', String(o.occupiedRooms)], ['Available', String(o.availableRooms)], ['Under maintenance', String(o.maintenanceRooms)],
+    ['Tasks completed', `${o.completedTasks} of ${o.totalTasks}`], ['Service requests completed', `${o.completedServices} of ${o.totalServices}`]
+  ]);
 };
 
-// SECTION 4: Restaurant Performance
 const generateRestaurantPerformance = (doc, margin, hotelData) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 4: RESTAURANT & F&B PERFORMANCE', margin, yPos);
-  yPos += 15;
+  let y = sectionHead(doc, margin, 4, 'Restaurant & F&B performance');
   const fb = calculateFBMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `F&B Revenue: GHS ${fb.totalRevenue.toLocaleString()} | Orders: ${fb.totalOrders} | Avg Order: GHS ${fb.averageOrderValue}`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+  y = kpiTiles(doc, margin, y, [['F&B revenue', GHS(fb.totalRevenue)], ['Orders', String(fb.totalOrders)], ['Average order', GHS(fb.averageOrderValue)], ['Completion', `${fb.completionRate}%`]]);
+  return plainTable(doc, margin, y, ['Measure', 'Value'], [['Orders taken', String(fb.totalOrders)], ['Orders completed', String(fb.completedOrders)], ['Average order value', GHS(fb.averageOrderValue)], ['Revenue', GHS(fb.totalRevenue)]]);
 };
 
-// SECTION 5: Inventory Performance
 const generateInventoryPerformance = (doc, margin, hotelData) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 5: INVENTORY & SUPPLY CHAIN', margin, yPos);
-  yPos += 15;
-  const inv = calculateInventoryMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `Total Value: GHS ${inv.totalValue.toLocaleString()} | Items: ${inv.totalItems} | Low Stock: ${inv.lowStockItems}`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+  let y = sectionHead(doc, margin, 5, 'Inventory & supply chain');
+  const v = calculateInventoryMetrics(hotelData);
+  y = kpiTiles(doc, margin, y, [['Stock value', GHS(v.totalValue)], ['Items', String(v.totalItems)], ['Low stock', String(v.lowStockItems)], ['Out of stock', String(v.outOfStockItems)]]);
+  return plainTable(doc, margin, y, ['Measure', 'Value'], [['Items tracked', String(v.totalItems)], ['At or below minimum', String(v.lowStockItems)], ['Out of stock', String(v.outOfStockItems)], ['Stock movements in period', String(v.totalTransactions)]]);
 };
 
-// SECTION 6: Human Resources
 const generateHumanResourcesSection = (doc, margin, hotelData) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 6: HUMAN RESOURCES', margin, yPos);
-  yPos += 15;
-  const hr = calculateHRMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `Staff: ${hr.totalStaff} | Staff-to-Room Ratio: ${hr.staffToRoomRatio} | Departments: ${hr.departments}`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+  let y = sectionHead(doc, margin, 6, 'Human resources');
+  const h = calculateHRMetrics(hotelData);
+  y = kpiTiles(doc, margin, y, [['Active staff', String(h.totalStaff)], ['Staff per room', String(h.staffToRoomRatio)], ['Departments', String(h.departments)], ['Scheduled shifts', String(h.scheduledShifts)]]);
+  return plainTable(doc, margin, y, ['Measure', 'Value'], [['Active staff', String(h.totalStaff)], ['Staff-to-room ratio', String(h.staffToRoomRatio)], ['Departments', String(h.departments)], ['Shifts scheduled in period', String(h.scheduledShifts)]]);
 };
 
-// SECTION 7: Guest Experience
 const generateGuestExperienceSection = (doc, margin, hotelData) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 7: GUEST EXPERIENCE', margin, yPos);
-  yPos += 15;
-  const guest = calculateGuestExperienceMetrics(hotelData);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  const text = `Service Requests: ${guest.totalServiceRequests} | Completed: ${guest.completedServices} | Completion Rate: ${guest.serviceCompletionRate}%`;
-  doc.text(text, margin, yPos);
-  return yPos + 20;
+  let y = sectionHead(doc, margin, 7, 'Guest experience');
+  const g = calculateGuestExperienceMetrics(hotelData);
+  y = kpiTiles(doc, margin, y, [['Service requests', String(g.totalServiceRequests)], ['Completed', String(g.completedServices)], ['Completion rate', `${g.serviceCompletionRate}%`]]);
+  return plainTable(doc, margin, y, ['Measure', 'Value'], [['Service requests received', String(g.totalServiceRequests)], ['Completed', String(g.completedServices)], ['Completion rate', `${g.serviceCompletionRate}%`]]);
 };
 
-// SECTION 8: Strategic Initiatives
 const generateStrategicInitiatives = (doc, margin) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 8: STRATEGIC INITIATIVES', margin, yPos);
-  yPos += 15;
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Key strategic initiatives and projects underway', margin, yPos);
-  return yPos + 20;
+  const y = sectionHead(doc, margin, 8, 'Strategic initiatives');
+  return bullets(doc, margin, y, ['Key strategic initiatives and projects underway are listed here by management before the report is issued.']);
 };
 
 // SECTION 9: Risk Management
@@ -713,18 +708,10 @@ const generateForwardOutlook = (doc, margin, hotelData) => {
   return yPos + 20;
 };
 
-// SECTION 13: Appendices
+// Appendices
 const generateAppendices = (doc, margin) => {
-  let yPos = margin;
-  doc.setTextColor(...HOTEL_CONFIG.colors.dark);
-  doc.setFontSize(20);
-  doc.setFont('helvetica', 'bold');
-  doc.text('SECTION 13: APPENDICES', margin, yPos);
-  yPos += 15;
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Supporting documentation and detailed data tables', margin, yPos);
-  return yPos + 20;
+  const y = sectionHead(doc, margin, 9, 'Appendices');
+  return bullets(doc, margin, y, ['Supporting documentation and detailed data tables are available from the system on request.']);
 };
 
 const BoardLevelReport = ({ onComplete }) => {
@@ -1237,7 +1224,7 @@ const BoardLevelReport = ({ onComplete }) => {
   };
 
   // SECTION 2: Financial Performance
-  const generateFinancialPerformance = (doc, margin, startY, hotelData) => {
+  const generateFinancialPerformance = (doc, margin, _startY, hotelData) => {
     let yPos = startY;
     const pageHeight = doc.internal.pageSize.height;
 

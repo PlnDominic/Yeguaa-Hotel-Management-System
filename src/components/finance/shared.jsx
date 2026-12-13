@@ -152,6 +152,7 @@ export const TrialCard = ({ groups, totals, caption, empty = 'No entries in this
 export const ExportBar = ({ targetRef, title, subtitle }) => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const synced = useLastSync();
   const blocks = () => {
     const b = collectBlocks(targetRef.current);
     if (!b.length) { setNote('Nothing to export on this page yet.'); return null; }
@@ -171,6 +172,7 @@ export const ExportBar = ({ targetRef, title, subtitle }) => {
       <button type="button" className="am-export-btn" onClick={print}><i className="fas fa-print" aria-hidden="true" /> Print</button>
       <button type="button" className="am-export-btn" onClick={pdf} disabled={busy}><i className="fas fa-file-pdf" aria-hidden="true" /> {busy ? 'Preparing…' : 'Download PDF'}</button>
       <button type="button" className="am-export-btn" onClick={csv}><i className="fas fa-file-excel" aria-hidden="true" /> Export Excel</button>
+      {synced && <span className="am-live"><i /> Live · updated {synced.toLocaleTimeString('en-GB')}</span>}
       {note && <span className="am-export-note">{note}</span>}
     </div>
   );
@@ -196,14 +198,30 @@ export const useAction = () => {
 };
 
 /** Load once and reload on demand. */
+// Every finance load refreshes itself every 30 seconds and whenever the tab comes back into view, so reports follow what is
+// happening in the hotel without a manual reload. `lastSync` feeds the "Live" stamp.
+const syncListeners = new Set();
+let lastSync = null;
+const markSynced = () => { lastSync = new Date(); syncListeners.forEach((f) => f(lastSync)); };
+export const useLastSync = () => {
+  const [t, setT] = useState(lastSync);
+  useEffect(() => { syncListeners.add(setT); return () => syncListeners.delete(setT); }, []);
+  return t;
+};
 export const useLoad = (loader, deps = []) => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const reload = useCallback(async () => {
-    try { setData(await loader()); setError(null); } catch (e) { setError(e?.message || String(e)); }
+    try { setData(await loader()); setError(null); markSynced(); } catch (e) { setError(e?.message || String(e)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible' && navigator.onLine !== false) reload(); };
+    const id = setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, [reload]);
   return [data, reload, error];
 };
 
