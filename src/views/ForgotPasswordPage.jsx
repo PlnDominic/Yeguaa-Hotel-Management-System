@@ -33,7 +33,7 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden">
+    <div className="borderless-auth relative min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden">
       {/* Theme toggle in top right */}
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
