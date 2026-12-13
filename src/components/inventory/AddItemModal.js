@@ -30,6 +30,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
 
   const [formData, setFormData] = useState(initialFormState);
   const [loading, setLoading] = useState(false);
+  const [stockReason, setStockReason] = useState('');
   const [errors, setErrors] = useState({});
 
   // Generate SKU based on name
@@ -65,6 +66,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
         setFormData(initialFormState);
       }
       setErrors({});
+      setStockReason('');
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [isOpen, itemToEdit]);
@@ -125,6 +127,10 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
       newErrors.current_stock = 'Current stock cannot be negative';
     }
 
+    const stockChanged = canCorrectCost && Number(formData.current_stock || 0) !== Number(itemToEdit.current_stock || 0);
+    if (canCorrectCost && Number(formData.current_stock || 0) < 0) newErrors.current_stock = 'Current stock cannot be negative';
+    if (stockChanged && stockReason.trim().length < 5) newErrors.stock_reason = 'Give a reason for the stock change (at least 5 characters)';
+
     if (formData.unit_cost < 0) {
       newErrors.unit_cost = 'Unit cost cannot be negative';
     }
@@ -155,6 +161,12 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
         : await addInventoryItem(payload);
 
       if (error) return;
+      if (itemToEdit && canCorrectCost && payload.current_stock !== Number(itemToEdit.current_stock || 0)) {
+        const { error: stockError } = await supabase.rpc('inventory_set_stock', { p_id: itemToEdit.id, p_new_qty: payload.current_stock, p_reason: stockReason.trim() });
+        if (stockError) { toast.error(`Item saved, but the stock was not changed: ${stockError.message}`); return; }
+        toast.success('Stock corrected and posted to the ledger');
+        await fetchInventoryItems();
+      }
       // Managers can correct the unit cost of an existing item; the change is logged permanently.
       if (itemToEdit && canCorrectCost && payload.unit_cost !== Number(itemToEdit.unit_cost || 0)) {
         const { error: costError } = await supabase.rpc('inventory_set_unit_cost', { p_id: itemToEdit.id, p_cost: payload.unit_cost });
@@ -275,7 +287,7 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
               <input
                 type="number"
                 name="current_stock"
-                readOnly={!canSetOpeningBalance}
+                readOnly={!canSetOpeningBalance && !canCorrectCost}
                 value={formData.current_stock}
                 onChange={handleChange}
                 min="0"
@@ -286,6 +298,19 @@ const AddItemModal = ({ isOpen, onClose, itemToEdit = null }) => {
               />
               {errors.current_stock && (
                 <p className="mt-1 text-sm text-red-600">{errors.current_stock}</p>
+              )}
+              {canCorrectCost && Number(formData.current_stock || 0) !== Number(itemToEdit.current_stock || 0) && (
+                <div className="mt-2">
+                  <input
+                    type="text"
+                    value={stockReason}
+                    onChange={(e) => setStockReason(e.target.value)}
+                    placeholder="Reason for the stock change (required)"
+                    className={`w-full px-3 py-2 border rounded-md text-sm ${errors.stock_reason ? 'border-red-500' : isDarkMode ? 'border-gray-600 bg-gray-700 text-white' : 'border-gray-300 bg-white'}`}
+                  />
+                  {errors.stock_reason && <p className="mt-1 text-sm text-red-600">{errors.stock_reason}</p>}
+                  <p className="mt-1 text-xs opacity-70">The difference is posted to the ledger at the unit cost and recorded permanently.</p>
+                </div>
               )}
             </div>
 
