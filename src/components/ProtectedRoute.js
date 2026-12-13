@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import usePermission from '../hooks/usePermission';
-import { pageKeyForPath } from '../lib/pageCatalog';
+import { pageKeyForPath, pageByKey } from '../lib/pageCatalog';
 import { toast } from 'react-hot-toast';
 
 /**
@@ -87,7 +87,9 @@ const ProtectedRoute = ({ children }) => {
       return null;
     }
 
-    return pathToPageName[path] || path.charAt(0).toUpperCase() + path.slice(1);
+    // Pages with their own catalog entry (bookings, hr, communications, guest-profiles, operations…) are judged by that entry's name
+    const catalogName = pageByKey(pageKeyForPath(pathname))?.legacy;
+    return pathToPageName[path] || catalogName || path.charAt(0).toUpperCase() + path.slice(1);
   };
 
   useEffect(() => {

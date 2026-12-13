@@ -1,12 +1,8 @@
-// Opens every screen once, one after another, so its data and code are saved on the device while there is a connection.
-// (Not done in hidden frames: the app's security headers forbid framing, on purpose.)
-// The service worker keeps the screens, the read cache keeps the data each screen asks for.
-import { PAGES } from '../lib/pageCatalog';
-import { setStatus } from './index';
+// Background saving for offline use. Never opens pages or shows anything: the service worker keeps the screens,
+// the read cache keeps the data each screen asked for.
 import supabase from '../supabaseClient';
 
 const WARM_EVERY_MS = 24 * 60 * 60 * 1000;
-const PAGE_WAIT_MS = 3500;
 let running = false;
 
 const keyFor = (uid) => `hms-warm-${uid}`;
@@ -17,26 +13,19 @@ export const warmDue = (uid) => {
 };
 
 /**
- * Save every screen for offline use by opening each one in turn (navigate is the router's function), then return to
- * where the person was. Does nothing while offline or if already running.
+ * Quietly save the app's screens and their code on this device while online. Nothing is opened, nothing is shown:
+ * the service worker downloads every page in the background. Screens fill with data as they are visited.
  */
-export const warmOffline = async (uid, navigate, returnTo) => {
+export const warmOffline = async (uid) => {
   if (running || typeof window === 'undefined' || isWarmFrame() || navigator.onLine === false) return;
   running = true;
-  const paths = [...new Set(PAGES.flatMap((p) => p.paths).filter((x) => x !== null && x !== undefined && x !== ''))];
   try {
-    for (let i = 0; i < paths.length; i += 1) {
-      if (navigator.onLine === false) return;
-      setStatus({ warming: { done: i, total: paths.length } });
-      navigate(`/${paths[i]}`);
-      await new Promise((r) => setTimeout(r, PAGE_WAIT_MS));
-    }
+    const reg = await navigator.serviceWorker?.ready;
+    reg?.active?.postMessage({ type: 'PRECACHE' });
     try { localStorage.setItem(keyFor(uid), String(Date.now())); } catch (e) { /* ignore */ }
     await prefetchFolios();
-  } finally {
+  } catch (e) { /* best effort */ } finally {
     running = false;
-    setStatus({ warming: null });
-    navigate(returnTo || '/dashboard');
   }
 };
 

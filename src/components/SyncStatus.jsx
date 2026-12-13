@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { discardEntry, listNeedsAttention, retryEntry } from '../offline';
 import { applyUpdate } from '../offline/registerSW';
 import useOfflineStatus from '../offline/useOfflineStatus';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { isWarmFrame, prefetchFolios, warmDue, warmOffline } from '../offline/warm';
 import { readStoredAuthUser } from '../offline';
 
@@ -65,8 +64,6 @@ const SyncStatus = () => {
   const [showIssues, setShowIssues] = useState(false);
   const [justSynced, setJustSynced] = useState(false);
   const offline = status.forcedOffline || !status.online;
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
 
   // Keep the check-out bills of occupied rooms fresh on this device while online (every 20 minutes).
   useEffect(() => {
@@ -81,7 +78,7 @@ const SyncStatus = () => {
     if (isWarmFrame() || !status.online) return undefined;
     const uid = readStoredAuthUser()?.id;
     if (!uid || !warmDue(uid)) return undefined;
-    const timer = setTimeout(() => warmOffline(uid, navigate, pathname), 20000);   // let the first screen finish loading
+    const timer = setTimeout(() => warmOffline(uid), 20000);   // let the first screen finish loading
     return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the connection comes back, not on every page change
   }, [status.online]);
@@ -105,7 +102,6 @@ const SyncStatus = () => {
           : 'Offline: you can keep working, changes upload when you are back online'
       };
     }
-    if (status.warming) return { tone: 'bg-slate-700', text: `Saving screens for offline use… ${status.warming.done}/${status.warming.total}` };
     if (status.syncing) return { tone: 'bg-blue-600', text: `Syncing ${status.queued || ''} change${status.queued === 1 ? '' : 's'}…`.replace('  ', ' ') };
     if (status.needsAttention > 0) {
       return { tone: 'bg-red-600', text: `${status.needsAttention} change${status.needsAttention === 1 ? '' : 's'} need attention`, action: <button onClick={() => setShowIssues(true)} className="underline">Review</button> };
@@ -119,14 +115,6 @@ const SyncStatus = () => {
 
   return (
     <>
-      {status.warming && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/70 p-4" role="alert" aria-live="polite">
-          <div className="rounded-2xl bg-white p-6 text-center text-slate-900 shadow-2xl">
-            <p className="text-lg font-bold">Saving screens for offline use</p>
-            <p className="mt-1 text-sm text-slate-600">{status.warming.done} of {status.warming.total}. This takes a minute and happens about once a day.</p>
-          </div>
-        </div>
-      )}
       <div className="pointer-events-none fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto z-[60] flex sm:max-w-[calc(100vw-2rem)] flex-col items-stretch sm:items-start gap-2 print:hidden">
         {status.updateAvailable && (
           <div role="status" className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl sm:rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
