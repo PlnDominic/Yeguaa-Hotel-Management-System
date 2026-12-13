@@ -22,6 +22,7 @@ const BillingPage = () => {
   const { theme } = useTheme();
   const { splitParts } = useTaxSettings();
   const { currentUser } = useUser();
+  const isAdminUser = ['admin', 'administrator'].includes(currentUser?.role);
   const isDarkMode = theme === 'dark';
   const { updateRevenueStats } = useRoomReservation();
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
@@ -257,7 +258,12 @@ const BillingPage = () => {
 
   // Handle invoice deletion
   const handleDeleteInvoice = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) {
+    const target = invoices.find(invoice => invoice.id === id);
+    const hasMoney = Boolean(target?.settlement_id) || Number(target?.amountPaid) > 0;
+    const question = hasMoney
+      ? 'This invoice has payments or was settled at check-out. Deleting it removes the bill only: the payments, the check-out settlement and the accounts stay as they are. Delete it?'
+      : 'Are you sure you want to delete this invoice? This action cannot be undone.';
+    if (!window.confirm(question)) {
       return;
     }
 
@@ -720,7 +726,7 @@ const BillingPage = () => {
                                 {can('billing', 'edit') && (
 <button
                                   onClick={() => editInvoice(invoice)}
-                                  disabled={Boolean(invoice.settlement_id)}
+                                  disabled={Boolean(invoice.settlement_id) && !isAdminUser}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                                     ${isDarkMode ? 'bg-indigo-900/30 text-indigo-400 hover:bg-indigo-900/50' : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'}`}
                                   title="Edit Invoice"
@@ -732,7 +738,7 @@ const BillingPage = () => {
                                 {can('billing', 'delete') && (
 <button
                                   onClick={() => handleDeleteInvoice(invoice.id)}
-                                  disabled={Boolean(invoice.settlement_id) || invoice.amountPaid > 0}
+                                  disabled={(Boolean(invoice.settlement_id) || invoice.amountPaid > 0) && !isAdminUser}
                                   className={`rounded-full p-1.5 transition-all duration-200 transform hover:scale-110
                                     ${isDarkMode ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' : 'bg-red-100 text-red-600 hover:bg-red-200'}`}
                                   title="Delete Invoice"

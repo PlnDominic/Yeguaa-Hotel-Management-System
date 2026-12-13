@@ -926,7 +926,7 @@ const InvoiceModal = ({ isOpen, onClose, onCreateInvoice, invoiceToEdit }) => {
         ...(isEditing ? { id: invoiceToEdit.id } : {}), // Include ID if editing
       };
       
-      const result = await saveStayInvoice(invoiceData, invoiceDetails.serviceItems, isEditing ? invoiceToEdit.id : null);
+      const result = await saveStayInvoice(invoiceData, invoiceDetails.serviceItems, isEditing ? invoiceToEdit.id : null, { settled: Boolean(isEditing && invoiceToEdit.settlement_id) });
       const invoiceId = result.id;
       
       // Create the formatted invoice for the parent component
