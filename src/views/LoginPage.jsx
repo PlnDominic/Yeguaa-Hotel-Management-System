@@ -41,26 +41,24 @@ const LoginPage = () => {
     setIsLoading(true);
     setError('');
 
-    // Enhanced logging
-    console.log(`Attempting to login with email: ${formData.email}`);
-
     try {
-      // Try regular Supabase auth
-      console.log("Attempting Supabase auth login...");
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: formData.email,
-        password: formData.password,
+      // Sign in through our own server route: it slows down and locks out password guessing.
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email, password: formData.password }),
       });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.session) throw new Error(result.error || 'Invalid email or password');
 
-      if (authError) {
-        console.error("Auth error details:", authError);
-        throw authError;
-      }
+      const { data, error: authError } = await supabase.auth.setSession({
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token,
+      });
+      if (authError || !data?.user) throw authError || new Error('Sign-in failed. Please try again.');
 
-      console.log("Login successful, user ID:", data.user.id);
 
       // If login is successful, get user profile data
-      console.log("Fetching user profile...");
       const staffUser = await loadStaffUser(data.user).catch(async (profileError) => {
         await supabase.auth.signOut({ scope: 'local' });
         throw profileError;
@@ -70,14 +68,6 @@ const LoginPage = () => {
 
     } catch (err) {
       console.error('Login error:', err);
-
-      // Enhanced error output
-      if (err.message === 'Invalid login credentials') {
-        console.log('This typically means either:');
-        console.log('1. Password is incorrect');
-        console.log('2. User email is not confirmed');
-        console.log('3. User does not exist in Supabase Auth');
-      }
 
       const offline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|network/i.test(err.message || '');
       setError(offline
