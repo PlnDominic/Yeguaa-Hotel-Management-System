@@ -1,4 +1,5 @@
 import StayChangeReasonModal from './StayChangeReasonModal';
+import CancelledDepositsModal, { heldDeposits } from './CancelledDepositsModal';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import { HousekeepingPanel, WaitlistPanel } from './OperationsExtras';
@@ -43,6 +44,7 @@ const ReservationOperationsPage = () => {
   const [availability, setAvailability] = useState({ checkIn: today, checkOut: tomorrow, roomType: 'all' });
   const [availableRooms, setAvailableRooms] = useState([]);
   const [pendingReassign, setPendingReassign] = useState(null);
+  const [settleDepositsFor, setSettleDepositsFor] = useState(null);
   const [selectedReservation, setSelectedReservation] = useState(null);
   const [maintenance, setMaintenance] = useState([]);
   const [ratePlans, setRatePlans] = useState([]);
@@ -95,10 +97,21 @@ const ReservationOperationsPage = () => {
     await refreshData(true);
   };
 
+  // After a cancellation or no-show: if the booking still holds advance deposits, ask straight away whether to refund or keep them.
+  const settleHeldDeposits = async (reservation, status) => {
+    const held = await heldDeposits(reservation.id);
+    if (held.total > 0) {
+      const room = rooms.find((r) => String(r.id) === String(reservation.room_id));
+      setSettleDepositsFor({ ...reservation, status, room_number: room ? room.room_number : reservation.room_number });
+    }
+    return held.total;
+  };
+
   const handleNoShow = async (reservation) => {
     const result = await markNoShow(reservation);
     if (!result.success) return showNotice(result.error, 'error');
-    showNotice(`${reservation.guest_name} marked as a no-show and room released.`);
+    const held = await settleHeldDeposits({ ...reservation, ...(result.data || {}) }, 'No-Show');
+    showNotice(`${reservation.guest_name} marked as a no-show and room released.${held > 0 ? ` GH₵${held.toFixed(2)} in deposits to refund or keep.` : ''}`);
     await refreshData(true);
   };
 
@@ -112,7 +125,8 @@ const ReservationOperationsPage = () => {
     const fee = calculateCancellationFee(reservation, policy);
     const result = await cancelReservation(reservation.id, reason, fee);
     if (!result.success) return showNotice(result.error, 'error');
-    showNotice(`Reservation cancelled${fee ? ` with a GH₵${fee.toFixed(2)} fee` : ''}.`);
+    const held = await settleHeldDeposits({ ...reservation, cancellation_fee: fee }, 'Cancelled');
+    showNotice(`Reservation cancelled${fee ? ` with a GH₵${fee.toFixed(2)} fee` : ''}.${held > 0 ? ` GH₵${held.toFixed(2)} in deposits to refund or keep.` : ''}`);
     await refreshData(true);
   };
 
@@ -177,6 +191,9 @@ const ReservationOperationsPage = () => {
   return (
     <DashboardLayout activeLink="Operations" title="Reservation Operations">
       <div className="space-y-6 pb-10">
+        {settleDepositsFor && (
+          <CancelledDepositsModal reservation={settleDepositsFor} dark={isDarkMode} onClose={() => setSettleDepositsFor(null)} />
+        )}
         {pendingReassign && (
           <StayChangeReasonModal
             summary={pendingReassign.summary}

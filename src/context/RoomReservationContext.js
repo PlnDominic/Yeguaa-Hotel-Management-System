@@ -510,6 +510,8 @@ export const RoomReservationProvider = ({ children }) => {
     const { data, error } = await supabase.from('reservations').delete().eq('id', reservationId).eq('status', 'Cancelled').select('id');
     if (error) {
       const linked = error.code === '23503';
+      // the database says so when the booking still holds a deposit that must be refunded or kept first
+      if (linked && /deposit/i.test(error.message || '')) return { success: false, error: error.message };
       return { success: false, error: linked ? 'This reservation is linked to invoices or other records, so it cannot be deleted.' : formatError(error) };
     }
     if (!data || data.length === 0) return { success: false, error: 'Nothing was deleted. You may not have permission, or the reservation changed.' };

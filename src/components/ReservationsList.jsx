@@ -15,6 +15,7 @@ import { sendReservationConfirmationEmail } from '../services/emailConfirmation'
 import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 import ReservationDepositModal from './ReservationDepositModal';
+import CancelledDepositsModal, { heldDeposits } from './CancelledDepositsModal';
 import useStayRates from '../hooks/useStayRates';
 import { reservationMoney } from '../utils/reservationMoney';
 
@@ -43,18 +44,36 @@ const ReservationsList = () => {
   const [moneyRows, setMoneyRows] = useState({ checkins: [], settlements: [], advances: [] });
   const [depositFor, setDepositFor] = useState(null);
   const [moneyTick, setMoneyTick] = useState(0);
+  // Cancelled / no-show bookings whose deposits still have to be refunded or kept (from list_cancelled_deposits).
+  const [toSettle, setToSettle] = useState([]);
+  const [settleDepositsFor, setSettleDepositsFor] = useState(null);
   useEffect(() => {
     let live = true;
     (async () => {
-      const [c, s, a] = await Promise.all([
+      const [c, s, a, pending] = await Promise.all([
         supabase.from('checkin_records').select('reservation_id, deposit_amount'),
         supabase.from('checkout_settlements').select('reservation_id, total_due, deposit_paid, balance'),
-        supabase.from('reservation_deposits').select('reservation_id, amount'),
+        supabase.from('reservation_deposits').select('reservation_id, amount, applied_checkin_id, outcome'),
+        supabase.rpc('list_cancelled_deposits'),
       ]);
-      if (live) setMoneyRows({ checkins: c.data || [], settlements: s.data || [], advances: a.data || [] });
+      if (!live) return;
+      setMoneyRows({ checkins: c.data || [], settlements: s.data || [], advances: a.data || [] });
+      setToSettle(Array.isArray(pending.data) ? pending.data : []);
     })();
     return () => { live = false; };
   }, [reservations, moneyTick]);
+  // Advance deposits a booking still holds: not applied to a stay, not refunded, not kept as a fee.
+  const heldAdvance = (reservationId) => moneyRows.advances
+    .filter((a) => String(a.reservation_id) === String(reservationId) && !a.applied_checkin_id && !a.outcome)
+    .reduce((t, a) => t + Number(a.amount || 0), 0);
+  const isGone = (status) => /cancel|no[\s_-]*show/i.test(status || '');
+  // `known` (the row, the server's list, or the new status just set) wins over this screen's copy, which may predate the cancellation.
+  const openDepositSettlement = (reservationId, known = {}) => {
+    const found = reservations.find((r) => String(r.id) === String(reservationId)) || {};
+    const merged = { ...found, ...known, id: reservationId };
+    const room = rooms.find((r) => String(r.id) === String(merged.room_id));
+    setSettleDepositsFor({ ...merged, room_number: room ? room.room_number : merged.room_number });
+  };
   const ghs = (v) => `GH₵${Number(v || 0).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -174,8 +193,12 @@ const ReservationsList = () => {
   };
 
   const handleCancelReservation = async (id) => {
-    // Confirm before cancellation
-    if (!window.confirm("Are you sure you want to cancel this reservation?")) {
+    // Confirm before cancellation; a booking holding a deposit says so, because the money has to be refunded or kept next
+    const held = heldAdvance(id);
+    const prompt = held > 0
+      ? `This booking holds ${ghs(held)} in advance deposits. After cancelling you will be asked to refund it or keep it as a cancellation fee.\n\nCancel this reservation?`
+      : "Are you sure you want to cancel this reservation?";
+    if (!window.confirm(prompt)) {
       return;
     }
 
@@ -186,6 +209,10 @@ const ReservationsList = () => {
           text: "Reservation cancelled successfully",
           type: "success"
         });
+        // Check the server (not just this screen's copy) for deposits the cancelled booking still holds
+        const deposits = await heldDeposits(id);
+        if (deposits.total > 0 || held > 0) openDepositSettlement(id, { status: 'Cancelled' });
+        setMoneyTick((t) => t + 1);
 
         // Update the animation state to fade out the item
         setAnimatedItems(prev => ({
@@ -1101,6 +1128,26 @@ const ReservationsList = () => {
   return (
     <div className="reservations-list-wrapper">
       {/* Advanced Filter Panel */}
+      {toSettle.length > 0 && (
+        <div className="am-raised mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+          <p className="font-semibold">
+            <i className="fas fa-triangle-exclamation mr-2" aria-hidden="true"></i>
+            {toSettle.length === 1 ? '1 cancelled or no-show booking still holds' : `${toSettle.length} cancelled or no-show bookings still hold`}{' '}
+            {ghs(toSettle.reduce((t, r) => t + Number(r.amount || 0), 0))} in deposits. Refund each one or keep it as a cancellation fee.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {toSettle.slice(0, 8).map((r) => (
+              <button key={r.reservation_id} type="button"
+                onClick={() => openDepositSettlement(r.reservation_id, { guest_name: r.guest_name, status: r.status })}
+                className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100">
+                {r.guest_name || 'Booking'} · {r.status} · {ghs(r.amount)}
+              </button>
+            ))}
+            {toSettle.length > 8 && <span className="self-center text-xs">and {toSettle.length - 8} more</span>}
+          </div>
+        </div>
+      )}
+
       <div className="filter-panel am-raised">
         <div className="search-container">
           <div className="search-input-group">
@@ -1351,9 +1398,13 @@ const ReservationsList = () => {
                     <RowActions
                       primary={(reservation.status === 'Reserved' || reservation.status === 'Confirmed') && can('reservations', 'edit')
                         ? { label: checkingInId === reservation.id ? 'Checking in…' : 'Check in', disabled: checkingInId !== null, onClick: () => handleCheckIn(reservation) }
-                        : { label: 'View', onClick: () => handleViewReservation(reservation) }}
+                        : isGone(reservation.status) && heldAdvance(reservation.id) > 0
+                          ? { label: 'Refund or keep deposit', onClick: () => openDepositSettlement(reservation.id, reservation) }
+                          : { label: 'View', onClick: () => handleViewReservation(reservation) }}
                       items={[
                         { label: 'View details', icon: 'fa-eye', onClick: () => handleViewReservation(reservation) },
+                        isGone(reservation.status) && moneyRows.advances.some((a) => String(a.reservation_id) === String(reservation.id))
+                          ? { label: 'Deposits', icon: 'fa-hand-holding-dollar', onClick: () => openDepositSettlement(reservation.id, reservation) } : null,
                         can('reservations', 'edit') && !/^(checked|cancel|no[\s_-]*show)/i.test(reservation.status || '') ? { label: 'Take deposit', icon: 'fa-money-bill', onClick: () => setDepositFor(reservation) } : null,
                         can('reservations', 'edit') ? { label: 'Edit reservation', icon: 'fa-pen', onClick: () => handleEditReservation(reservation) } : null,
                         reservation.status === 'Cancelled'
@@ -1367,6 +1418,15 @@ const ReservationsList = () => {
             </tbody>
           </table>
         </div>
+      )}
+
+      {settleDepositsFor && (
+        <CancelledDepositsModal
+          reservation={settleDepositsFor}
+          dark={isDarkMode}
+          onClose={() => setSettleDepositsFor(null)}
+          onChanged={() => setMoneyTick((t) => t + 1)}
+        />
       )}
 
       {depositFor && (

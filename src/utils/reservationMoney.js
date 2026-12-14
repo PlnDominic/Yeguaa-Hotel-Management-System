@@ -20,9 +20,10 @@ function reservationMoney(res, { checkins = [], settlements = [], stayTypes = []
   const nights = nightsFor(res, stayTypes);
   const total = /cancel|no[\s_-]*show/.test(status) ? num(res.cancellation_fee) : num(res.room_price) * nights;
   const mine = (r) => r.reservation_id != null && String(r.reservation_id) === String(res.id);
-  // the deposit taken at the desk plus anything paid before arrival
+  // the deposit taken at the desk plus anything paid before arrival (a deposit refunded after a cancellation no longer counts;
+  // one kept as a cancellation fee does, against that fee)
   const deposit = checkins.filter(mine).reduce((t, c) => t + num(c.deposit_amount), 0)
-    + advances.filter(mine).reduce((t, d) => t + num(d.amount), 0);
+    + advances.filter((d) => mine(d) && d.outcome !== 'refunded').reduce((t, d) => t + num(d.amount), 0);
   return { total: r2(total), deposit: r2(deposit), balance: r2(Math.max(0, total - deposit)), settled: false };
 }
 

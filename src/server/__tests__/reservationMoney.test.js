@@ -28,3 +28,9 @@ test('deposits paid before arrival count towards the deposit', () => {
   const m = reservationMoney(res, { advances: [{ reservation_id: 'r1', amount: 200 }, { reservation_id: 'r1', amount: 50 }, { reservation_id: 'z', amount: 9 }], checkins: [{ reservation_id: 'r1', deposit_amount: 100 }] });
   assert.deepEqual(m, { total: 600, deposit: 350, balance: 250, settled: false });
 });
+
+test('a deposit refunded after a cancellation no longer counts; one kept as a cancellation fee does', () => {
+  const gone = { ...res, status: 'Cancelled', cancellation_fee: 100 };
+  const advances = [{ reservation_id: 'r1', amount: 200, outcome: 'refunded' }, { reservation_id: 'r1', amount: 100, outcome: 'forfeited' }];
+  assert.deepEqual(reservationMoney(gone, { advances }), { total: 100, deposit: 100, balance: 0, settled: false });
+});
