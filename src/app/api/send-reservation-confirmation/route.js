@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { limitRequest } from '@/server/rateLimit';
 import { authorize } from '@/server/auth';
-import { sendStayNotifications } from '@/server/emailService';
+import { sendStayNotifications, emailFailureHint } from '@/server/emailService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,6 +32,7 @@ export async function POST(request) {
     if (!result.guest.success || !result.hotel.success) {
       console.error('Stay notification delivery failed', { guest: result.guest.error, hotel: result.hotel.error });
       return NextResponse.json({ success: false, error: 'One or more notification emails could not be sent',
+        hint: emailFailureHint(result.guest.error || result.hotel.error),
         guestSent: result.guest.success && !result.guest.skipped, hotelSent: result.hotel.success && !result.hotel.skipped }, { status: 502 });
     }
     return NextResponse.json({ success: true, message: 'Notification emails sent',

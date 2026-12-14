@@ -435,7 +435,7 @@ export const RoomReservationProvider = ({ children }) => {
         nights: Math.max(1, Math.ceil((new Date(reservationData.check_out_date) - new Date(reservationData.check_in_date)) / 86400000) || 1),
         reference: String(data.id).slice(0, 8).toUpperCase(),
       }).then(result => {
-        if (!result.success) toast.error('Reservation saved, but one or more notification emails failed.');
+        if (!result.success) toast.error(`Reservation saved, but one or more notification emails failed.${result.hint ? ` ${result.hint}` : ''}`);
       });
 
       return { success: true, data };

@@ -14,7 +14,7 @@ export async function sendReservationConfirmationEmail(details) {
       body: JSON.stringify(details),
     });
     const body = await res.json().catch(() => ({}));
-    return { success: !!body.success, skipped: !!body.skipped, error: body.error };
+    return { success: !!body.success, skipped: !!body.skipped, error: body.error, hint: body.hint };
   } catch (e) {
     if (e instanceof TypeError) return later();   // network failure
     return { success: false, error: e.message };

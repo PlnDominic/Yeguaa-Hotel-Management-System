@@ -382,6 +382,15 @@ const sendReservationConfirmation = async ({ kind = 'reservation', email, guestN
   }
 };
 
+// A short, safe hint for staff about why a notification email failed (never includes passwords).
+const emailFailureHint = (message) => {
+  const m = String(message || '');
+  if (/not configured|credentials/i.test(m)) return 'Email is not set up: add EMAIL_USER and EMAIL_PASSWORD on the server.';
+  if (/invalid login|username and password not accepted|535|authentication/i.test(m)) return 'The email account rejected the login. For Gmail use an App Password, not the normal password.';
+  if (/ENOTFOUND|ECONN|ETIMEDOUT|timeout/i.test(m)) return 'The email server could not be reached. Try again shortly.';
+  return 'The email service refused the message. Check the server log for details.';
+};
+
 const sendStayNotifications = async (details, sendGuest = sendReservationConfirmation, sendHotel = sendAlertEmail) => {
   const kind = details.kind || 'reservation';
   const guestEmail = String(details.email || '').trim();
@@ -414,6 +423,7 @@ const sendStayNotifications = async (details, sendGuest = sendReservationConfirm
 };
 
 module.exports = {
+  emailFailureHint,
   sendApprovalEmail,
   sendAlertEmail,
   sendReportEmail,
