@@ -37,11 +37,14 @@ async function handleLogin(headers, payload, deps = defaultDeps()) {
 
   // With the database lock a wrong guess is counted there; otherwise fall back to a per-instance counter.
   let wait = 0;
+  let dbOk = false;
   if (deps.db) {
     const { data, error } = await deps.db.rpc('login_lock_remaining', { p_identity: email });
-    if (error) return { status: 503, body: { success: false, error: 'Sign-in is temporarily unavailable. Try again shortly.' } };
-    wait = Number(data) || 0;
-  } else {
+    if (error) console.error('Login lock check failed (is migration 20261228_login_protection.sql run?):', error.message);
+    else { dbOk = true; wait = Number(data) || 0; }
+  }
+  if (!dbOk) {
+    // No database lock available: keep guessing slow with a per-instance counter instead of blocking everyone.
     const mem = checkLimit(`login-id|${email}`, 8, 15 * 60 * 1000);
     if (!mem.ok) wait = mem.retryAfter;
   }
@@ -50,12 +53,12 @@ async function handleLogin(headers, payload, deps = defaultDeps()) {
   const { session, error } = await deps.signIn(email, password);
   if (error || !session) {
     // When the Supabase Auth hook is on it already counts this failure; set LOGIN_HOOK_ENABLED=true to avoid counting twice.
-    if (deps.db && process.env.LOGIN_HOOK_ENABLED !== 'true') await deps.db.rpc('login_record', { p_identity: email, p_ip: ip, p_ok: false });
+    if (dbOk && process.env.LOGIN_HOOK_ENABLED !== 'true') await deps.db.rpc('login_record', { p_identity: email, p_ip: ip, p_ok: false });
     await deps.pause(700 + Math.floor(Math.random() * 400));
     const unconfirmed = /not confirmed/i.test(error?.message || '');
     return { status: 401, body: { success: false, error: unconfirmed ? 'Confirm your email address first.' : GENERIC } };
   }
-  if (deps.db && process.env.LOGIN_HOOK_ENABLED !== 'true') await deps.db.rpc('login_record', { p_identity: email, p_ip: ip, p_ok: true });
+  if (dbOk && process.env.LOGIN_HOOK_ENABLED !== 'true') await deps.db.rpc('login_record', { p_identity: email, p_ip: ip, p_ok: true });
   return { status: 200, body: { success: true, session: { access_token: session.access_token, refresh_token: session.refresh_token } } };
 }
 

@@ -73,3 +73,10 @@ test('empty or oversized input is refused before anything is tried', async () =>
   assert.equal((await handleLogin(H, { email: 'a@x.com', password: 'x'.repeat(300) }, d)).status, 400);
   assert.equal(d.log.signIns, 0);
 });
+
+test('if the lock functions are missing, sign-in still works (with the per-instance limit)', async () => {
+  const d = makeDeps();
+  d.db = { rpc: async () => ({ data: null, error: { message: 'function not found' } }) };
+  const r = await handleLogin(H, { email: 'a@x.com', password: 'Right-pass-1' }, d);
+  assert.equal(r.status, 200);
+});
