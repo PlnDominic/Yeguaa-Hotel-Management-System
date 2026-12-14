@@ -74,7 +74,7 @@ const CashPage = () => {
     run(async () => {
       const path = await uploadReceipt(pv.file, s.user?.id);
       return supabase.from('petty_cash_vouchers').insert({ float_id: pv.float_id, account_id: pv.account_id, amount: Number(pv.amount), payee: pv.payee, description: pv.description, receipt_path: path });
-    }, 'Voucher recorded. Amounts above the limit wait for a manager.').then((r) => { if (r) { setPv({ ...pv, amount: '', payee: '', description: '', file: null }); reloadVouchers(); reloadBalances(); } });
+    }, 'Voucher recorded. It waits for a manager or admin to approve it before any cash is paid out.').then((r) => { if (r) { setPv({ ...pv, amount: '', payee: '', description: '', file: null }); reloadVouchers(); reloadBalances(); } });
   };
   const decide = (table, row, status, reload) => {
     const note = window.prompt(status === 'approved' ? 'Note (optional)' : 'Why is it rejected?', '');
