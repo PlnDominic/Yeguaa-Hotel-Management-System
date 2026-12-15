@@ -383,6 +383,7 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, units, theme, tone
         <span className={`text-lg sm:text-xl font-bold tabular-nums ${dark ? 'text-green-400' : 'text-green-600'}`}>₵{Number(item.price).toFixed(2)}</span>
         <div className="flex flex-wrap justify-end gap-1">
           {unavailable && <span className={badge('red')}>Unavailable</span>}
+          {item.station === 'kitchen' && <span className={badge('purple')} title="Orders go to the Kitchen page">Kitchen</span>}
           {item.inventory_item_id && (units === undefined
             ? <span className={badge('blue')} title="Sales reduce stock">Stock</span>
             : <span className={badge(units < 1 ? 'red' : 'blue')} title="Left in stock">{units < 1 ? 'Out of stock' : `${Math.floor(units / (Number(item.inventory_quantity_needed) || 1))} left`}</span>)}
