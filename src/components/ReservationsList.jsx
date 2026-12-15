@@ -11,7 +11,7 @@ import supabase from '../supabaseClient';
 import ReservationViewModal from './ReservationViewModal';
 import ReservationEditModal from './ReservationEditModal';
 import { sendSmsNotification } from '../services/smsService';
-import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
+import { sendReservationConfirmationEmail, emailFailureText } from '../services/emailConfirmation';
 import { isRoomReady } from '../services/operationsService';
 import CheckoutSettlementModal from './CheckoutSettlementModal';
 import ReservationDepositModal from './ReservationDepositModal';
@@ -275,7 +275,7 @@ const ReservationsList = () => {
             adults: reservation.adults, children: reservation.children,
             nights: Math.max(1, Math.ceil((new Date(reservation.check_out_date) - new Date(reservation.check_in_date)) / 86400000) || 1),
             reference: String(checkedIn.reservation_id).slice(0, 8).toUpperCase(),
-          }).then(result => { if (!result.success) setToastMessage({ text: 'Guest checked in, but a notification email failed.', type: 'error' }); });
+          }).then(result => { if (!result.success) setToastMessage({ text: `Guest checked in, but a notification email failed: ${emailFailureText(result)}`, type: 'error' }); });
 
         alert('Guest checked in successfully and moved to Guest Directory!');
       } catch (error) {
