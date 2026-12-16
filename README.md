@@ -259,3 +259,11 @@ The Reservations tab has Deposit, Total and Balance columns, and each reservatio
 Run `supabase/run_in_supabase_20261122_to_20261209.sql` (or just `20261209_reservation_deposits.sql` if the earlier ones are in).
 - **Take deposit** (Reservations → row menu) records money received before the guest arrives: amount, method and, for card/mobile money/bank, the payment reference. It is a normal receipt (department Deposit, credited to 2200 guest deposits), so it shows in cash-up. At check-in the advance deposits are attached to the check-in record and the check-out folio deducts them together with any deposit taken at the desk. The Deposit column counts both. Deposits can only be taken before arrival, and for reservations that are not cancelled.
 - **Live stock:** bar menu cards show "N left" (amber at 5 or fewer, red "Out of stock" at 0). The number drops as items go into the order and as anyone sells them (realtime on `department_stock`, with a 20 second refresh as fallback). Only items linked to an inventory item show a number.
+
+## Daily sales and stock report
+Bar & Restaurant → **Daily Report** (administrators, managers, the F&B manager and the accountant). No SQL migration is needed.
+- Pick a business day to see **drinks sold** and **food sold**, each with every item's quantity, unit price and amount, the number of orders and how much is still unpaid (unpaid orders are included in the totals; cancelled orders and lines are left out).
+- A line is **food** when its menu item is *Served from* Kitchen, otherwise it counts as a drink, the same split as the Bar and Kitchen columns on End of Day. Items in food categories that are still set to Bar are named in a warning (run `20261232_kitchen_food_stations.sql` or change them in Menu Management).
+- Under it, the **stock sheet at the end of the day** for every bar and restaurant stock location (opening, received, sold, moved out, closing, counted, variance) with totals and closing stock at cost. Counts are still entered on the End of Day tab.
+- **Print** gives an A4 sheet with signature lines; **Excel** downloads a summary, Drinks, Food and one sheet per stock location.
+- Code: `src/components/restaurant/DailySalesReport.jsx`, `src/utils/salesReport.js` (totals, tested by `src/server/__tests__/salesReport.test.js`), `src/utils/salesReportPrint.js`.
