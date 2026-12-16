@@ -199,7 +199,7 @@ const GuestsPage = () => {
         if (selectedGuest) {
             const result = await deleteGuest(selectedGuest.id);
             if (!result.success) {
-                toast.error(result.error || 'Could not delete guest');
+                toast.error(result.error?.message || (typeof result.error === 'string' ? result.error : '') || 'Could not delete guest');
                 return;
             }
 

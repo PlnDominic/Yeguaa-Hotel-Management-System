@@ -5,6 +5,7 @@ const { join } = require('node:path');
 const { PGlite } = require(process.env.PGLITE_TEST_MODULE || '@electric-sql/pglite');
 
 const migration = readFileSync(join(__dirname, '../migrations/20261118_permanent_guest_deletion.sql'), 'utf8');
+const scopeMigration = readFileSync(join(__dirname, '../migrations/20261230_guest_delete_scope.sql'), 'utf8');
 const guestId = '10000000-0000-0000-0000-000000000001';
 const fixture = `
 CREATE ROLE anon; CREATE ROLE authenticated;
@@ -69,6 +70,7 @@ test('permanent guest deletion in PostgreSQL', async (t) => {
   try {
     await db.exec(fixture);
     await db.exec(migration);
+    await db.exec(scopeMigration);
     const count = async (table) => Number((await db.query(`SELECT count(*) AS total FROM ${table}`)).rows[0].total);
     await t.test('rejects unauthenticated and non-admin callers', async () => {
       await assert.rejects(db.query('SELECT permanently_delete_guest($1)', [guestId]), /administrator/);
@@ -87,14 +89,17 @@ test('permanent guest deletion in PostgreSQL', async (t) => {
       assert.equal((await db.query("SELECT tgenabled FROM pg_trigger WHERE tgname = 'protect_audit'")).rows[0].tgenabled, 'O');
       await db.exec('DROP TABLE unsupported_child;');
     });
-    await t.test('erases linked records while preserving another guest', async () => {
+    await t.test('erases only the selected guest and its own records', async () => {
       const result = (await db.query('SELECT permanently_delete_guest($1) AS result', [guestId])).rows[0].result;
       assert.equal(result.success, true);
-      assert.equal(result.deleted_guest_ids.length, 2);
-      for (const table of ['guest_preferences', 'guest_notes', 'invoices', 'invoice_items', 'checkin_records',
+      assert.deepEqual(result.deleted_guest_ids, [guestId]);
+      for (const table of ['guest_preferences', 'invoices', 'invoice_items', 'checkin_records',
         'checkout_settlements', 'payments', 'gl_journals', 'gl_lines', 'bank_statement_lines', 'red_flags',
         'red_flag_alerts', 'lifecycle_sms_events', 'sms_logs', 'notifications']) assert.equal(await count(table), 0, table);
-      for (const table of ['guests', 'reservations', 'guest_profiles', 'audit_log']) assert.equal(await count(table), 1, table);
+      assert.equal(await count('guests'), 2); // the other guest and the earlier stay that only shares an email
+      assert.equal(await count('guest_profiles'), 2); // the shared e-mail profile is kept for the earlier stay
+      assert.equal(await count('guest_notes'), 1);
+      for (const table of ['reservations', 'audit_log']) assert.equal(await count(table), 1, table);
       assert.equal((await db.query('SELECT status FROM rooms WHERE id = 201')).rows[0].status, 'Available');
       assert.equal((await db.query('SELECT status FROM rooms WHERE id = 202')).rows[0].status, 'Occupied');
       assert.equal((await db.query("SELECT tgenabled FROM pg_trigger WHERE tgname = 'audit_guest_delete'")).rows[0].tgenabled, 'O');
@@ -106,10 +111,10 @@ test('permanent guest deletion in PostgreSQL', async (t) => {
         INSERT INTO guest_notes VALUES ('name-note', 'n:ama mensah');
         INSERT INTO reservations VALUES ('name-booking', 'Mensah Ama', '', '', 201, 'Reserved');`);
       await db.query('SELECT permanently_delete_guest($1)', [guestId]);
-      assert.equal(await count('guests'), 1);
+      assert.equal(await count('guests'), 2);
       assert.equal(await count('reservations'), 1);
-      assert.equal(await count('guest_profiles'), 1);
-      assert.equal(await count('guest_notes'), 0);
+      assert.equal(await count('guest_profiles'), 2);
+      assert.equal(await count('guest_notes'), 1);
     });
   } finally {
     await db.close();
