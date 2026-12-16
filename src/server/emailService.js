@@ -3,6 +3,15 @@
 
 const nodemailer = require('nodemailer');
 
+// Credit line added to the footer of the reservation emails.
+const DEVELOPER_NAME = 'Ecstasy Technologies';
+const DEVELOPER_URL = 'https://www.ecstasytechnologies.com';
+const developerLineHtml = `<div style="margin-top:6px">Developed by: <a href="${DEVELOPER_URL}" style="color:#9a9aa0;text-decoration:underline">${DEVELOPER_NAME}</a></div>`;
+const withDeveloperCredit = (html) => (String(html).includes(DEVELOPER_URL) ? String(html)
+  : String(html).includes('</body>') ? String(html).replace('</body>', `<div style="margin:12px 24px;font-size:12px;color:#9a9aa0">Developed by: <a href="${DEVELOPER_URL}" style="color:#9a9aa0;text-decoration:underline">${DEVELOPER_NAME}</a></div></body>`)
+    : `${html}<div style="margin-top:12px;font-size:12px;color:#9a9aa0">Developed by: <a href="${DEVELOPER_URL}" style="color:#9a9aa0;text-decoration:underline">${DEVELOPER_NAME}</a></div>`);
+const developerLineText = `Developed by: ${DEVELOPER_NAME} (${DEVELOPER_URL})`;
+
 // Create reusable transporter
 const createTransporter = () => {
   // Check if email credentials are configured
@@ -192,6 +201,7 @@ const sendApprovalEmail = async ({ email, fullName, setupLink, hotelName = 'Yegu
             <div class="footer">
               <p><strong>This is an automated email. Please do not reply to this message.</strong></p>
               <p>&copy; ${new Date().getFullYear()} ${hotelName}. All rights reserved.</p>
+              <p>Developed by: <a href="${DEVELOPER_URL}" style="color:inherit;text-decoration:underline">${DEVELOPER_NAME}</a></p>
             </div>
           </div>
         </body>
@@ -222,6 +232,7 @@ ${hotelName} Administration Team
 ---
 This is an automated email. Please do not reply to this message.
 © ${new Date().getFullYear()} ${hotelName}. All rights reserved.
+${developerLineText}
     `;
 
     // Send email
@@ -278,7 +289,9 @@ const sendAlertEmail = async ({ to, subject, text, html }) => {
     if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
     const info = await transporter.sendMail({
       from: `"Yeguaa Hotel Management System" <${process.env.EMAIL_USER}>`,
-      to, subject, text, ...(html ? { html } : {}),
+      to, subject,
+      text: String(text || '').includes(DEVELOPER_URL) ? text : `${text || ''}\n\n${developerLineText}`,
+      ...(html ? { html: withDeveloperCredit(html) } : {}),
     });
     return { success: true, messageId: info.messageId };
   } catch (error) {
@@ -297,12 +310,12 @@ const sendReportEmail = async ({ to, reportName, filename, pdfBase64, note, sent
     if (!transporter) return { success: false, skipped: true, error: 'Email service not configured' };
     const hotel = process.env.HOTEL_NAME || 'Yeguaa Hotel';
     const name = reportName || 'Report';
-    const text = `${hotel} - ${name}\n\n${note ? note + '\n\n' : ''}The report is attached as a PDF.${sentBy ? `\n\nShared by ${sentBy}.` : ''}`;
+    const text = `${hotel} - ${name}\n\n${note ? note + '\n\n' : ''}The report is attached as a PDF.${sentBy ? `\n\nShared by ${sentBy}.` : ''}\n\n${developerLineText}`;
     const html = `<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f5f7;font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1c1c1e">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">
 <div style="background:#FA243C;color:#fff;padding:28px 30px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">${esc(hotel)}</div><h1 style="margin:6px 0 0;font-size:24px">${esc(name)}</h1></div>
 <div style="padding:28px 30px"><p style="margin:0 0 14px">Please find the report attached as a PDF.</p>${note ? `<p style="margin:0 0 14px;white-space:pre-wrap">${esc(note)}</p>` : ''}${sentBy ? `<p style="margin:0;color:#6b6b70">Shared by ${esc(sentBy)}</p>` : ''}</div>
-<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)} &middot; Confidential</div></div></body></html>`;
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)} &middot; Confidential${developerLineHtml}</div></div></body></html>`;
     const info = await transporter.sendMail({
       from: `"Yeguaa Hotel Management System" <${process.env.EMAIL_USER}>`,
       to, subject: `${hotel} report: ${name}`, text, html,
@@ -327,12 +340,6 @@ const KINDS = {
 };
 
 /** Guest email for a booking, check-in or check-out (kind). Returns { success, skipped?, error? } and never throws. */
-// Credit line added to the footer of the reservation emails.
-const DEVELOPER_NAME = 'Ecstasy Technologies';
-const DEVELOPER_URL = 'https://www.ecstasytechnologies.com';
-const developerLineHtml = `<div style="margin-top:6px">Developed by: <a href="${DEVELOPER_URL}" style="color:#9a9aa0;text-decoration:underline">${DEVELOPER_NAME}</a></div>`;
-const developerLineText = `Developed by: ${DEVELOPER_NAME} (${DEVELOPER_URL})`;
-
 const sendReservationConfirmation = async ({ kind = 'reservation', email, guestName, roomNumber, roomType, checkInDate, checkOutDate, adults, children, roomPrice, nights, reference, totalCharges, balance }) => {
   try {
     const mail = KINDS[kind];

@@ -22,3 +22,22 @@ test('reservation emails carry the developer credit with its link', async () => 
   assert.match(sent[0].text, /Developed by: Ecstasy Technologies/);
   delete process.env.HOTEL_NOTIFICATION_EMAIL;
 });
+
+test('staff approval, director report and alert emails carry the developer credit (HTML and text)', async () => {
+  const nodemailer = require('nodemailer');
+  const original = nodemailer.createTransport;
+  const out = [];
+  nodemailer.createTransport = () => ({ sendMail: async (m) => { out.push(m); return { messageId: 'x' }; } });
+  process.env.EMAIL_USER = 'a@b.c'; process.env.EMAIL_PASSWORD = 'x';
+  try {
+    const mail = require('../emailService');
+    await mail.sendApprovalEmail({ email: 's@x.com', fullName: 'Kofi', setupLink: 'https://l' });
+    await mail.sendReportEmail({ to: 'd@x.com', reportName: 'R', pdfBase64: 'QQ==' });
+    await mail.sendAlertEmail({ to: 'a@x.com', subject: 's', text: 't', html: '<html><body><p>x</p></body></html>' });
+    assert.equal(out.length, 3);
+    for (const m of out) {
+      assert.match(m.html, /href="https:\/\/www\.ecstasytechnologies\.com"[^>]*>Ecstasy Technologies<\/a>/);
+      assert.match(m.text, /Developed by: Ecstasy Technologies/);
+    }
+  } finally { nodemailer.createTransport = original; delete process.env.EMAIL_USER; delete process.env.EMAIL_PASSWORD; }
+});
