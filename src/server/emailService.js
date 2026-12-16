@@ -327,6 +327,12 @@ const KINDS = {
 };
 
 /** Guest email for a booking, check-in or check-out (kind). Returns { success, skipped?, error? } and never throws. */
+// Credit line added to the footer of the reservation emails.
+const DEVELOPER_NAME = 'Ecstasy Technologies';
+const DEVELOPER_URL = 'https://www.ecstasytechnologies.com';
+const developerLineHtml = `<div style="margin-top:6px">Developed by: <a href="${DEVELOPER_URL}" style="color:#9a9aa0;text-decoration:underline">${DEVELOPER_NAME}</a></div>`;
+const developerLineText = `Developed by: ${DEVELOPER_NAME} (${DEVELOPER_URL})`;
+
 const sendReservationConfirmation = async ({ kind = 'reservation', email, guestName, roomNumber, roomType, checkInDate, checkOutDate, adults, children, roomPrice, nights, reference, totalCharges, balance }) => {
   try {
     const mail = KINDS[kind];
@@ -367,8 +373,8 @@ const sendReservationConfirmation = async ({ kind = 'reservation', email, guestN
 <p style="margin:0 0 20px">${esc(mail.intro(hotel))}</p>
 <table style="width:100%;border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;color:#6b6b70;width:38%">${esc(k)}</td><td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600">${esc(v)}</td></tr>`).join('')}</table>
 <p style="margin:22px 0 0;color:#6b6b70;font-size:14px">${esc(footer)}</p></div>
-<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)}</div></div></body></html>`;
-    const text = `Dear ${guestName},\n\n${mail.text} (${hotel})\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${footer}\n\n${hotel}`;
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotel)}${developerLineHtml}</div></div></body></html>`;
+    const text = `Dear ${guestName},\n\n${mail.text} (${hotel})\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${footer}\n\n${hotel}\n${developerLineText}`;
 
     const info = await transporter.sendMail({
       from: `"${hotel}" <${process.env.EMAIL_USER}>`,
@@ -403,7 +409,7 @@ const sendStayNotifications = async (details, sendGuest = sendReservationConfirm
       const label = kind === 'reservation' ? 'New reservation' : 'Guest checked in';
       const text = [label, '', `Guest: ${details.guestName}`, `Room: ${details.roomNumber || 'Not assigned'}`,
         `Check-in: ${fmtDay(details.checkInDate)}`, `Check-out: ${fmtDay(details.checkOutDate)}`,
-        `Reference: ${details.reference || 'Not provided'}`, `Guest email: ${guestEmail || 'Not provided'}`].join('\n');
+        `Reference: ${details.reference || 'Not provided'}`, `Guest email: ${guestEmail || 'Not provided'}`, '', developerLineText].join('\n');
       const hotelName = process.env.HOTEL_NAME || 'Yeguaa Hotel';
       const rows = [
         ['Guest', details.guestName], ['Room', details.roomNumber || 'Not assigned'],
@@ -415,7 +421,7 @@ const sendStayNotifications = async (details, sendGuest = sendReservationConfirm
 <div style="background:#FA243C;color:#fff;padding:28px 30px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">${esc(hotelName)}</div><h1 style="margin:6px 0 0;font-size:24px">${esc(label)}</h1></div>
 <div style="padding:28px 30px"><p style="margin:0 0 20px">${kind === 'checked_in' ? 'A guest has checked in. Here are the stay details.' : 'A new reservation has been made. Here are the booking details.'}</p>
 <table style="width:100%;border-collapse:collapse">${rows.map(([key, value]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;color:#6b6b70;width:38%">${esc(key)}</td><td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600">${esc(value)}</td></tr>`).join('')}</table></div>
-<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotelName)}</div></div></body></html>`;
+<div style="background:#1c1c1e;color:#9a9aa0;padding:16px 30px;font-size:12px">&copy; ${new Date().getFullYear()} ${esc(hotelName)}${developerLineHtml}</div></div></body></html>`;
       hotel = await sendHotel({ to: hotelEmail, subject: `${label} - ${hotelName}`, text, html });
     }
   }
