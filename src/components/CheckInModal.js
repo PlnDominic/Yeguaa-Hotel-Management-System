@@ -5,7 +5,7 @@ import { useRoomReservation } from '../context/RoomReservationContext';
 import { StepModal, Step, Field, RoomCards, DateInput, ReviewList } from './ui/StepModal';
 import DuplicateGuestHint from './DuplicateGuestHint';
 import { sendSmsNotification } from '../services/smsService';
-import { sendReservationConfirmationEmail } from '../services/emailConfirmation';
+import { sendReservationConfirmationEmail, emailFailureText } from '../services/emailConfirmation';
 import toast from 'react-hot-toast';
 import useStayRates from '../hooks/useStayRates';
 
@@ -131,7 +131,7 @@ const CheckInModal = ({ isOpen, onClose, onAddGuest, roomId }) => {
                             kind: 'checked_in', email: email.trim(), guestName: trimmedName, roomNumber: rooms.find(room => String(room.id) === String(guestInfo.room))?.room_number || guestInfo.room,
                             checkInDate: guestInfo.checkIn, checkOutDate: guestInfo.checkOut, nights,
                             reference: String(result.data.id).slice(0, 8).toUpperCase(),
-                        }).then(result => { if (!result.success) toast.error('Guest checked in, but a notification email failed.'); });
+                        }).then(result => { if (!result.success) toast.error(`Guest checked in, but a notification email failed: ${emailFailureText(result)}`); });
                 }
                 onClose(); // Close the modal after adding the guest
             } catch (error) {

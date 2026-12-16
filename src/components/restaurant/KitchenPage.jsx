@@ -26,6 +26,7 @@ const KitchenPage = ({ canReport }) => {
   const [busyId, setBusyId] = useState(null);
   const [date, setDate] = useState(accraDate());
   const [report, setReport] = useState(null);
+  const [kitchenItems, setKitchenItems] = useState(null); // how many menu items are set to be served from the kitchen
   const [sound, setSound] = useState(() => (typeof window === 'undefined' ? true : window.localStorage.getItem('kitchenSound') !== 'off'));
   const [fresh, setFresh] = useState(() => new Set());
   const seen = useRef(null);
@@ -48,6 +49,11 @@ const KitchenPage = ({ canReport }) => {
     }
     seen.current = ids;
     setTickets(list);
+    // An empty board with no menu item set to "Kitchen" is a set-up problem, not a quiet shift: say so.
+    if (list.length === 0) {
+      const { count } = await supabase.from('restaurant_menu_items').select('id', { count: 'exact', head: true }).eq('station', 'kitchen');
+      setKitchenItems(count ?? null);
+    }
   }, []);
   const loadReport = useCallback(async () => {
     if (!canReport) return;
@@ -106,6 +112,13 @@ const KitchenPage = ({ canReport }) => {
           {sound ? <FaBell /> : <FaBellSlash />} <span>{sound ? 'Sound on' : 'Sound off'}</span>
         </button>
       </div>
+
+      {tickets.length === 0 && kitchenItems === 0 && (
+        <div className={`${panel} border-l-4 border-amber-500`} role="status">
+          <p className="font-semibold">No menu item is set to be served from the Kitchen, so food orders are marked delivered straight away and never appear here.</p>
+          <p className={`text-sm mt-1 ${muted}`}>Go to Restaurant, then Menu, edit each food item and set <b>Served from</b> to <b>Kitchen</b>. Drinks stay on <b>Bar</b>. New orders for those items will show here at once.</p>
+        </div>
+      )}
 
       <div className="kt-board">
         {COLUMNS.map(([status, title, Icon, tone]) => {

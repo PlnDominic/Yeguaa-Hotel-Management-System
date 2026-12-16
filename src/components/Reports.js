@@ -8,7 +8,8 @@ import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format, subDays, parseISO, isToday, isAfter, isBefore, addDays, differenceInDays } from 'date-fns';
-import { downloadXlsx } from '../utils/exportXlsx';
+import { downloadXlsx, xlsxBlob } from '../utils/exportXlsx';
+import { downloadStoredFile, blobToDataUri } from '../utils/downloadFile';
 import supabase from '../supabaseClient';
 import { FaFilePdf, FaFileExcel, FaFileCsv, FaEye, FaShareAlt, FaDownload, FaEnvelope, FaLink, FaTimesCircle } from 'react-icons/fa';
 import { v4 as uuidv4 } from 'uuid';
@@ -193,13 +194,15 @@ const ReportModal = ({
             {previewSource && (
               <div className="flex justify-end gap-3">
                 <button
-                  onClick={() => {
-                    const link = document.createElement('a');
-                    link.href = previewSource;
-                    link.download = reportData?.filename || `${reportData?.name || 'report'}.pdf`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
+                  onClick={async () => {
+                    try {
+                      const ext = formatLabel === 'EXCEL' ? 'xlsx' : formatLabel === 'CSV' ? 'csv' : 'pdf';
+                      const ok = await downloadStoredFile(previewSource, reportData?.filename, `${reportData?.name || 'report'}.${ext}`);
+                      if (!ok) toast.error('This report has no saved file to download');
+                    } catch (err) {
+                      console.error('Download failed', err);
+                      toast.error('Could not download the report');
+                    }
                   }}
                   className="am-btn am-btn-primary"
                 >
@@ -406,6 +409,18 @@ const Reports = () => {
     }
   };
 
+  // The file is already on the user's computer by the time this runs, so a history failure must not look like the report failed.
+  const saveToHistoryQuietly = async (report) => {
+    try {
+      await saveReportToSupabase(report);
+      fetchReportHistory();
+      return true;
+    } catch (error) {
+      toast.warn('The report was produced, but it could not be saved to Report History');
+      return false;
+    }
+  };
+
   const deleteReport = async (reportId) => {
     try {
       const { error } = await supabase.from('reports').delete().eq('id', reportId);
@@ -438,8 +453,10 @@ const Reports = () => {
     const pdfOutput = doc.output('datauristring');
     const filename = `Financial_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`;
 
-    // Save to history
-    await saveReportToSupabase({
+    // Download first, so a problem saving to Report History can never leave the user without the file
+    saveAs(doc.output('blob'), filename);
+
+    await saveToHistoryQuietly({
       id: uuidv4(),
       name: 'Financial Report',
       date: new Date().toISOString(),
@@ -450,10 +467,6 @@ const Reports = () => {
       fileContent: pdfOutput,
       previewData: pdfOutput
     });
-    fetchReportHistory();
-
-    // Trigger download
-    doc.save(filename);
   };
 
   // Generate Excel Report
@@ -486,23 +499,28 @@ const Reports = () => {
       ]);
     });
     const filename = `Report_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
-    await downloadXlsx(filename, [
-      { name: 'Financials', rows: financialSheetData },
-      { name: 'Pool Visits', rows: poolData },
-    ]);
-
-    saveReportToSupabase({
-      id: uuidv4(),
-      name: 'Excel Report',
-      date: new Date().toISOString(),
-      type: 'EXCEL',
-      format: 'excel',
-      generatedBy: user?.username || 'System',
-      filename: filename,
-      fileContent: null,
-      previewData: null
-    });
-    fetchReportHistory();
+    try {
+      const blob = await xlsxBlob([
+        { name: 'Financials', rows: financialSheetData },
+        { name: 'Pool Visits', rows: poolData },
+      ]);
+      saveAs(blob, filename);
+      // Keep the file in Report History so it can be downloaded again
+      await saveToHistoryQuietly({
+        id: uuidv4(),
+        name: 'Excel Report',
+        date: new Date().toISOString(),
+        type: 'EXCEL',
+        format: 'excel',
+        generatedBy: user?.username || 'System',
+        filename: filename,
+        fileContent: await blobToDataUri(blob),
+        previewData: null
+      });
+    } catch (error) {
+      console.error('Excel export failed', error);
+      toast.error('Could not create the Excel file');
+    }
   };
 
   // Generate CSV Report
@@ -520,11 +538,12 @@ const Reports = () => {
       ['Total Revenue', totalRevenue]
     ].map(e => e.join(",")).join("\n");
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    // The byte order mark makes Excel read the file as UTF-8 (the cedi sign and names with accents)
+    const blob = new Blob(['\ufeff', csvContent], { type: 'text/csv;charset=utf-8;' });
     const filename = `Financial_Report_${format(new Date(), 'yyyy-MM-dd')}.csv`;
     saveAs(blob, filename);
 
-    saveReportToSupabase({
+    blobToDataUri(blob).then((fileContent) => saveToHistoryQuietly({
       id: uuidv4(),
       name: 'CSV Report',
       date: new Date().toISOString(),
@@ -532,10 +551,9 @@ const Reports = () => {
       format: 'csv',
       generatedBy: user?.username || 'System',
       filename: filename,
-      fileContent: null,
+      fileContent,
       previewData: null
-    });
-    fetchReportHistory();
+    }));
   };
 
   const handleGenerateReport = async () => {
@@ -547,11 +565,10 @@ const Reports = () => {
         const logo = logoDataUrl || await loadBrandLogo();
         // Keep a PDF copy in Report History (it can be downloaded or previewed there), then open the print dialog.
         const pdf = dailyReportPdf(data, preparedBy, logo).output('datauristring');
-        await saveReportToSupabase({
+        await saveToHistoryQuietly({
           id: uuidv4(), name: `Daily Report ${dailyDate}`, date: new Date().toISOString(), type: 'DAILY', format: 'pdf',
           generatedBy: preparedBy || 'System', filename: `Daily_Report_${dailyDate}.pdf`, fileContent: pdf, previewData: pdf,
         });
-        fetchReportHistory();
         if (!printDailyReport(data, preparedBy, logo)) toast.error('Saved to Report History, but the print dialog could not open');
         else toast.success('Daily report saved to Report History and sent to print');
         return;
@@ -565,8 +582,8 @@ const Reports = () => {
           // Save locally
           saveAs(result.blob, result.filename);
 
-          // Save to Supabase
-          await saveReportToSupabase({
+          // Save to Report History (a failure here must not make the report look as if it failed)
+          await saveToHistoryQuietly({
             id: uuidv4(),
             name: 'Board-Level Executive Report',
             date: new Date().toISOString(),
@@ -577,7 +594,6 @@ const Reports = () => {
             fileContent: result.dataUri,
             previewData: result.dataUri
           });
-          fetchReportHistory();
         } else {
           throw result.error || new Error('Board report generation failed');
         }
@@ -780,20 +796,14 @@ const Reports = () => {
                     <div className="lg:col-span-2 flex justify-start lg:justify-end items-center gap-2 relative z-10">
                       {report.fileContent && (
                         <button
-                          onClick={() => {
-                            // Direct download using the stored file content
-                            if (report.type === 'PDF' || report.type === 'BOARD' || report.type === 'DAILY') {
-                              // Create a link to download the PDF
-                              const link = document.createElement('a');
-                              link.href = report.fileContent;
-                              link.download = report.filename;
-                              link.click();
-                            } else if (report.type === 'EXCEL' || report.type === 'CSV') {
-                              // For Excel and CSV, create a download link
-                              const link = document.createElement('a');
-                              link.href = report.fileContent;
-                              link.download = report.filename;
-                              link.click();
+                          onClick={async () => {
+                            try {
+                              const ext = String(report.format || report.type || 'pdf').toLowerCase().replace('excel', 'xlsx');
+                              const ok = await downloadStoredFile(report.fileContent, report.filename, `${report.name || 'report'}.${['xlsx', 'csv'].includes(ext) ? ext : 'pdf'}`);
+                              if (!ok) toast.error('This report has no saved file to download');
+                            } catch (err) {
+                              console.error('Download failed', err);
+                              toast.error('Could not download the report');
                             }
                           }}
                           className="am-rep-act is-dl flex items-center gap-1"

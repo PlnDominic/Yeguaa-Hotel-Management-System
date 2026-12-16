@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useTheme } from '../../context/ThemeContext';
 import { FaTimes, FaUtensils, FaSave } from 'react-icons/fa';
 
 import Select from '../ui/Select';
+import { stationForCategory } from '../../utils/kitchenStation';
 const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
   const { categories, addMenuItem, updateMenuItem } = useRestaurant();
   const { theme } = useTheme();
@@ -20,6 +21,7 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
     is_available: true
   });
 
+  const stationChosen = useRef(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -48,14 +50,20 @@ const MenuItemModal = ({ isOpen, onClose, menuItem = null }) => {
       });
     }
     setErrors({});
+    stationChosen.current = false;
   }, [menuItem, isOpen]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    setFormData(prev => {
+      const next = { ...prev, [name]: type === 'checkbox' ? checked : value };
+      // A new food item should go to the kitchen unless someone chose otherwise: pick it from the category.
+      if (name === 'category_id' && !isEditing && !stationChosen.current) {
+        next.station = stationForCategory(categories?.find((c) => c.id === value)?.name);
+      }
+      if (name === 'station') stationChosen.current = true;
+      return next;
+    });
 
     // Clear error for this field when user starts typing
     if (errors[name]) {

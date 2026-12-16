@@ -4,11 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useInventory } from '../../context/InventoryContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useUser } from '../../context/UserContext';
 import MenuItemModal from './MenuItemModal';
 import CategoryModal from './CategoryModal';
 import OrderManagement from './OrderManagement';
 import BarPOS from './BarPOS';
 import EndOfDayPanel from './EndOfDayPanel';
+import DailySalesReport from './DailySalesReport';
 import StoreRequisitions from '../inventory/StoreRequisitions';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
@@ -23,6 +25,9 @@ const RestaurantPage = () => {
   const { can } = usePermission();
   const canSeeMenu = can('menu', 'view');          // Menu Management tab: the F&B manager and the hotel's managers
   const canSeeStock = can('inventory', 'view');    // Bar Inventory tab
+  const { currentUser } = useUser();
+  // Daily sales and stock report: the same people who see every waiter's close (managers, the F&B manager, the accountant).
+  const canSeeReport = ['admin', 'administrator', 'manager', 'fb_manager', 'accountant'].includes(currentUser?.role);
   const dark = theme === 'dark';
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -185,6 +190,16 @@ const RestaurantPage = () => {
               <FaMoon className="mr-2" />
               End of Day
             </button>
+            {canSeeReport && <button
+              onClick={() => setActiveTab('report')}
+              className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'report'
+                ? `border-b-2 border-blue-500 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'}`
+                : `${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'}`
+                }`}
+            >
+              <FaChartLine className="mr-2" />
+              Daily Report
+            </button>}
             <button
               onClick={() => setActiveTab('requests')}
               className={`py-3 px-4 font-medium text-sm inline-flex items-center whitespace-nowrap ${activeTab === 'requests'
@@ -324,6 +339,8 @@ const RestaurantPage = () => {
 
         {activeTab === 'eod' && <EndOfDayPanel />}
 
+        {activeTab === 'report' && canSeeReport && <DailySalesReport />}
+
         {activeTab === 'inventory' && canSeeStock && (
           <BarInventoryView activeBar={activeBarTab} />
         )}
@@ -383,6 +400,7 @@ const MenuItemCard = React.memo(function MenuItemCard({ item, units, theme, tone
         <span className={`text-lg sm:text-xl font-bold tabular-nums ${dark ? 'text-green-400' : 'text-green-600'}`}>₵{Number(item.price).toFixed(2)}</span>
         <div className="flex flex-wrap justify-end gap-1">
           {unavailable && <span className={badge('red')}>Unavailable</span>}
+          {item.station === 'kitchen' && <span className={badge('purple')} title="Orders go to the Kitchen page">Kitchen</span>}
           {item.inventory_item_id && (units === undefined
             ? <span className={badge('blue')} title="Sales reduce stock">Stock</span>
             : <span className={badge(units < 1 ? 'red' : 'blue')} title="Left in stock">{units < 1 ? 'Out of stock' : `${Math.floor(units / (Number(item.inventory_quantity_needed) || 1))} left`}</span>)}
