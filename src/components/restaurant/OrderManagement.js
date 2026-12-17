@@ -21,6 +21,7 @@ const OrderManagement = ({ activeBar }) => {
   // Check if user is Food & Beverage staff
   const isFoodBeverageStaff = currentUser?.department === 'Food & Beverage' || 
                                currentUser?.department === 'Food Beverage';
+  const isManagerRole = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -204,13 +205,58 @@ const OrderManagement = ({ activeBar }) => {
     }
   };
 
+  const isPaid = (o) => String(o?.payment_status || '').toLowerCase() === 'paid';
+
+  // Edit an order: status, notes and (while unpaid) item quantities / removed lines. The total is recalculated.
+  const saveOrderEdits = async (orderId, edits) => {
+    const target = orders.find((o) => o.id === orderId);
+    if (target && !canChangeOrder(target)) { toast.error(notYoursMessage(target)); throw new Error('not allowed'); }
+    try {
+      const items = target?.restaurant_order_items || [];
+      const itemEdits = isPaid(target) ? [] : (edits.items || []);
+      const removed = new Set(isPaid(target) ? [] : (edits.removed || []));
+      const kept = items.filter((it) => !removed.has(it.id)).map((it) => {
+        const e = itemEdits.find((x) => x.id === it.id);
+        return { ...it, quantity: e ? e.quantity : it.quantity };
+      });
+      if (items.length > 0 && kept.length === 0) throw new Error('An order needs at least one item. To remove the whole order, delete it.');
+      for (const it of kept) {
+        const orig = items.find((x) => x.id === it.id);
+        if (!Number.isInteger(it.quantity) || it.quantity < 1) throw new Error('Quantities must be whole numbers of 1 or more.');
+        if (orig && orig.quantity !== it.quantity) {
+          const { error } = await supabase.from('restaurant_order_items').update({ quantity: it.quantity, total_price: Number(it.unit_price) * it.quantity }).eq('id', it.id);
+          if (error) throw error;
+        }
+      }
+      for (const id of removed) {
+        const { error } = await supabase.from('restaurant_order_items').delete().eq('id', id);
+        if (error) throw error;
+      }
+      const total = Math.round(kept.reduce((sum, it) => sum + Number(it.unit_price) * it.quantity, 0) * 100) / 100;
+      const updates = { notes: edits.notes ?? target?.notes ?? null, status: edits.status, updated_at: new Date(), completed_at: edits.status === 'completed' ? new Date() : null };
+      if (!isPaid(target) && items.length > 0) { updates.total_amount = total; updates.price = total; }
+      const { error } = await supabase.from('restaurant_orders').update(updates).eq('id', orderId);
+      if (error) throw error;
+      toast.success('Order updated');
+      await fetchOrders();
+    } catch (error) {
+      console.error('Error saving order:', error);
+      toast.error(`Failed to update order: ${error.message}`);
+      throw error;
+    }
+  };
+
   // Delete order
   const deleteOrder = async (orderId) => {
     const target = orders.find((o) => o.id === orderId);
     if (target && !canChangeOrder(target)) { toast.error(notYoursMessage(target)); return; }
     // Security check: Prevent Food & Beverage staff from deleting orders
-    if (isFoodBeverageStaff) {
+    if (isFoodBeverageStaff && !isManagerRole) {
       toast.error('You do not have permission to delete orders');
+      return;
+    }
+    if (target && isPaid(target)) {
+      toast.error('A paid order cannot be deleted because its payment is already recorded. Edit it and set the status to Cancelled instead.');
       return;
     }
 
@@ -658,13 +704,13 @@ const OrderManagement = ({ activeBar }) => {
                       </button>
                       <button
                         onClick={() => deleteOrder(order.id)}
-                        disabled={isFoodBeverageStaff || !canChangeOrder(order)}
+                        disabled={(isFoodBeverageStaff && !isManagerRole) || !canChangeOrder(order)}
                         className={`p-2 rounded-full ${
-                          isFoodBeverageStaff || !canChangeOrder(order)
+                          (isFoodBeverageStaff && !isManagerRole) || !canChangeOrder(order)
                             ? theme === 'dark' ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 cursor-not-allowed'
                             : theme === 'dark' ? 'hover:bg-gray-600 text-red-400' : 'hover:bg-gray-200 text-red-600'
                         }`}
-                        title={!canChangeOrder(order) ? notYoursMessage(order) : isFoodBeverageStaff ? "Delete not allowed for Food & Beverage staff" : "Delete Order"}
+                        title={!canChangeOrder(order) ? notYoursMessage(order) : (isFoodBeverageStaff && !isManagerRole) ? "Delete not allowed for Food & Beverage staff" : isPaid(order) ? "Paid orders cannot be deleted. Edit and cancel instead." : "Delete Order"}
                       >
                         <FaTrash />
                       </button>
@@ -690,7 +736,7 @@ const OrderManagement = ({ activeBar }) => {
           dark={theme === 'dark'}
           canChange={selectedOrder ? canChangeOrder(selectedOrder) : false}
           onClose={closeOrderDetails}
-          onSave={updateOrderStatus}
+          onSave={saveOrderEdits}
         />
       )}
 
