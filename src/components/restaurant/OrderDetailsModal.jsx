@@ -6,15 +6,17 @@ const STATUSES = ['pending', 'preparing', 'ready', 'delivered', 'completed', 'ca
 const money = (n) => `₵${Number(n || 0).toFixed(2)}`;
 
 /** Read-only order details, or (mode="edit") the same view with a status selector. */
-const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, onClose, onSave }) => {
+const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, canEditPrice = false, onClose, onSave }) => {
   const [status, setStatus] = useState(order?.status || 'pending');
   const [notes, setNotes] = useState(order?.notes || '');
   const [qty, setQty] = useState({});
+  const [prices, setPrices] = useState({});
   const [removed, setRemoved] = useState([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setStatus(order?.status || 'pending'); setNotes(order?.notes || ''); setRemoved([]);
     setQty(Object.fromEntries((order?.restaurant_order_items || []).map((it) => [it.id, it.quantity])));
+    setPrices(Object.fromEntries((order?.restaurant_order_items || []).map((it) => [it.id, it.unit_price ?? it.restaurant_menu_items?.price ?? 0])));
   }, [order]);
   if (!order) return null;
 
@@ -22,7 +24,8 @@ const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, onClo
   const edit = mode === 'edit';
   const paid = String(order.payment_status || '').toLowerCase() === 'paid';
   const lines = items.filter((it) => !removed.includes(it.id));
-  const liveTotal = edit && !paid ? lines.reduce((sum, it) => sum + Number(it.unit_price ?? it.restaurant_menu_items?.price ?? 0) * (Number(qty[it.id]) || 0), 0) : null;
+  const priceOf = (it) => (canEditPrice ? Number(prices[it.id]) || 0 : Number(it.unit_price ?? it.restaurant_menu_items?.price ?? 0));
+  const liveTotal = edit && !paid ? lines.reduce((sum, it) => sum + priceOf(it) * (Number(qty[it.id]) || 0), 0) : null;
   const panel = dark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900';
   const line = dark ? 'border-gray-700' : 'border-gray-200';
   const muted = dark ? 'text-gray-400' : 'text-gray-500';
@@ -30,7 +33,7 @@ const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, onClo
   const save = async () => {
     setBusy(true);
     try {
-      const items = (order.restaurant_order_items || []).filter((it) => !removed.includes(it.id)).map((it) => ({ id: it.id, quantity: Number(qty[it.id]) }));
+      const items = (order.restaurant_order_items || []).filter((it) => !removed.includes(it.id)).map((it) => ({ id: it.id, quantity: Number(qty[it.id]), unit_price: Number(prices[it.id]) }));
       await onSave(order.id, { status, notes, items, removed });
       onClose();
     }
@@ -61,8 +64,10 @@ const OrderDetailsModal = ({ order, mode = 'view', dark, canChange = true, onClo
                   <td className="py-1 text-center">{edit && !paid && canChange
                     ? <input type="number" min="1" step="1" value={qty[it.id] ?? it.quantity} onChange={(e) => setQty({ ...qty, [it.id]: e.target.value })} className={`w-16 rounded border px-1 py-0.5 text-center ${dark ? 'border-gray-600 bg-gray-700' : 'border-gray-300'}`} aria-label="Quantity" />
                     : it.quantity}</td>
-                  <td className="py-1 text-right">{money(it.unit_price ?? it.restaurant_menu_items?.price)}</td>
-                  <td className="py-1 text-right">{money(edit && !paid ? Number(it.unit_price ?? it.restaurant_menu_items?.price ?? 0) * (Number(qty[it.id]) || 0) : (it.total_price ?? (it.unit_price || 0) * it.quantity))}</td>
+                  <td className="py-1 text-right">{edit && !paid && canChange && canEditPrice
+                    ? <input type="number" min="0" step="0.01" value={prices[it.id] ?? ''} onChange={(e) => setPrices({ ...prices, [it.id]: e.target.value })} className={`w-24 rounded border px-1 py-0.5 text-right ${dark ? 'border-gray-600 bg-gray-700' : 'border-gray-300'}`} aria-label="Unit price" />
+                    : money(it.unit_price ?? it.restaurant_menu_items?.price)}</td>
+                  <td className="py-1 text-right">{money(edit && !paid ? priceOf(it) * (Number(qty[it.id]) || 0) : (it.total_price ?? (it.unit_price || 0) * it.quantity))}</td>
                   {edit && !paid && <td className="py-1 pl-2 text-right"><button type="button" disabled={!canChange || lines.length < 2} onClick={() => setRemoved([...removed, it.id])} title={lines.length < 2 ? 'An order needs at least one item. Delete the order instead.' : 'Remove this item'} className="text-red-500 disabled:opacity-30" aria-label="Remove item"><FaTrash /></button></td>}
                 </tr>
               ))}

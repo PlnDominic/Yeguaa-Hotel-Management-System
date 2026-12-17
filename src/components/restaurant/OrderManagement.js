@@ -217,14 +217,15 @@ const OrderManagement = ({ activeBar }) => {
       const removed = new Set(isPaid(target) ? [] : (edits.removed || []));
       const kept = items.filter((it) => !removed.has(it.id)).map((it) => {
         const e = itemEdits.find((x) => x.id === it.id);
-        return { ...it, quantity: e ? e.quantity : it.quantity };
+        return { ...it, quantity: e ? e.quantity : it.quantity, unit_price: e && isManagerRole && Number.isFinite(e.unit_price) ? e.unit_price : it.unit_price };
       });
       if (items.length > 0 && kept.length === 0) throw new Error('An order needs at least one item. To remove the whole order, delete it.');
       for (const it of kept) {
         const orig = items.find((x) => x.id === it.id);
         if (!Number.isInteger(it.quantity) || it.quantity < 1) throw new Error('Quantities must be whole numbers of 1 or more.');
-        if (orig && orig.quantity !== it.quantity) {
-          const { error } = await supabase.from('restaurant_order_items').update({ quantity: it.quantity, total_price: Number(it.unit_price) * it.quantity }).eq('id', it.id);
+        if (!(Number(it.unit_price) >= 0)) throw new Error('Prices must be 0 or more.');
+        if (orig && (orig.quantity !== it.quantity || Number(orig.unit_price) !== Number(it.unit_price))) {
+          const { error } = await supabase.from('restaurant_order_items').update({ quantity: it.quantity, unit_price: Number(it.unit_price), total_price: Math.round(Number(it.unit_price) * it.quantity * 100) / 100 }).eq('id', it.id);
           if (error) throw error;
         }
       }
@@ -735,6 +736,7 @@ const OrderManagement = ({ activeBar }) => {
           mode={detailsMode}
           dark={theme === 'dark'}
           canChange={selectedOrder ? canChangeOrder(selectedOrder) : false}
+          canEditPrice={isManagerRole}
           onClose={closeOrderDetails}
           onSave={saveOrderEdits}
         />
