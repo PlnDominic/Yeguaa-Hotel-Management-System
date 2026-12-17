@@ -178,6 +178,10 @@ html.light input::placeholder, html.light textarea::placeholder { color: #6e6e73
   table.am-stack td:last-child { grid-column: 1 / -1; }
   table.am-stack td[data-label]:not(:first-child):not(:last-child)::before { content: attr(data-label); display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin-bottom: .125rem; }
   table.am-stack td:last-child > * { justify-content: flex-start; }
+  table.am-stack td { overflow-wrap: anywhere; font-size: 14px; }
+  table.am-stack td:last-child[data-label]::before { content: attr(data-label); display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; margin-bottom: .125rem; }
+  table.am-stack td:last-child:has(button, a)::before { content: none; }
+  table.am-stack tbody tr:has(> td[colspan]) { display: block; }
   .overflow-x-auto { padding: .5rem !important; }
 }
 .sidebar-footer .footer-button { white-space: nowrap; font-size: 12px; gap: .4rem; }

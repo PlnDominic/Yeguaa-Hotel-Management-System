@@ -20,6 +20,7 @@ import { preloadAllPages } from '../lib/preloadPages';
 import { startOffline } from '../offline';
 import { registerServiceWorker } from '../offline/registerSW';
 import NavigationMarker from './NavigationMarker';
+import MobileTables from './MobileTables';
 
 // Same provider nesting as the original App.js.
 function ConfigError() {
@@ -58,6 +59,7 @@ function ConfiguredProviders({ children }) {
                         <InventoryProvider>
                           <RestaurantProvider>
                             <NavigationMarker />
+                            <MobileTables />
                             {children}
                             <SyncStatus />
                             <Toaster position="top-right" toastOptions={{
