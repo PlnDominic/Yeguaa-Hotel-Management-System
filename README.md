@@ -81,8 +81,14 @@ Administrators can set, per staff member, which pages they can open and whether 
 ### Scripts
 
 - `npm run dev` / `build` / `start`
-- `npm run test:server` – authorization, admin-user, SMS and alert-dispatch tests (Node test runner)
-- Database workflow tests for the current schema: `supabase/tests/staff_identity.test.sql`, `security_workflows.test.sql`, and `stock_pool.test.sql`. Run them on a disposable Supabase database or an equivalent PostgreSQL fixture with mock Auth roles, sessions, JWT functions and Storage metadata. The older module-specific SQL fixtures exercise the migration versions named in their headers.
+- `npm run check` – lint, all Node tests, then the production build (what CI and the Claude Code Stop hook run)
+- `npm test` – server tests (`src/server/__tests__`) and the PGlite database tests (`supabase/tests/*.test.cjs`, no database needed)
+- `npm run test:sql` – every `supabase/tests/*.test.sql` against all migrations on a throwaway local PostgreSQL. It builds a template from `supabase/tests/mock_supabase.sql` (a small stand-in for Supabase Auth and Storage) plus `supabase/migrations/*.sql`, runs each test in a fresh copy and refuses any non-local server. Point it at a local server with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`. Tests written for an older schema are listed in `KNOWN_STALE` in `supabase/tests/run-sql-tests.sh`, with the reason.
+- `supabase/tests/guest_journey.test.sql` – acceptance test of one stay end to end: booking and deposit, check-in, a room-service order through the kitchen, check-out settlement and a balanced ledger, each step as the staff member who does it.
+
+### Claude Code setup
+
+`CLAUDE.md` holds the project instructions. `.claude/settings.json` blocks reading or editing `.env` files and keys, force pushes, hard resets, `supabase db push` and production deploys; asks before any `git push` or edits to CI, hooks and test tooling; turns on the Bash sandbox; and adds a Stop hook (`.claude/hooks/stop-checks.mjs`) that runs lint, tests and the build before Claude finishes with uncommitted changes. Personal overrides go in `.claude/settings.local.json` and `CLAUDE.local.md`, which are ignored by git.
 
 ## Routes
 
