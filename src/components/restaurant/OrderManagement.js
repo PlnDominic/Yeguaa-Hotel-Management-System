@@ -10,6 +10,7 @@ import OrderModal from './OrderModal';
 import OrderDetailsModal from './OrderDetailsModal';
 
 import Select from '../ui/Select';
+import { DateField } from '../ui/DateField';
 import { HOTEL_BAR_RESTAURANT_PHONE } from '../../lib/hotelBrand';
 import useTaxSettings from '../../hooks/useTaxSettings';
 const OrderManagement = ({ activeBar }) => {
@@ -22,6 +23,7 @@ const OrderManagement = ({ activeBar }) => {
   const isFoodBeverageStaff = currentUser?.department === 'Food & Beverage' || 
                                currentUser?.department === 'Food Beverage';
   const isManagerRole = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
+  const [payDay, setPayDay] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -233,7 +235,8 @@ const OrderManagement = ({ activeBar }) => {
   // Manager only: mark every unpaid order currently listed (after search and filters) as paid, with one confirmation.
   const markAllPaid = async () => {
     if (!isManagerRole) { toast.error('Only a manager or admin can mark orders as paid'); return; }
-    if (payableOrders.length === 0) { toast('No unpaid orders in this list'); return; }
+    if (!payDay) { toast.error('Pick the day first'); return; }
+    if (payableOrders.length === 0) { toast(`No unpaid orders on ${payDay} in this list`); return; }
     const total = payableOrders.reduce((t, o) => t + Number(o.total_amount || 0), 0);
     let fallback = 'cash';
     if (payableOrders.some((o) => !o.payment_method)) {
@@ -242,7 +245,7 @@ const OrderManagement = ({ activeBar }) => {
       fallback = answer.trim().toLowerCase();
       if (!['cash', 'mobile_money', 'card'].includes(fallback)) { toast.error('Type cash, mobile_money or card'); return; }
     }
-    if (!window.confirm(`Mark ${payableOrders.length} order(s) as PAID, GH₵${total.toFixed(2)} in all?\n\nThis records the payments in today's takings and in the ledger. Only do it if the money was really received. The list is whatever your search and filters show right now.`)) return;
+    if (!window.confirm(`Mark ${payableOrders.length} order(s) from ${payDay} as PAID, GH₵${total.toFixed(2)} in all?\n\nThis records the payments in today's takings and in the ledger. Only do it if the money was really received. Only orders from that day that match your search and filters are included.`)) return;
     let done = 0; const failed = [];
     for (const o of payableOrders) {
       const method = o.payment_method || fallback;
@@ -486,7 +489,9 @@ const OrderManagement = ({ activeBar }) => {
     return matchesSearch && matchesStatus && matchesOrderType;
   });
 
-  const payableOrders = filteredOrders.filter((o) => !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
+  const orderDay = (o) => o.business_date || (o.created_at ? new Date(o.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) : '');
+  // Bulk marking is limited to one chosen day, so old and new orders are never paid together by accident.
+  const payableOrders = !payDay ? [] : filteredOrders.filter((o) => orderDay(o) === payDay && !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
 
   // Format date
   const formatDate = (dateString) => {
@@ -641,15 +646,25 @@ const OrderManagement = ({ activeBar }) => {
           <FaSync className="mr-2" />
           Refresh
         </button>
-        {isManagerRole && payableOrders.length > 0 && (
-          <button
-            onClick={markAllPaid}
-            className="px-4 py-2 rounded-lg flex items-center bg-emerald-600 hover:bg-emerald-700 text-white"
-            title="Mark every unpaid order in this list as paid"
-          >
-            <FaMoneyBillWave className="mr-2" />
-            Mark all paid ({payableOrders.length})
-          </button>
+        {isManagerRole && (
+          <div className="flex items-center gap-2">
+            <DateField
+              value={payDay}
+              max={new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' })}
+              onChange={(e) => setPayDay(e.target.value)}
+              placeholder="Day to mark paid"
+              className={`px-3 py-2 rounded-lg w-44 ${theme === 'dark' ? 'bg-gray-700 text-white' : 'bg-gray-200 text-gray-800'}`}
+            />
+            <button
+              onClick={markAllPaid}
+              disabled={!payDay || payableOrders.length === 0}
+              className={`px-4 py-2 rounded-lg flex items-center text-white ${(!payDay || payableOrders.length === 0) ? 'bg-gray-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+              title="Mark every unpaid order from the chosen day (and matching your search) as paid"
+            >
+              <FaMoneyBillWave className="mr-2" />
+              Mark all paid{payDay ? ` (${payableOrders.length})` : ''}
+            </button>
+          </div>
         )}
       </div>
 
