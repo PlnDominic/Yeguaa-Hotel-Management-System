@@ -6,6 +6,7 @@ import supabase from '../../supabaseClient';
 import * as echarts from 'echarts';
 import { FaMoneyBillWave, FaChartLine, FaUtensils, FaBed, FaCalendarAlt, FaSearch, FaFilter, FaDownload, FaSwimmingPool, FaGlassMartiniAlt } from 'react-icons/fa';
 import toast from 'react-hot-toast';
+import { DateField } from '../ui/DateField';
 
 const RevenuePage = () => {
     const { theme } = useTheme();
@@ -77,8 +78,10 @@ const RevenuePage = () => {
                 startDate.setHours(0, 0, 0, 0);
                 endDate.setHours(23, 59, 59, 999);
             } else if (dateRange === 'custom') {
-                if (customDateStart) startDate = new Date(customDateStart);
-                if (customDateEnd) endDate = new Date(customDateEnd);
+                // a picked day runs from 00:00 to 23:59:59 local time
+                if (customDateStart) { startDate = new Date(`${customDateStart}T00:00:00`); }
+                else { startDate = new Date(0); }
+                endDate = customDateEnd ? new Date(`${customDateEnd}T23:59:59.999`) : new Date(`${customDateStart}T23:59:59.999`);
             } else {
                 // All time
                 startDate = new Date(0);
@@ -344,6 +347,17 @@ const RevenuePage = () => {
                                 {range.charAt(0).toUpperCase() + range.slice(1)}
                             </button>
                         ))}
+                        <DateField
+                            value={dateRange === 'custom' ? customDateStart : ''}
+                            max={new Date().toLocaleDateString('en-CA')}
+                            placeholder="Pick a date"
+                            onChange={(e) => {
+                                const d = e.target.value;
+                                if (!d) { setCustomDateStart(''); setCustomDateEnd(''); setDateRange('month'); return; }
+                                setCustomDateStart(d); setCustomDateEnd(d); setDateRange('custom');
+                            }}
+                            className={`px-3 py-2 rounded-md text-sm w-40 ${dateRange === 'custom' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
+                        />
                     </div>
 
                     <button
