@@ -63,6 +63,12 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                             <span>Receipt No:</span>
                             <span className="font-mono font-extrabold">{saleData.receipt_number}</span>
                         </div>
+                        {saleData.order_type && (
+                            <div className="flex justify-between">
+                                <span>Order type:</span>
+                                <span className="font-extrabold uppercase">{saleData.order_type}</span>
+                            </div>
+                        )}
                         <div className="flex justify-between mb-1">
                             <span>Date:</span>
                             <span>{new Date(saleData.created_at).toLocaleString()}</span>
@@ -126,7 +132,7 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                         </div>
 
                         <div className="mt-2 text-center text-sm font-bold">
-                            <p>Thank you for shopping with us! Please come again.</p>
+                            <p>Thank you for your order!</p>
                         </div>
                     </div>
 

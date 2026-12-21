@@ -361,7 +361,7 @@ const OrderManagement = ({ activeBar }) => {
           <div class="title">Order Receipt</div>
           <div class="row"><span>Order:</span><span>#${escapePrintText(order.id.slice(0, 8).toUpperCase())}</span></div>
           <div class="row"><span>Date:</span><span>${escapePrintText(formatDate(order.created_at))}</span></div>
-          <div class="row"><span>Type:</span><span>${escapePrintText(order.order_type.replace('-', ' '))}</span></div>
+          <div class="row"><span>Type:</span><span style="text-transform:uppercase;font-weight:700">${escapePrintText(order.order_type.replace('-', ' '))}</span></div>
           <div class="row"><span>Location:</span><span>${escapePrintText(order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A')}</span></div>
           <div class="row"><span>Bar:</span><span>${escapePrintText(order.bar_location || 'N/A')}</span></div>
           <div class="row"><span>Waiter:</span><span>${escapePrintText(order.server_name || 'N/A')}</span></div>
@@ -375,7 +375,7 @@ const OrderManagement = ({ activeBar }) => {
           </table>
           ${taxHtml}
           <div class="total"><span>TOTAL</span><span>GH₵${order.total_amount.toFixed(2)}</span></div>
-          <div class="footer">Thank you for dining with us!</div>
+          <div class="footer">Thank you for your order!</div>
         </body>
       </html>
     `);

@@ -138,6 +138,7 @@ const BarPOS = ({ activeBar }) => {
         payment_method: method === 'room' ? `Room ${roomNumber}` : method.replace('_', ' '),
         department_label: 'Bar',
         department: 'bar',
+        order_type: (ORDER_TYPES.find((t) => t.id === (method === 'room' ? 'room-service' : orderType)) || {}).label || '',
         issued_by: issuerName(currentUser),
         waiter: order.server_name || issuerName(currentUser),
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
