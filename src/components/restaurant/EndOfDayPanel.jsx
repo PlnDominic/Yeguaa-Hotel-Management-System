@@ -8,6 +8,7 @@ import useMyDay, { accraDate } from '../../hooks/useMyDay';
 import StockSheetPanel from './StockSheetPanel';
 import DayOrders from './DayOrders';
 import { printEndOfDay } from '../../utils/endOfDayPrint';
+import { DateField } from '../ui/DateField';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD_LABEL = { cash: 'Cash', card: 'Card', room_charge: 'Room charge', momo: 'Mobile money', unknown: 'Other' };
@@ -25,6 +26,7 @@ const EndOfDayPanel = ({ onChanged }) => {
   const [confirming, setConfirming] = useState(false);
   const [closes, setCloses] = useState([]);
   const [log, setLog] = useState([]);
+  const [closeDate, setCloseDate] = useState('');
   const [viewing, setViewing] = useState(null);   // a waiter's close whose orders a manager is looking at
   const isManager = ['admin', 'administrator', 'manager'].includes(currentUser?.role);
   const canSeeAll = isManager || ['fb_manager', 'accountant'].includes(currentUser?.role);
@@ -75,6 +77,16 @@ const EndOfDayPanel = ({ onChanged }) => {
     const { error } = await supabase.rpc('reopen_day', { p_date: row.business_date, p_server: row.server_id, p_reason: reason });
     if (error) { toast.error(error.message); return; }
     toast.success('Day reopened');
+    await sweep(); loadAll(); onChanged?.();
+  };
+
+  // After a reopen the day stays open until a manager closes it again; this recounts it from the orders as they are now.
+  const closeOpenDay = async () => {
+    if (!closeDate) { toast.error('Pick the day to close'); return; }
+    if (!window.confirm(`Close ${closeDate} now? Every waiter's sales for that day are recounted from their orders as they are today.`)) return;
+    const { data, error } = await supabase.rpc('close_day', { p_date: closeDate });
+    if (error) { toast.error(error.message); return; }
+    toast.success(data === 0 ? 'That day was already closed' : `Day closed (${data} waiter close${data === 1 ? '' : 's'} added)`);
     await sweep(); loadAll(); onChanged?.();
   };
 
@@ -169,6 +181,15 @@ const EndOfDayPanel = ({ onChanged }) => {
               </tbody>
             </table>
           </div>
+          {isManager && (
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <div>
+                <div className={`text-xs ${muted}`}>Close a reopened day</div>
+                <DateField value={closeDate} max={accraDate()} onChange={(e) => setCloseDate(e.target.value)} placeholder="Pick the day" className={`px-3 py-2 rounded-lg w-44 ${dark ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-900'}`} />
+              </div>
+              <button type="button" onClick={closeOpenDay} disabled={!closeDate} className={`px-4 py-2 rounded-lg text-white ${closeDate ? 'bg-blue-600 hover:bg-blue-700' : 'bg-gray-500 cursor-not-allowed'}`}>Close this day</button>
+            </div>
+          )}
           {viewing && (
             <div className="mt-4">
               <h4 className="font-semibold mb-2">{viewing.server_name || 'Waiter'} — orders on {viewing.business_date}</h4>
