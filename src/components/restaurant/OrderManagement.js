@@ -207,6 +207,29 @@ const OrderManagement = ({ activeBar }) => {
 
   const isPaid = (o) => String(o?.payment_status || '').toLowerCase() === 'paid';
 
+  // Manager only: an order that was settled at the till but never marked paid. Marking it paid records the payment (today's cash-up) and the ledger entry.
+  const markOrderPaid = async (order) => {
+    if (!isManagerRole) { toast.error('Only a manager or admin can mark an order as paid'); return; }
+    let method = String(order.payment_method || '').toLowerCase();
+    if (!method) {
+      const answer = window.prompt(`How was ${order.order_number || 'this order'} paid? Type cash, mobile_money or card:`, 'cash');
+      if (!answer) return;
+      method = answer.trim().toLowerCase();
+      if (!['cash', 'mobile_money', 'card'].includes(method)) { toast.error('Type cash, mobile_money or card'); return; }
+    }
+    const amount = Number(order.total_amount || 0).toFixed(2);
+    if (!window.confirm(`Mark this order as PAID by ${method.replace('_', ' ')}, GH₵${amount}?\n\nThis records the payment in today's takings and in the ledger. Only do it if the money was really received.`)) return;
+    try {
+      const { error } = await supabase.from('restaurant_orders').update({ payment_status: 'paid', payment_method: method }).eq('id', order.id);
+      if (error) throw error;
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, payment_status: 'paid', payment_method: method } : o)));
+      toast.success('Marked as paid');
+    } catch (e) {
+      console.error('Mark paid failed:', e);
+      toast.error(`Could not mark as paid: ${e.message}`);
+    }
+  };
+
   // Edit an order: status, notes and (while unpaid) item quantities / removed lines. The total is recalculated.
   const saveOrderEdits = async (orderId, edits) => {
     const target = orders.find((o) => o.id === orderId);
@@ -695,6 +718,15 @@ const OrderManagement = ({ activeBar }) => {
                       >
                         <FaEdit />
                       </button>
+                      {isManagerRole && !isPaid(order) && order.status !== 'cancelled' && order.payment_method !== 'room_charge' && (
+                        <button
+                          onClick={() => markOrderPaid(order)}
+                          className={`p-2 rounded-full ${theme === 'dark' ? 'hover:bg-gray-600 text-emerald-400' : 'hover:bg-gray-200 text-emerald-600'}`}
+                          title="Mark as paid"
+                        >
+                          <FaMoneyBillWave />
+                        </button>
+                      )}
                       <button
                         onClick={() => printOrder(order)}
                         className={`p-2 rounded-full ${theme === 'dark' ? 'hover:bg-gray-600 text-blue-400' : 'hover:bg-gray-200 text-blue-600'
