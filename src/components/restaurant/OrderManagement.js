@@ -230,6 +230,32 @@ const OrderManagement = ({ activeBar }) => {
     }
   };
 
+  // Manager only: mark every unpaid order currently listed (after search and filters) as paid, with one confirmation.
+  const markAllPaid = async () => {
+    if (!isManagerRole) { toast.error('Only a manager or admin can mark orders as paid'); return; }
+    if (payableOrders.length === 0) { toast('No unpaid orders in this list'); return; }
+    const total = payableOrders.reduce((t, o) => t + Number(o.total_amount || 0), 0);
+    let fallback = 'cash';
+    if (payableOrders.some((o) => !o.payment_method)) {
+      const answer = window.prompt('Some of these orders have no payment method recorded. How were they paid? Type cash, mobile_money or card:', 'cash');
+      if (!answer) return;
+      fallback = answer.trim().toLowerCase();
+      if (!['cash', 'mobile_money', 'card'].includes(fallback)) { toast.error('Type cash, mobile_money or card'); return; }
+    }
+    if (!window.confirm(`Mark ${payableOrders.length} order(s) as PAID, GH₵${total.toFixed(2)} in all?\n\nThis records the payments in today's takings and in the ledger. Only do it if the money was really received. The list is whatever your search and filters show right now.`)) return;
+    let done = 0; const failed = [];
+    for (const o of payableOrders) {
+      const method = o.payment_method || fallback;
+      const { error } = await supabase.from('restaurant_orders').update({ payment_status: 'paid', payment_method: method }).eq('id', o.id);
+      if (error) failed.push(error.message); else done += 1;
+    }
+    if (done) {
+      fetchOrders();
+      toast.success(`${done} order(s) marked as paid`);
+    }
+    if (failed.length) toast.error(`${failed.length} could not be marked: ${failed[0]}`);
+  };
+
   // Edit an order: status, notes and (while unpaid) item quantities / removed lines. The total is recalculated.
   const saveOrderEdits = async (orderId, edits) => {
     const target = orders.find((o) => o.id === orderId);
@@ -451,13 +477,16 @@ const OrderManagement = ({ activeBar }) => {
   const filteredOrders = orders.filter(order => {
     const matchesSearch = searchTerm === '' ||
       (order.id && order.id.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.room_number && order.room_number.toString().includes(searchTerm));
+      (order.room_number && order.room_number.toString().includes(searchTerm)) ||
+      (order.server_name && order.server_name.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesStatus = statusFilter === '' || order.status === statusFilter;
     const matchesOrderType = orderTypeFilter === '' || order.order_type === orderTypeFilter;
 
     return matchesSearch && matchesStatus && matchesOrderType;
   });
+
+  const payableOrders = filteredOrders.filter((o) => !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
 
   // Format date
   const formatDate = (dateString) => {
@@ -612,6 +641,16 @@ const OrderManagement = ({ activeBar }) => {
           <FaSync className="mr-2" />
           Refresh
         </button>
+        {isManagerRole && payableOrders.length > 0 && (
+          <button
+            onClick={markAllPaid}
+            className="px-4 py-2 rounded-lg flex items-center bg-emerald-600 hover:bg-emerald-700 text-white"
+            title="Mark every unpaid order in this list as paid"
+          >
+            <FaMoneyBillWave className="mr-2" />
+            Mark all paid ({payableOrders.length})
+          </button>
+        )}
       </div>
 
       {/* Orders list */}
