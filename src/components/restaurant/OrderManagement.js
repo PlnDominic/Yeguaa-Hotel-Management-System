@@ -476,7 +476,9 @@ const OrderManagement = ({ activeBar }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on the listed triggers only
   }, [dateRange]);
 
-  // Filter orders based on search and filters
+  const orderDay = (o) => o.business_date || (o.created_at ? new Date(o.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) : '');
+
+  // Filter orders based on search and filters (and the day chosen next to Mark all paid)
   const filteredOrders = orders.filter(order => {
     const matchesSearch = searchTerm === '' ||
       (order.id && order.id.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -486,12 +488,13 @@ const OrderManagement = ({ activeBar }) => {
     const matchesStatus = statusFilter === '' || order.status === statusFilter;
     const matchesOrderType = orderTypeFilter === '' || order.order_type === orderTypeFilter;
 
-    return matchesSearch && matchesStatus && matchesOrderType;
+    const matchesDay = !payDay || orderDay(order) === payDay;
+
+    return matchesSearch && matchesStatus && matchesOrderType && matchesDay;
   });
 
-  const orderDay = (o) => o.business_date || (o.created_at ? new Date(o.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) : '');
   // Bulk marking is limited to one chosen day, so old and new orders are never paid together by accident.
-  const payableOrders = !payDay ? [] : filteredOrders.filter((o) => orderDay(o) === payDay && !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
+  const payableOrders = !payDay ? [] : filteredOrders.filter((o) => !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
 
   // Format date
   const formatDate = (dateString) => {
@@ -655,6 +658,7 @@ const OrderManagement = ({ activeBar }) => {
               placeholder="Day to mark paid"
               className={`px-3 py-2 rounded-lg w-44 ${theme === 'dark' ? 'bg-gray-700 text-white' : 'bg-gray-200 text-gray-800'}`}
             />
+            {payDay && <button onClick={() => setPayDay('')} className="px-3 py-2 rounded-lg text-sm bg-gray-500/30" title="Show all days again">Clear</button>}
             <button
               onClick={markAllPaid}
               disabled={!payDay || payableOrders.length === 0}
@@ -750,6 +754,7 @@ const OrderManagement = ({ activeBar }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     {formatDate(order.created_at)}
+                    {order.business_date && order.business_date !== new Date(order.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) && <div className="text-xs opacity-70">Counted on {order.business_date}</div>}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <div className="flex space-x-2">
