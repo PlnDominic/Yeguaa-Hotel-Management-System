@@ -3,6 +3,7 @@ import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import TaxPanel from './finance/TaxPanel';
 import AdbPanel from './finance/AdbPanel';
+import ReceivablesPanel from './finance/ReceivablesPanel';
 import { OverShortPanel, RevenueReportPanel } from './finance/ReportsPanel';
 import { ExportBar, Field, Grid, Kpis, Notice, Statement, SubTabs, Tabs, TrialCard, daysAgo, fmtTime, money, monthStart, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
@@ -94,7 +95,7 @@ const AccountingPage = () => {
     <DashboardLayout activeLink="Accounting" title="Accounting">
       <div ref={pageRef} className="space-y-4 p-4 md:p-6">
         <Tabs s={s} value={tab} onChange={(t) => { setTab(t); setMessage(null); }}
-          tabs={[['tb', 'Trial balance'], ['adb', 'ADB account'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
+          tabs={[['tb', 'Trial balance'], ['adb', 'ADB account'], ['receivables', 'Receivables'], ['revenue', 'Revenue report'], ['overshort', 'Over & short'], ['journals', 'Journals'], ['manual', 'Manual journal'], ['tax', 'Taxes & levies'], ['chart', 'Chart of accounts'], ['periods', 'Month close']]} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           {tab === 'tb' ? <SubTabs s={s} value={tbView} onChange={setTbView} tabs={[['tb', 'Trial balance'], ['pl', 'Profit & loss'], ['bs', 'Balance sheet']]} /> : <span />}
           {tab !== 'manual' && <ExportBar targetRef={pageRef} title={TITLES[view] || 'Accounting'}
@@ -224,6 +225,7 @@ const AccountingPage = () => {
 
         {tab === 'tax' && <TaxPanel s={s} />}
         {tab === 'adb' && <AdbPanel s={s} />}
+        {tab === 'receivables' && <ReceivablesPanel s={s} />}
         {tab === 'revenue' && <RevenueReportPanel s={s} />}
         {tab === 'overshort' && <OverShortPanel s={s} />}
 
