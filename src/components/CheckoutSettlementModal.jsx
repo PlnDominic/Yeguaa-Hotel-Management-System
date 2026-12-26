@@ -228,7 +228,7 @@ const CheckoutSettlementModal = ({ roomId, onCancel, onSettled }) => {
               {payment.method !== 'Cash' && Number(payment.amount) > 0 && (
                 <input aria-label="Payment reference" maxLength={100} placeholder="Payment reference" value={payment.reference} onChange={(event) => setPayment({ ...payment, reference: event.target.value })} className={input + ' w-full'} />
               )}
-              {!quote.can_confirm_payment && Number(payment.amount) > 0 && <p className="text-sm opacity-70">A manager must confirm this payment before checkout.</p>}
+              {!quote.can_confirm_payment && Number(payment.amount) > 0 && folio.balance > 0.009 && <p className="text-sm opacity-70">This part payment leaves a balance, so a manager must confirm it before checkout.</p>}
             </div>
 
             <div className="mt-5 flex justify-end gap-2">

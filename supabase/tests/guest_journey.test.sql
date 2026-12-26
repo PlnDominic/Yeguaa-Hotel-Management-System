@@ -52,6 +52,9 @@ BEGIN
   RAISE NOTICE 'PASS %', label;
 END $f$;
 
+CREATE FUNCTION pg_temp.raises(q TEXT) RETURNS BOOLEAN LANGUAGE plpgsql AS $f$
+BEGIN EXECUTE q; RETURN false; EXCEPTION WHEN OTHERS THEN RETURN true; END $f$;
+
 \set desk '''00000000-0000-0000-0000-0000000000f1'''
 \set waiter '''00000000-0000-0000-0000-0000000000f2'''
 \set chef '''00000000-0000-0000-0000-0000000000f3'''
@@ -130,7 +133,10 @@ SELECT pg_temp.expect('the folio holds the night at GH₵350 and the GH₵95 roo
   AND (:'folio'::jsonb ->> 'extras_total')::numeric = 95);
 -- The GH₵200 advance deposit should also be on the folio. It is not today, so that
 -- check lives in advance_deposit_on_folio.test.sql (listed as a known failure).
-SELECT pg_temp.as_staff(:accounts);
+-- Front desk takes the full payment itself: no manager confirmation needed when it settles the bill.
+SELECT pg_temp.as_staff(:desk);
+SELECT pg_temp.expect('front desk cannot check out with a part payment unless a manager confirms it',
+  pg_temp.raises(format('SELECT settle_checkout(201, %L, 0, ''[]''::jsonb, 10, ''Cash'', NULL)', :'stay')));
 SELECT settle_checkout(201, :'stay', 0, '[]'::jsonb, :'balance', 'Cash', NULL) AS settlement \gset
 SELECT pg_temp.as_system();
 
