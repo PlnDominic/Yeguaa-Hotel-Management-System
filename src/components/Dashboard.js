@@ -226,6 +226,10 @@ const RoomCheckInModal = ({ isOpen, onClose, onCheckIn, roomId }) => {
 
 const Dashboard = () => {
   const { theme } = useTheme();
+  const { currentUser } = useUser();
+  // Front desk staff see rooms only: no restaurant, bar or pool figures (managers, admins and accountants see everything).
+  const rolesWithFullView = ['admin', 'administrator', 'manager', 'accountant', 'fb_manager'];
+  const isFrontDeskOnly = /front[\s_-]*(desk|office)/i.test(currentUser?.department || '') && !rolesWithFullView.includes(String(currentUser?.role || '').toLowerCase());
   const isDarkMode = theme === 'dark';
   const { rooms: contextRooms, loading: roomsLoading, error: roomsError, getRooms, revenue, updateRoomStatus, refreshData } = useRoomReservation();
   const { guestList, addGuestToList } = useGuests();
@@ -1876,7 +1880,7 @@ const Dashboard = () => {
           { label: 'Rooms Revenue', tone: 'rooms', value: stats.roomRevenue, note: 'Accommodation only' },
           { label: 'Restaurant & Bar', tone: 'restaurant', value: stats.barRestaurantRevenue, note: 'Food & beverage sales' },
           { label: 'Pool Revenue', tone: 'pool', value: stats.poolRevenue, note: 'Pool access & passes' },
-        ];
+        ].filter((k) => !isFrontDeskOnly || k.tone === 'rooms');
         const segs = [
           ['Occupied', occupiedRooms], ['Reserved', reservedRooms], ['Available', availableRooms], ['Cleaning / Maint.', cleaningRooms + maintenanceRooms, 'cleaning'],
         ];
@@ -1927,12 +1931,12 @@ const Dashboard = () => {
         return (
           <div className="db max-w-[1440px] mx-auto">
             {/* KPI cards */}
-            <div className="db-kpis grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className={`db-kpis grid grid-cols-1 ${isFrontDeskOnly ? '' : 'md:grid-cols-3'} gap-4`}>
               {kpis.map(k => (
                 <div key={k.label} className="db-card db-kpi" data-revenue-tone={k.tone}>
                   <div className="flex items-center justify-between">
                     <span className="db-label">{k.label}</span>
-                    <span className="db-pill">{share(k.value)} of total</span>
+                    {!isFrontDeskOnly && <span className="db-pill">{share(k.value)} of total</span>}
                   </div>
                   <div className="flex items-baseline gap-2 mt-6">
                     <span className="db-kpi-value">{money(k.value)}</span>
@@ -1962,8 +1966,8 @@ const Dashboard = () => {
               ))}
             </div>
 
-            {/* Revenue over time */}
-            <div className="db-card mt-4">
+            {/* Revenue over time (all departments combined, so hidden from front desk) */}
+            {!isFrontDeskOnly && <div className="db-card mt-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="db-label">Total revenue</span>
@@ -1980,7 +1984,7 @@ const Dashboard = () => {
                 </div>
               </div>
               <div ref={revenueChartRef} className="w-full h-[300px] mt-4" />
-            </div>
+            </div>}
 
             {/* Front desk + occupancy */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
