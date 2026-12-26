@@ -347,17 +347,37 @@ const RevenuePage = () => {
                                 {range.charAt(0).toUpperCase() + range.slice(1)}
                             </button>
                         ))}
-                        <DateField
-                            value={dateRange === 'custom' ? customDateStart : ''}
-                            max={new Date().toLocaleDateString('en-CA')}
-                            placeholder="Pick a date"
-                            onChange={(e) => {
-                                const d = e.target.value;
-                                if (!d) { setCustomDateStart(''); setCustomDateEnd(''); setDateRange('month'); return; }
-                                setCustomDateStart(d); setCustomDateEnd(d); setDateRange('custom');
-                            }}
-                            className={`px-3 py-2 rounded-md text-sm w-40 ${dateRange === 'custom' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
-                        />
+                        <div className="flex items-center gap-2 pl-2">
+                            <span className="text-xs text-gray-500 dark:text-gray-400">From</span>
+                            <DateField
+                                value={dateRange === 'custom' ? customDateStart : ''}
+                                max={customDateEnd || new Date().toLocaleDateString('en-CA')}
+                                placeholder="Start date"
+                                onChange={(e) => {
+                                    const d = e.target.value;
+                                    if (!d) { setCustomDateStart(''); setCustomDateEnd(''); setDateRange('month'); return; }
+                                    setCustomDateStart(d);
+                                    if (!customDateEnd || customDateEnd < d) setCustomDateEnd(d);
+                                    setDateRange('custom');
+                                }}
+                                className={`px-3 py-2 rounded-md text-sm w-36 ${dateRange === 'custom' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
+                            />
+                            <span className="text-xs text-gray-500 dark:text-gray-400">To</span>
+                            <DateField
+                                value={dateRange === 'custom' ? customDateEnd : ''}
+                                min={customDateStart || undefined}
+                                max={new Date().toLocaleDateString('en-CA')}
+                                placeholder="End date"
+                                onChange={(e) => {
+                                    const d = e.target.value;
+                                    if (!d) return;
+                                    if (!customDateStart) setCustomDateStart(d);
+                                    setCustomDateEnd(d);
+                                    setDateRange('custom');
+                                }}
+                                className={`px-3 py-2 rounded-md text-sm w-36 ${dateRange === 'custom' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
+                            />
+                        </div>
                     </div>
 
                     <button
