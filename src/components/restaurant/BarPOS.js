@@ -14,6 +14,8 @@ import useMyDay from '../../hooks/useMyDay';
 import useLiveStock from '../../hooks/useLiveStock';
 
 import Select from '../ui/Select';
+import OrderAdjustment from './OrderAdjustment';
+import { applyAdjustment, adjustmentColumns } from '../../utils/orderAdjustment';
 const METHODS = [
   ['cash', 'Cash', FaMoneyBillWave],
   ['card', 'Card', FaCreditCard],
@@ -48,6 +50,7 @@ const BarPOS = ({ activeBar }) => {
   const [guestId, setGuestId] = useState('');
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
+  const [adj, setAdj] = useState({ mode: 'none', value: '', reason: '' });   // discount / complimentary
   const [orderType, setOrderType] = useState(null);   // null = still choosing how the order is served
   const typeInfo = ORDER_TYPES.find((t) => t.id === orderType);
   const chooseType = (id) => { setOrderType(id); setMethod(id === 'room-service' ? 'room' : 'cash'); };
@@ -84,7 +87,9 @@ const BarPOS = ({ activeBar }) => {
     return quantity > 0 ? [{ ...l, quantity }] : [];
   }));
 
-  const total = cart.reduce((sum, l) => sum + (Number(l.item.price) || 0) * l.quantity, 0);
+  const gross = cart.reduce((sum, l) => sum + (Number(l.item.price) || 0) * l.quantity, 0);
+  const adjusted = applyAdjustment(gross, adj);
+  const total = adjusted.total;
   const guest = guests.find((g) => g.id === guestId);
 
   const charge = async () => {
@@ -92,6 +97,7 @@ const BarPOS = ({ activeBar }) => {
     if (dayClosed) { toast.error('You have closed your day - ask a manager to reopen it'); return; }
     const roomNumber = method === 'room' ? parseInt(guest?.room, 10) : null;
     if (method === 'room' && !Number.isInteger(roomNumber)) { toast.error('Choose a checked-in guest'); return; }
+    if (adjusted.error) { toast.error(adjusted.error); return; }
 
     setBusy(true);
     let orderId = null;
@@ -102,7 +108,7 @@ const BarPOS = ({ activeBar }) => {
         room_number: roomNumber,
         server_id: user?.id,
         status: 'completed',
-        total_amount: total,
+        ...adjustmentColumns(adjusted),
         payment_status: 'unpaid',
         payment_method: method === 'room' ? 'room_charge' : method,
         bar_location: activeBar,
@@ -135,6 +141,10 @@ const BarPOS = ({ activeBar }) => {
         receipt_number: `BAR-${orderId.substring(0, 8).toUpperCase()}`,
         created_at: new Date().toISOString(),
         total_amount: total,
+        subtotal_amount: adjusted.gross,
+        discount_amount: adjusted.discount,
+        complimentary: adjusted.isComplimentary,
+        discount_reason: adjusted.discount > 0 ? adjusted.reason : '',
         payment_method: method === 'room' ? `Room ${roomNumber}` : method.replace('_', ' '),
         department_label: 'Bar',
         department: 'bar',
@@ -144,6 +154,7 @@ const BarPOS = ({ activeBar }) => {
         items: lines.map((l, i) => ({ item_name: cart[i].item.name, quantity: l.quantity, unit_price: l.unit_price, total_price: l.total_price })),
       });
       setCart([]);
+      setAdj({ mode: 'none', value: '', reason: '' });
       setOrderType(null);   // next order starts by choosing its type again
       toast.success('Sale completed');
       loadStock();
@@ -279,6 +290,7 @@ const BarPOS = ({ activeBar }) => {
         </div>
 
         <div className={`p-3 sm:p-4 border-t ${line}`}>
+          <OrderAdjustment adj={adj} onChange={setAdj} result={adjusted} dark={dark} />
           <div className="flex justify-between items-center mb-3 sm:mb-4">
             <span className={`text-base sm:text-lg ${dark ? 'text-gray-300' : 'text-gray-600'}`}>Total</span>
             <span className={`text-xl sm:text-2xl font-bold ${text}`}>₵{total.toFixed(2)}</span>

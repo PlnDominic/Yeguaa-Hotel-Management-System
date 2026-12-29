@@ -289,7 +289,13 @@ const OrderManagement = ({ activeBar }) => {
       }
       const total = Math.round(kept.reduce((sum, it) => sum + Number(it.unit_price) * it.quantity, 0) * 100) / 100;
       const updates = { notes: edits.notes ?? target?.notes ?? null, status: edits.status, updated_at: new Date(), completed_at: edits.status === 'completed' ? new Date() : null };
-      if (!isPaid(target) && items.length > 0) { updates.total_amount = total; updates.price = total; }
+      if (!isPaid(target) && items.length > 0) {
+        // an order with a discount keeps it: send the new gross amount and the database works out what the guest pays
+        const adjusted = target?.is_complimentary || Number(target?.discount_amount) > 0;
+        updates.gross_amount = total;
+        updates.total_amount = target?.is_complimentary ? 0 : adjusted ? Math.max(0, Math.round((total - Number(target.discount_amount)) * 100) / 100) : total;
+        updates.price = updates.total_amount;
+      }
       const { error } = await supabase.from('restaurant_orders').update(updates).eq('id', orderId);
       if (error) throw error;
       toast.success('Order updated');
@@ -804,6 +810,8 @@ const OrderManagement = ({ activeBar }) => {
                   </td>
                   <td className="px-3 py-4 whitespace-nowrap text-sm">
                     GH₵{order.total_amount.toFixed(2)}
+                    {order.is_complimentary && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-purple-100 text-purple-800" title={`Complimentary: ${order.adjustment_reason || ''}`}>comp</span>}
+                    {!order.is_complimentary && Number(order.discount_amount) > 0 && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800" title={`Discount GH₵${Number(order.discount_amount).toFixed(2)}: ${order.adjustment_reason || ''}`}>-GH₵{Number(order.discount_amount).toFixed(2)}</span>}
                   </td>
                   <td className="px-3 py-4 whitespace-nowrap text-sm">
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(order.status)}`}>

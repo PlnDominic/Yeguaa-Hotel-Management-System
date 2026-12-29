@@ -108,6 +108,12 @@ const ReceiptModal = ({ isOpen, onClose, saleData }) => {
                             </div>
                         )}
 
+                        {Number(saleData.discount_amount) > 0 && (
+                            <div className="text-sm">
+                                <div className="flex justify-between"><span>Subtotal</span><span>₵{Number(saleData.subtotal_amount).toFixed(2)}</span></div>
+                                <div className="flex justify-between"><span>{saleData.complimentary ? 'Complimentary' : 'Discount'}{saleData.discount_reason ? ` (${saleData.discount_reason})` : ''}</span><span>-₵{Number(saleData.discount_amount).toFixed(2)}</span></div>
+                            </div>
+                        )}
                         <div className={`border-t-2 ${bd3} pt-1 receipt-total`}>
                             <div className="flex justify-between items-center text-xl font-extrabold">
                                 <span>TOTAL</span>

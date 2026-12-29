@@ -39,7 +39,7 @@ const PoolCheckInForm = () => {
                     </div>
                     <h2 className="text-3xl font-bold text-gray-800 mb-2">Check-in request sent</h2>
                     <p className="text-gray-600 mb-8">
-                        Thank you, <strong>{guestName}</strong>. Please proceed to the counter to complete your payment of <strong>GH₵50</strong>.
+                        Thank you, <strong>{guestName}</strong>. Please proceed to the counter to complete your payment of <strong>GH₵{POOL_ENTRY_RATE}</strong>.
                     </p>
                     <button
                         onClick={() => {

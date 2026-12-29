@@ -8,6 +8,8 @@ import supabase from '../../supabaseClient';
 import toast from 'react-hot-toast';
 
 import Select from '../ui/Select';
+import OrderAdjustment from './OrderAdjustment';
+import { applyAdjustment, adjustmentColumns } from '../../utils/orderAdjustment';
 const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
   const { theme } = useTheme();
   const { menuItems } = useRestaurant();
@@ -21,6 +23,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
     items: []
   });
 
+  const [adj, setAdj] = useState({ mode: 'none', value: '', reason: '' });   // discount / complimentary
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [guestOptions, setGuestOptions] = useState([]);
@@ -85,6 +88,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
 
   // Initialize form with order data when editing
   useEffect(() => {
+    setAdj({ mode: 'none', value: '', reason: '' });
     if (order) {
       setFormData({
         order_type: order.order_type || 'dine-in',
@@ -237,7 +241,9 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
 
     try {
       // Calculate total from items
-      const orderTotal = calculateTotal();
+      const adjusted = applyAdjustment(calculateTotal(), adj);
+      if (adjusted.error) { toast.error(adjusted.error); setIsSubmitting(false); return; }
+      const orderTotal = adjusted.total;
 
       // Create order in database
       const orderData = {
@@ -246,7 +252,7 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
         room_number: formData.order_type === 'room-service' ? formData.room_number : null,
         notes: formData.notes,
         status: 'completed',
-        total_amount: orderTotal,
+        ...adjustmentColumns(adjusted),
         created_at: new Date(),
         updated_at: new Date(),
         bar_location: activeBar // Save the bar location
@@ -544,8 +550,13 @@ const OrderModal = ({ isOpen, onClose, order = null, activeBar }) => {
                           }`}
                       >
                         <span className="text-sm uppercase tracking-wide opacity-80">Total Amount</span>
-                        <span className="text-lg font-bold">GH₵{calculateTotal().toFixed(2)}</span>
+                        <span className="text-lg font-bold">GH₵{applyAdjustment(calculateTotal(), adj).total.toFixed(2)}</span>
                       </motion.div>
+                      {!isEditing && (
+                        <div className="mt-3">
+                          <OrderAdjustment adj={adj} onChange={setAdj} result={applyAdjustment(calculateTotal(), adj)} dark={theme === 'dark'} />
+                        </div>
+                      )}
                     </div>
                   </div>
 

@@ -3,11 +3,12 @@ import { FaTimes, FaSwimmingPool, FaMoneyBillWave, FaUser, FaCreditCard } from '
 import { useTheme } from '../../context/ThemeContext';
 
 import Select from '../ui/Select';
-import { POOL_ENTRY_RATE, POOL_PASS_TYPE } from '../../lib/poolRate';
+import { POOL_ENTRY_RATE, POOL_PASS_TYPE, POOL_RATES } from '../../lib/poolRate';
 const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
 
+    const [noteError, setNoteError] = useState(false);
     const [formData, setFormData] = useState({
         guest_name: '',
         pass_type: POOL_PASS_TYPE,
@@ -19,6 +20,7 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
     // Reset form when modal opens
     useEffect(() => {
         if (isOpen) {
+            setNoteError(false);
             setFormData({
                 guest_name: guestName || '',
                 pass_type: POOL_PASS_TYPE,
@@ -39,11 +41,9 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSave({
-            ...formData,
-            pass_type: POOL_PASS_TYPE,
-            amount: POOL_ENTRY_RATE
-        });
+        const rate = POOL_RATES.find((r) => r.pass === formData.pass_type) || POOL_RATES[0];
+        if (rate.amount === 0 && formData.notes.trim().length < 5) { setNoteError(true); return; }
+        onSave({ ...formData, pass_type: rate.pass, amount: rate.amount });
     };
 
     if (!isOpen) return null;
@@ -108,10 +108,20 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className={`block mb-2 font-medium ${labelClass}`}>Pool rate (fixed)</label>
-                                    <div className={`flex items-center w-full p-3 border rounded-xl font-bold ${inputClass}`} aria-label="Pool rate, fixed">
-                                        <FaMoneyBillWave className={`mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
-                                        GH₵{POOL_ENTRY_RATE.toFixed(2)}
+                                    <label className={`block mb-2 font-medium ${labelClass}`}>Rate</label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <FaMoneyBillWave className={isDarkMode ? 'text-gray-400' : 'text-gray-500'} />
+                                        </div>
+                                        <Select
+                                            name="pass_type"
+                                            value={formData.pass_type}
+                                            onChange={handleChange}
+                                            aria-label="Pool rate"
+                                            className={`pl-10 w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none cursor-pointer appearance-none`}
+                                        >
+                                            {POOL_RATES.map((r) => <option key={r.pass} value={r.pass}>{r.label} · GH₵{r.amount.toFixed(2)}</option>)}
+                                        </Select>
                                     </div>
                                 </div>
 
@@ -136,15 +146,16 @@ const PoolTransactionModal = ({ isOpen, onClose, onSave, guestName, saving }) =>
                             </div>
 
                             <div>
-                                <label className={`block mb-2 font-medium ${labelClass}`}>Notes (Optional)</label>
+                                <label className={`block mb-2 font-medium ${labelClass}`}>{formData.pass_type === 'Complimentary' ? 'Reason for free entry *' : 'Notes (Optional)'}</label>
                                 <textarea
                                     name="notes"
                                     value={formData.notes}
                                     onChange={handleChange}
                                     className={`w-full p-3 border rounded-xl transition-all duration-200 ${inputClass} focus:outline-none resize-none`}
-                                    placeholder="Additional details..."
+                                    placeholder={formData.pass_type === 'Complimentary' ? 'e.g. guest of the manager' : 'Additional details...'}
                                     rows="2"
                                 ></textarea>
+                                {noteError && <p className="mt-1 text-sm text-red-500">Give a reason for the free entry.</p>}
                             </div>
 
                             <div className="pt-4">
