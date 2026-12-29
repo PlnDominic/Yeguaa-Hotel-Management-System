@@ -798,6 +798,11 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-btn-ghost:hover:not(:disabled) { filter: brightness(1.12); }
 .am-btn-icon { padding: 0 !important; width: 36px; height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .am-btn-icon svg { width: 15px; height: 15px; flex-shrink: 0; }
+.am-btn-icon.is-approve { background: rgba(52,199,89,.18) !important; color: #34c759 !important; }
+.am-btn-icon.is-cancel { background: rgba(255,69,58,.18) !important; color: #ff453a !important; }
+.am-btn-icon.is-receive { background: rgba(10,132,255,.18) !important; color: #0a84ff !important; }
+.am-btn-icon.is-print { background: rgba(142,142,147,.2) !important; }
+.am-btn-icon.is-approve:hover:not(:disabled), .am-btn-icon.is-cancel:hover:not(:disabled), .am-btn-icon.is-receive:hover:not(:disabled) { filter: brightness(1.25); }
 main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !important; }
 
 /* ---- Reports & Analytics (old reports page) ---- */
