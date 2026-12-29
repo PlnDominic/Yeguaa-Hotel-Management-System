@@ -19,3 +19,9 @@ export const mealOf = (timestamp) => {
 };
 
 export const mealLabel = (key) => MEAL_PERIODS.find((p) => p.key === key)?.label || '';
+
+/** Sales per meal for a list of orders ({ at | created_at, total | total_amount, status }); cancelled orders are left out. */
+export const mealTotals = (orders = []) => MEAL_PERIODS.map((p) => {
+  const mine = orders.filter((o) => o && o.status !== 'cancelled' && mealOf(o.at || o.created_at) === p.key);
+  return { ...p, orders: mine.length, amount: mine.reduce((s, o) => s + (Number(o.total ?? o.total_amount) || 0), 0) };
+});

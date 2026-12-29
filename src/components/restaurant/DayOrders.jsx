@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
+import { mealOf, mealLabel, mealTotals } from '../../utils/mealPeriod';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD = { cash: 'Cash', card: 'Card', room_charge: 'Room charge', momo: 'Mobile money' };
@@ -29,18 +30,29 @@ const DayOrders = ({ date, serverId, dark, reloadKey }) => {
   const live = orders.filter((o) => o.status !== 'cancelled');
   const total = live.filter((o) => !o.open).reduce((s, o) => s + Number(o.total || 0), 0);
 
+  const meals = mealTotals(orders);
   return (
     <div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+        {meals.map((m) => (
+          <div key={m.key} className={`rounded-lg border p-3 ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
+            <div className={`text-xs ${muted}`}>{m.label} · {m.hours}</div>
+            <div className="text-lg font-bold">{money(m.amount)}</div>
+            <div className={`text-xs ${muted}`}>{m.orders} order{m.orders === 1 ? '' : 's'}</div>
+          </div>
+        ))}
+      </div>
       <p className={`text-sm mb-2 ${muted}`}>{orders.length} order{orders.length > 1 ? 's' : ''} · {money(total)} settled</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr><th className={th}>Time</th><th className={th}>Order</th><th className={th}>For</th><th className={th}>Items</th><th className={th}>Payment</th><th className={th}>Status</th><th className={`${th} text-right`}>Amount</th></tr></thead>
+          <thead><tr><th className={th}>Time</th><th className={th}>Meal</th><th className={th}>Order</th><th className={th}>For</th><th className={th}>Items</th><th className={th}>Payment</th><th className={th}>Status</th><th className={`${th} text-right`}>Amount</th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <React.Fragment key={o.id}>
                 <tr className={`border-t cursor-pointer ${dark ? 'border-gray-700 hover:bg-gray-700/40' : 'border-gray-100 hover:bg-gray-50'} ${o.status === 'cancelled' ? 'opacity-50 line-through' : ''}`}
                   onClick={() => setOpenId(openId === o.id ? null : o.id)}>
                   <td className="px-3 py-2 whitespace-nowrap">{new Date(o.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                  <td className="px-3 py-2">{mealLabel(mealOf(o.at)) || '—'}</td>
                   <td className="px-3 py-2">#{o.ref}</td>
                   <td className="px-3 py-2 capitalize">{place(o)}</td>
                   <td className="px-3 py-2">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ') || '—'}</td>
@@ -50,7 +62,7 @@ const DayOrders = ({ date, serverId, dark, reloadKey }) => {
                 </tr>
                 {openId === o.id && (
                   <tr className={dark ? 'bg-gray-700/30' : 'bg-gray-50'}>
-                    <td colSpan={7} className="px-4 py-3">
+                    <td colSpan={8} className="px-4 py-3">
                       <table className="w-full text-xs">
                         <thead><tr><th className={th}>Item</th><th className={th}>Served from</th><th className={th}>Qty</th><th className={th}>Price</th><th className={th}>Total</th><th className={th}>Status</th></tr></thead>
                         <tbody>

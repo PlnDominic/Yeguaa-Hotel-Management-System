@@ -7,6 +7,7 @@ import { useUser } from '../../context/UserContext';
 import useMyDay, { accraDate } from '../../hooks/useMyDay';
 import StockSheetPanel from './StockSheetPanel';
 import DayOrders from './DayOrders';
+import { mealOf, mealLabel, mealTotals } from '../../utils/mealPeriod';
 import { printEndOfDay } from '../../utils/endOfDayPrint';
 import { DateField } from '../ui/DateField';
 
@@ -49,12 +50,12 @@ const EndOfDayPanel = ({ onChanged }) => {
     const orders = (data || []).filter((o) => o.status !== 'cancelled');
     if (!printEndOfDay({
       title: 'Bar & Restaurant End of Day', person: s.server_name || currentUser?.fullName, personLabel: 'Waiter', date: s.business_date,
-      kpis: [['Sales', money(s.gross_total)], ['Orders', s.orders_count ?? orders.length], ['Bar', money(s.bar_total)], ['Kitchen', money(s.kitchen_total)], ['Still open', `${money(s.open_amount)} (${s.open_orders || 0})`]],
+      kpis: [['Sales', money(s.gross_total)], ['Orders', s.orders_count ?? orders.length], ['Bar', money(s.bar_total)], ['Kitchen', money(s.kitchen_total)], ['Still open', `${money(s.open_amount)} (${s.open_orders || 0})`], ...mealTotals(orders).map((m) => [m.label, `${money(m.amount)} (${m.orders})`])],
       methods: s.by_method || {}, counted: s.cash_counted ?? null, overShort: s.over_short ?? null,
       closedLabel: s.closed || s.close_type ? (s.close_type === 'auto' ? 'Closed at midnight' : 'Closed') : 'Not closed yet',
       preparedBy: currentUser?.fullName,
-      table: { title: 'Orders', head: ['Time', 'Order', 'For', 'Items', 'Payment', 'Status', 'Amount'], right: [6],
-        body: orders.map((o) => [new Date(o.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), String(o.ref || o.id || '').slice(0, 8).toUpperCase(),
+      table: { title: 'Orders', head: ['Time', 'Meal', 'Order', 'For', 'Items', 'Payment', 'Status', 'Amount'], right: [7],
+        body: orders.map((o) => [new Date(o.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), mealLabel(mealOf(o.at)) || '', String(o.ref || o.id || '').slice(0, 8).toUpperCase(),
           o.room_number ? `Room ${o.room_number}` : o.table_number ? `Table ${o.table_number}` : String(o.order_type || 'order').replace('-', ' '),
           (o.items || []).map((i) => `${i.quantity}× ${i.name}`).join(', '), label(o.payment_method), o.open ? 'Open' : o.status, money(o.total)]) },
     })) toast.error('Could not open the print dialog');
