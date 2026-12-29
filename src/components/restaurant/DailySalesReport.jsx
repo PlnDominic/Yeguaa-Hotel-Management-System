@@ -144,8 +144,8 @@ const DailySalesReport = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <DateField className={field} value={date} max={accraDate()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Business date" />
-            <button type="button" onClick={print} disabled={!ready || loading} className="px-3 py-2 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaPrint className="mr-2" /> Print</button>
-            <button type="button" onClick={exportXlsx} disabled={!ready || loading} className="px-3 py-2 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaFileExcel className="mr-2" /> Excel</button>
+            <button type="button" onClick={print} disabled={!ready || loading} className="px-3 py-2 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaPrint className="mr-2" /> Print{meal !== 'all' ? ` · ${mealLabel(meal)}` : ''}</button>
+            <button type="button" onClick={exportXlsx} disabled={!ready || loading} className="px-3 py-2 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaFileExcel className="mr-2" /> Excel{meal !== 'all' ? ` · ${mealLabel(meal)}` : ''}</button>
           </div>
         </div>
         {ready && (
