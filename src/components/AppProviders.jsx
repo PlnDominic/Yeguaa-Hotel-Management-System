@@ -16,6 +16,7 @@ import { InventoryProvider } from '../context/InventoryContext';
 import { RestaurantProvider } from '../context/RestaurantContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { isSupabaseConfigured } from '../supabaseClient';
+import IdleLogout from './IdleLogout';
 import { preloadAllPages } from '../lib/preloadPages';
 import { startOffline } from '../offline';
 import { registerServiceWorker } from '../offline/registerSW';
@@ -58,6 +59,7 @@ function ConfiguredProviders({ children }) {
                       <StaffProvider>
                         <InventoryProvider>
                           <RestaurantProvider>
+                            <IdleLogout />
                             <NavigationMarker />
                             <MobileTables />
                             {children}
