@@ -34,6 +34,7 @@ export const salesReportHtml = ({ date, report, dayReport = null, meal = 'all', 
 <h1>${esc(HOTEL_NAME)}</h1><h2>Bar &amp; Restaurant daily sales and stock · ${esc(longDate(date))}</h2>
 <p class="sub">Business day ${esc(date)}${meal !== 'all' ? ` · ${esc(mealLabel(meal))} only` : ''} · Printed ${esc(new Date().toLocaleString())}</p>
 <div class="kpis"><div class="kpi">Drinks sold<b>${money(report.drinks.amount)}</b></div><div class="kpi">Food sold<b>${money(report.food.amount)}</b></div><div class="kpi">Total sales<b>${money(report.total)}</b></div><div class="kpi">Orders<b>${esc(report.orders)}</b></div><div class="kpi">Still unpaid<b>${money(report.unpaid)}</b></div></div>
+${report.adjustments && (report.adjustments.discount > 0 || report.adjustments.complimentary > 0) ? `<div class="kpis"><div class="kpi">Discounts given (${esc(report.adjustments.discountOrders)})<b>${money(report.adjustments.discount)}</b></div><div class="kpi">Complimentary (${esc(report.adjustments.complimentaryOrders)})<b>${money(report.adjustments.complimentary)}</b></div><div class="kpi">Net takings<b>${money(report.adjustments.net)}</b></div></div>` : ''}
 ${meal === 'all' && dayReport ? `<table><thead><tr><th>Meal</th><th class="r">Items</th><th class="r">Orders</th><th class="r">Sales</th></tr></thead><tbody>${MEAL_PERIODS.map((p) => `<tr><td>${esc(p.label)} (${esc(p.hours)})</td><td class="r">${qty(dayReport.meals?.[p.key]?.quantity || 0)}</td><td class="r">${dayReport.meals?.[p.key]?.orders || 0}</td><td class="r">${money(dayReport.meals?.[p.key]?.amount || 0)}</td></tr>`).join('')}</tbody></table>` : ''}
 ${sectionHtml('Drinks', report.drinks, 'No drinks sold on this day.', meal === 'all')}
 ${sectionHtml('Food', report.food, 'No food recorded on this day. Food shows here when its menu items are set to Served from Kitchen.', meal === 'all')}
@@ -63,6 +64,7 @@ export const salesReportSheets = ({ date, report, dayReport = null, meal = 'all'
     { name: 'Summary', widths: [28, 16], rows: [
       ['Business day', date], ['Meal', m ? 'Whole day' : mealLabel(meal)], ['Drinks sold', report.drinks.amount], ['Food sold', report.food.amount], ['Total sales', report.total],
       ['Orders', report.orders], ['Still unpaid (included above)', report.unpaid],
+      ...(report.adjustments && (report.adjustments.discount > 0 || report.adjustments.complimentary > 0) ? [['Discounts given', report.adjustments.discount], ['Complimentary', report.adjustments.complimentary], ['Net takings', report.adjustments.net]] : []),
       ...(m && dayReport ? MEAL_PERIODS.map((p) => [`${p.label} sales`, dayReport.meals?.[p.key]?.amount || 0]) : []),
     ] },
     { name: 'Drinks', widths: [30, 20, 10, 12, 12, 12, 12, 12, 14], rows: itemRows(report.drinks) },

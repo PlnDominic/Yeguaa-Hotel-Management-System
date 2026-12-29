@@ -19,14 +19,16 @@ const PAGE = 1000;
 // Every sale of one business day with its lines, the menu item (served from bar or kitchen) and its category.
 const fetchDayOrders = async (date) => {
   const out = [];
+  // The discount columns arrive with migration 20261237; until it is run, load the report without them.
+  let withDiscounts = true;
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from('restaurant_orders')
-      .select('id, created_at, status, payment_status, payment_method, total_amount, restaurant_order_items(menu_item_id, quantity, unit_price, total_price, status, restaurant_menu_items(name, station, restaurant_categories(name)))')
-      .eq('business_date', date)
-      .neq('status', 'cancelled')
-      .order('created_at')
-      .range(from, from + PAGE - 1);
+    const cols = (extra) => `id, created_at, status, payment_status, payment_method, total_amount, ${extra}restaurant_order_items(menu_item_id, quantity, unit_price, total_price, status, restaurant_menu_items(name, station, restaurant_categories(name)))`;
+    const run = (extra) => supabase.from('restaurant_orders').select(cols(extra)).eq('business_date', date).neq('status', 'cancelled').order('created_at').range(from, from + PAGE - 1);
+    let { data, error } = await run(withDiscounts ? 'discount_amount, is_complimentary, ' : '');
+    if (error && withDiscounts && /discount_amount|is_complimentary/.test(error.message || '')) {
+      withDiscounts = false;
+      ({ data, error } = await run(''));
+    }
     if (error) throw error;
     out.push(...(data || []));
     if (!data || data.length < PAGE) return out;
@@ -148,6 +150,14 @@ const DailySalesReport = () => {
             <button type="button" onClick={exportXlsx} disabled={!ready || loading} className="px-3 py-2 rounded-lg border text-sm inline-flex items-center disabled:opacity-50"><FaFileExcel className="mr-2" /> Excel{meal !== 'all' ? ` · ${mealLabel(meal)}` : ''}</button>
           </div>
         </div>
+        {ready && report.adjustments && (report.adjustments.discount > 0 || report.adjustments.complimentary > 0) && (
+          <div className={`mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg p-3 ${dark ? 'bg-gray-700/50' : 'bg-amber-50'}`}>
+            <div><div className={`text-xs ${muted}`}>Discounts given</div><div className="text-xl font-bold">{money(report.adjustments.discount)}</div><div className={`text-xs ${muted}`}>{report.adjustments.discountOrders} order(s)</div></div>
+            <div><div className={`text-xs ${muted}`}>Complimentary</div><div className="text-xl font-bold">{money(report.adjustments.complimentary)}</div><div className={`text-xs ${muted}`}>{report.adjustments.complimentaryOrders} order(s)</div></div>
+            <div><div className={`text-xs ${muted}`}>Total sales</div><div className="text-xl font-bold">{money(report.total)}</div><div className={`text-xs ${muted}`}>before discounts</div></div>
+            <div><div className={`text-xs ${muted}`}>Net takings</div><div className="text-xl font-bold">{money(report.adjustments.net)}</div><div className={`text-xs ${muted}`}>after discounts</div></div>
+          </div>
+        )}
         {ready && (
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div><div className={`text-xs ${muted}`}>Drinks sold</div><div className="text-xl font-bold">{money(report.drinks.amount)}</div><div className={`text-xs ${muted}`}>{qty(report.drinks.quantity)} items</div></div>

@@ -25,8 +25,14 @@ export const buildSalesReport = (orders = [], mealOfOrder = null) => {
   let ordersCount = 0;
   // Optional breakdown by meal: mealOfOrder(order) returns 'breakfast' | 'lunch' | 'dinner' (or null).
   const mealSums = new Map();
+  // Money taken off orders (discount) or given away (complimentary); orders hold the gross item total in their lines.
+  const adj = { discountC: 0, compC: 0, discountOrders: 0, compOrders: 0 };
   for (const o of orders || []) {
     if (!o || o.status === 'cancelled') continue;
+    const given = toCents(o.discount_amount);
+    if (given > 0) {
+      if (o.is_complimentary) { adj.compC += given; adj.compOrders += 1; } else { adj.discountC += given; adj.discountOrders += 1; }
+    }
     const open = orderIsOpen(o);
     const meal = mealOfOrder ? mealOfOrder(o) : null;
     let counted = false;
@@ -73,6 +79,11 @@ export const buildSalesReport = (orders = [], mealOfOrder = null) => {
     total: fromCents(toCents(drinks.amount) + toCents(food.amount)),
     unpaid: fromCents(toCents(drinks.unpaid) + toCents(food.unpaid)),
     orders: ordersCount,
+    adjustments: {
+      discount: fromCents(adj.discountC), complimentary: fromCents(adj.compC),
+      discountOrders: adj.discountOrders, complimentaryOrders: adj.compOrders,
+      net: fromCents(toCents(drinks.amount) + toCents(food.amount) - adj.discountC - adj.compC),
+    },
     // Sales per meal (drinks and food together); a meal with no sales is simply absent.
     meals: Object.fromEntries([...mealSums].map(([k, v]) => [k, { amount: fromCents(v.cents), quantity: v.quantity, orders: v.orders.size }])),
   };

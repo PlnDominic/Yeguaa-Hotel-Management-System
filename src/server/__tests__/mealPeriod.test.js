@@ -53,3 +53,18 @@ test('without a meal function the report is unchanged', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(r.meals)), {});
   assert.equal(r.total, 5);
 });
+
+test('the sales report totals discounts and complimentary orders and works out net takings', () => {
+  const line = (price) => ({ quantity: 1, unit_price: price, total_price: price, restaurant_menu_items: { name: 'X', station: 'bar', restaurant_categories: { name: 'Beer' } } });
+  const r = buildSalesReport([
+    { id: 1, status: 'completed', payment_status: 'paid', total_amount: 80, discount_amount: 20, restaurant_order_items: [line(100)] },
+    { id: 2, status: 'completed', payment_status: 'paid', total_amount: 0, discount_amount: 50, is_complimentary: true, restaurant_order_items: [line(50)] },
+    { id: 3, status: 'cancelled', payment_status: 'unpaid', total_amount: 0, discount_amount: 99, restaurant_order_items: [line(99)] },
+    { id: 4, status: 'completed', payment_status: 'paid', total_amount: 30, discount_amount: 0, restaurant_order_items: [line(30)] },
+  ]);
+  assert.equal(r.total, 180);
+  assert.equal(r.adjustments.discount, 20);
+  assert.equal(r.adjustments.complimentary, 50);
+  assert.equal(r.adjustments.discountOrders, 1);
+  assert.equal(r.adjustments.net, 110);
+});
