@@ -1,5 +1,5 @@
 import HotelWordmark from '../components/HotelWordmark';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { useTheme } from '../context/ThemeContext';
@@ -20,9 +20,10 @@ const LoginPage = () => {
     password: ''
   });
 
-  // Redirect if user is already logged in
+  // The login page always shows, even with a saved session. Leave only after signing in on this page.
+  const signedInHere = useRef(false);
   useEffect(() => {
-    if (user) {
+    if (user && signedInHere.current) {
       navigate(user.passwordChangeRequired ? '/change-password' : '/time-attendance', { replace: true });
     }
   }, [user, navigate]);
@@ -63,6 +64,7 @@ const LoginPage = () => {
         await supabase.auth.signOut({ scope: 'local' });
         throw profileError;
       });
+      signedInHere.current = true;
       await setCurrentUser(staffUser);
       toast.success('Login successful!');
 
