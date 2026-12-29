@@ -796,6 +796,8 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 .am-btn-ghost { background: var(--am-input-bg) !important; color: var(--am-text) !important; }
 .am-btn-ghost:hover:not(:disabled) { filter: brightness(1.12); }
+.am-btn-icon { padding: 0 !important; width: 36px; height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.am-btn-icon svg { width: 15px; height: 15px; flex-shrink: 0; }
 main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !important; }
 
 /* ---- Reports & Analytics (old reports page) ---- */

@@ -52,7 +52,7 @@ const ProcurementPage = () => {
     }), 'Goods received and stock updated. Print the goods received note from the Goods received tab.').then((r) => { if (r) { setReceiving(null); reloadOrders(); reloadReceipts(); } });
   };
   const orderOf = (id) => (orders || []).find((o) => o.id === id);
-  const iconBtn = 'inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0';
+  const iconBtn = 'am-btn-icon';
   const printOrder = (o) => {
     if (!printPurchaseOrder({ order: o, supplier: supplierName(o.supplier_id), createdBy: who?.[o.created_by] || '', approvedBy: who?.[o.approved_by] || '', itemName })) {
       setMessage({ ok: false, text: 'Allow pop-ups to print the order.' });
@@ -146,7 +146,7 @@ const ProcurementPage = () => {
                 const lines = o.inventory_purchase_order_items || [];
                 const total = lines.reduce((t, l) => t + Number(l.quantity) * Number(l.unit_price), 0);
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
-                  <span key={o.id} className="flex flex-wrap gap-2">
+                  <span key={o.id} className="flex flex-nowrap gap-2 min-w-max">
                     <button type="button" className={`${s.ghost} ${iconBtn}`} title="Print order" aria-label="Print order" onClick={() => printOrder(o)}><FaPrint /></button>
                     {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && (o.created_by !== s.user?.id || ['admin', 'administrator'].includes(s.user?.role)) && <button type="button" className={`${s.ghost} ${iconBtn}`} title="Approve order" aria-label="Approve order" disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}><FaCheck /></button>}
                     {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id && !['admin', 'administrator'].includes(s.user?.role)) ? <span className={`text-xs ${s.muted}`}>You created this order. A different manager or an admin must approve it.</span> : null)}
