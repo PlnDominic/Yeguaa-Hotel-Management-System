@@ -139,8 +139,8 @@ const ProcurementPage = () => {
                 const total = lines.reduce((t, l) => t + Number(l.quantity) * Number(l.unit_price), 0);
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
                   <span key={o.id} className="flex gap-2">
-                    {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && o.created_by !== s.user?.id && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
-                    {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id) ? <span className={`text-xs ${s.muted}`}>You created this order. Another manager or admin must approve it.</span> : null)}
+                    {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && (o.created_by !== s.user?.id || ['admin', 'administrator'].includes(s.user?.role)) && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
+                    {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id && !['admin', 'administrator'].includes(s.user?.role)) ? <span className={`text-xs ${s.muted}`}>You created this order. A different manager or an admin must approve it.</span> : null)}
                     {['approved', 'ordered'].includes(o.status) && <button type="button" className={s.ghost} onClick={() => setReceiving({ order: o, qty: {}, waybill: '', deliveryNote: '', deliveredBy: '', note: '' })}>Receive</button>}
                   </span>];
               })} />
