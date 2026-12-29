@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { printGrn } from '../utils/grnPrint';
+import { printPurchaseOrder } from '../utils/purchaseOrderPrint';
 import { Field, Grid, Notice, Tabs, fmtTime, money, names, today, useAction, useFinanceStyles, useLoad } from './finance/shared';
 import { DateField } from './ui/DateField';
 
@@ -50,6 +51,11 @@ const ProcurementPage = () => {
     }), 'Goods received and stock updated. Print the goods received note from the Goods received tab.').then((r) => { if (r) { setReceiving(null); reloadOrders(); reloadReceipts(); } });
   };
   const orderOf = (id) => (orders || []).find((o) => o.id === id);
+  const printOrder = (o) => {
+    if (!printPurchaseOrder({ order: o, supplier: supplierName(o.supplier_id), createdBy: who?.[o.created_by] || '', approvedBy: who?.[o.approved_by] || '', itemName })) {
+      setMessage({ ok: false, text: 'Allow pop-ups to print the order.' });
+    }
+  };
   const printReceipt = (g) => {
     if (!printGrn({ grn: g, order: orderOf(g.purchase_order_id), received: g.goods_receipt_items || [], supplier: supplierName(orderOf(g.purchase_order_id)?.supplier_id), itemName })) {
       setMessage({ ok: false, text: 'Allow pop-ups to print the note.' });
@@ -139,6 +145,7 @@ const ProcurementPage = () => {
                 const total = lines.reduce((t, l) => t + Number(l.quantity) * Number(l.unit_price), 0);
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
                   <span key={o.id} className="flex flex-wrap gap-2">
+                    <button type="button" className={s.ghost} onClick={() => printOrder(o)}>Print</button>
                     {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && (o.created_by !== s.user?.id || ['admin', 'administrator'].includes(s.user?.role)) && <button type="button" className={s.ghost} disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}>Approve</button>}
                     {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id && !['admin', 'administrator'].includes(s.user?.role)) ? <span className={`text-xs ${s.muted}`}>You created this order. A different manager or an admin must approve it.</span> : null)}
                     {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={s.ghost} disabled={busy} onClick={() => { if (window.confirm('Cancel this purchase order? It cannot be approved or received afterwards.')) run(() => supabase.from('inventory_purchase_orders').update({ status: 'cancelled' }).eq('id', o.id), 'Order cancelled.').then(reloadOrders); }}>Cancel order</button>}
