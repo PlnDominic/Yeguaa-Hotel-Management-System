@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import supabase from '../../supabaseClient';
 import { mealOf, mealLabel, mealTotals } from '../../utils/mealPeriod';
+import { adjustmentTotals } from '../../utils/orderAdjustment';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const METHOD = { cash: 'Cash', card: 'Card', room_charge: 'Room charge', momo: 'Mobile money' };
@@ -31,6 +32,7 @@ const DayOrders = ({ date, serverId, dark, reloadKey }) => {
   const total = live.filter((o) => !o.open).reduce((s, o) => s + Number(o.total || 0), 0);
 
   const meals = mealTotals(orders);
+  const adj = adjustmentTotals(orders);
   return (
     <div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
@@ -42,6 +44,12 @@ const DayOrders = ({ date, serverId, dark, reloadKey }) => {
           </div>
         ))}
       </div>
+      {(adj.discount > 0 || adj.complimentary > 0) && (
+        <div className={`grid grid-cols-2 gap-3 mb-3 rounded-lg p-3 ${dark ? 'bg-gray-700/50' : 'bg-amber-50'}`}>
+          <div><div className={`text-xs ${muted}`}>Discounts given</div><div className="text-lg font-bold">{money(adj.discount)}</div><div className={`text-xs ${muted}`}>{adj.discountOrders} order{adj.discountOrders === 1 ? '' : 's'}</div></div>
+          <div><div className={`text-xs ${muted}`}>Complimentary</div><div className="text-lg font-bold">{money(adj.complimentary)}</div><div className={`text-xs ${muted}`}>{adj.complimentaryOrders} order{adj.complimentaryOrders === 1 ? '' : 's'}</div></div>
+        </div>
+      )}
       <p className={`text-sm mb-2 ${muted}`}>{orders.length} order{orders.length > 1 ? 's' : ''} · {money(total)} settled</p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

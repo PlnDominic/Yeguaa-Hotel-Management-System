@@ -36,6 +36,10 @@ BEGIN
   INSERT INTO restaurant_order_items (order_id, menu_item_id, quantity, unit_price, total_price) VALUES (oid, '00000000-0000-0000-0000-00000000b001', 1, 20, 20), (oid, '00000000-0000-0000-0000-00000000b002', 1, 60, 60);
   o := waiter_day_orders(d);
   IF jsonb_array_length(o) <> 1 OR (o -> 0 ->> 'table_number') <> '7' OR jsonb_array_length(o -> 0 -> 'items') <> 2 OR (o -> 0 ->> 'total')::numeric <> 80 THEN RAISE EXCEPTION 'orders wrong: %', o; END IF;
+  IF (o -> 0 ->> 'discount')::numeric <> 0 OR (o -> 0 ->> 'complimentary')::boolean THEN RAISE EXCEPTION 'plain order shows a discount: %', o; END IF;
+  UPDATE restaurant_orders SET total_amount = 70, discount_amount = 10, adjustment_reason = 'Loyal guest', gross_amount = 80 WHERE id = oid;
+  o := waiter_day_orders(d);
+  IF (o -> 0 ->> 'discount')::numeric <> 10 OR (o -> 0 ->> 'total')::numeric <> 70 THEN RAISE EXCEPTION 'discount not in the day orders: %', o; END IF;
   -- a colleague cannot read them; a manager can
   PERFORM pg_temp.as_user(kofi);
   BEGIN PERFORM waiter_day_orders(d, ama::uuid); RAISE EXCEPTION 'colleague read orders'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;

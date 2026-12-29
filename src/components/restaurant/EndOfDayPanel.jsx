@@ -8,6 +8,7 @@ import useMyDay, { accraDate } from '../../hooks/useMyDay';
 import StockSheetPanel from './StockSheetPanel';
 import DayOrders from './DayOrders';
 import { mealOf, mealLabel, mealTotals } from '../../utils/mealPeriod';
+import { adjustmentTotals } from '../../utils/orderAdjustment';
 import { printEndOfDay } from '../../utils/endOfDayPrint';
 import { DateField } from '../ui/DateField';
 
@@ -50,7 +51,7 @@ const EndOfDayPanel = ({ onChanged }) => {
     const orders = (data || []).filter((o) => o.status !== 'cancelled');
     if (!printEndOfDay({
       title: 'Bar & Restaurant End of Day', person: s.server_name || currentUser?.fullName, personLabel: 'Waiter', date: s.business_date,
-      kpis: [['Sales', money(s.gross_total)], ['Orders', s.orders_count ?? orders.length], ['Bar', money(s.bar_total)], ['Kitchen', money(s.kitchen_total)], ['Still open', `${money(s.open_amount)} (${s.open_orders || 0})`], ...mealTotals(orders).map((m) => [m.label, `${money(m.amount)} (${m.orders})`])],
+      kpis: [['Sales', money(s.gross_total)], ['Orders', s.orders_count ?? orders.length], ['Bar', money(s.bar_total)], ['Kitchen', money(s.kitchen_total)], ['Still open', `${money(s.open_amount)} (${s.open_orders || 0})`], ...mealTotals(orders).map((m) => [m.label, `${money(m.amount)} (${m.orders})`]), ...(() => { const a = adjustmentTotals(orders); return a.discount > 0 || a.complimentary > 0 ? [['Discounts given', `${money(a.discount)} (${a.discountOrders})`], ['Complimentary', `${money(a.complimentary)} (${a.complimentaryOrders})`]] : []; })()],
       methods: s.by_method || {}, counted: s.cash_counted ?? null, overShort: s.over_short ?? null,
       closedLabel: s.closed || s.close_type ? (s.close_type === 'auto' ? 'Closed at midnight' : 'Closed') : 'Not closed yet',
       preparedBy: currentUser?.fullName,

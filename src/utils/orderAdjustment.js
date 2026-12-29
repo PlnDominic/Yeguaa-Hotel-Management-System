@@ -34,3 +34,16 @@ export const adjustmentColumns = (result) => ({
   is_complimentary: result.isComplimentary,
   adjustment_reason: result.discount > 0 ? result.reason : null,
 });
+
+// Discounts and complimentary value in a list of orders (day-orders rows or restaurant_orders rows); cancelled orders are left out.
+export const adjustmentTotals = (orders = []) => {
+  const t = { discount: 0, complimentary: 0, discountOrders: 0, complimentaryOrders: 0 };
+  for (const o of orders || []) {
+    if (!o || o.status === 'cancelled') continue;
+    const cents = Math.round((Number(o.discount ?? o.discount_amount) || 0) * 100);
+    if (cents <= 0) continue;
+    if (o.complimentary ?? o.is_complimentary) { t.complimentary += cents; t.complimentaryOrders += 1; } else { t.discount += cents; t.discountOrders += 1; }
+  }
+  t.discount /= 100; t.complimentary /= 100;
+  return t;
+};

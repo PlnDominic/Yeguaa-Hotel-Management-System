@@ -44,3 +44,13 @@ test('rounds to 2 places', () => {
   const r = applyAdjustment(33.33, { mode: 'percent', value: '15', reason: 'Staff meal' });
   assert.equal(r.discount, 5); assert.equal(r.total, 28.33);
 });
+
+test('adjustmentTotals adds up discounts and complimentary, skipping cancelled orders', () => {
+  const src2 = fs.readFileSync(path.join(__dirname, '../../utils/orderAdjustment.js'), 'utf8').replace(/export const /g, 'const ');
+  const { adjustmentTotals } = vm.runInNewContext(`${src2}\n({ adjustmentTotals });`, { Math, Number, String });
+  const t = adjustmentTotals([
+    { status: 'completed', discount: 20 }, { status: 'completed', discount_amount: 5.5 },
+    { status: 'completed', discount: 50, complimentary: true }, { status: 'cancelled', discount: 99 }, { status: 'completed', discount: 0 },
+  ]);
+  assert.equal(t.discount, 25.5); assert.equal(t.discountOrders, 2); assert.equal(t.complimentary, 50); assert.equal(t.complimentaryOrders, 1);
+});
