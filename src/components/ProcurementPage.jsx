@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FaPrint, FaCheck, FaTimes, FaTruckLoading, FaEdit } from 'react-icons/fa';
+import { FaPrint, FaCheck, FaTimes, FaTruckLoading, FaEdit, FaTrash } from 'react-icons/fa';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { printGrn } from '../utils/grnPrint';
@@ -80,6 +80,29 @@ const ProcurementPage = () => {
     if (!printPurchaseOrder({ order: o, supplier: supplierName(o.supplier_id), createdBy: who?.[o.created_by] || '', approvedBy: who?.[o.approved_by] || '', itemName })) {
       setMessage({ ok: false, text: 'Allow pop-ups to print the order.' });
     }
+  };
+  // Every action shows on every order; the ones that do not apply are greyed out and say why in their tooltip.
+  const orderButtons = (o) => {
+    const open = ['draft', 'pending'].includes(o.status);
+    const mine = o.created_by && o.created_by === s.user?.id;
+    const isAdmin = ['admin', 'administrator'].includes(s.user?.role);
+    const needOpen = open ? '' : `Only orders waiting for approval can be changed (this one is ${o.status}).`;
+    const needMgr = s.isManager ? '' : 'Only a manager can do this.';
+    return [
+      { key: 'print', title: 'Print order', cls: 'is-print', icon: <FaPrint />, ok: true, onClick: () => printOrder(o) },
+      { key: 'approve', title: 'Approve order', cls: 'is-approve', icon: <FaCheck />,
+        ok: open && s.isManager && !!o.created_by && (!mine || isAdmin),
+        why: needOpen || needMgr || (mine && !isAdmin ? 'You created this order. A different manager or an admin must approve it.' : 'This order cannot be approved.'),
+        onClick: () => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders) },
+      { key: 'edit', title: 'Edit order', cls: 'is-edit', icon: <FaEdit />, ok: open && s.isManager, why: needOpen || needMgr, onClick: () => startEdit(o) },
+      { key: 'receive', title: 'Receive goods', cls: 'is-receive', icon: <FaTruckLoading />, ok: ['approved', 'ordered'].includes(o.status),
+        why: o.status === 'received' ? 'All goods on this order have been received.' : o.status === 'cancelled' ? 'This order was cancelled.' : 'Approve the order before receiving goods.',
+        onClick: () => setReceiving({ order: o, qty: {}, waybill: '', deliveryNote: '', deliveredBy: '', note: '' }) },
+      { key: 'cancel', title: 'Cancel order', cls: 'is-cancel', icon: <FaTimes />, ok: open && s.isManager, why: needOpen || needMgr,
+        onClick: () => { if (window.confirm('Cancel this purchase order? It cannot be approved or received afterwards.')) run(() => supabase.from('inventory_purchase_orders').update({ status: 'cancelled' }).eq('id', o.id), 'Order cancelled.').then(reloadOrders); } },
+      { key: 'delete', title: 'Delete order', cls: 'is-delete', icon: <FaTrash />, ok: open && s.isManager, why: needOpen || needMgr,
+        onClick: () => { if (window.confirm('Delete this purchase order permanently? This cannot be undone. (Use Cancel order to keep a record of it.)')) run(async () => { const a = await supabase.from('inventory_purchase_order_items').delete().eq('purchase_order_id', o.id); return a.error ? a : supabase.from('inventory_purchase_orders').delete().eq('id', o.id); }, 'Order deleted.').then((r) => { if (r && editingId === o.id) stopEdit(); reloadOrders(); }); } },
+    ];
   };
   const printReceipt = (g) => {
     if (!printGrn({ grn: g, order: orderOf(g.purchase_order_id), received: g.goods_receipt_items || [], supplier: supplierName(orderOf(g.purchase_order_id)?.supplier_id), itemName })) {
@@ -171,12 +194,9 @@ const ProcurementPage = () => {
                 const total = lines.reduce((t, l) => t + Number(l.quantity) * Number(l.unit_price), 0);
                 return [fmtTime(o.created_at), supplierName(o.supplier_id), lines.map((l) => `${itemName(l.item_id)} ${l.received_quantity || 0}/${l.quantity}`).join(', '), money(total), o.status, who?.[o.created_by] || '',
                   <span key={o.id} className="flex flex-nowrap gap-2 min-w-max">
-                    <button type="button" className={`${s.ghost} ${iconBtn} is-print`} title="Print order" aria-label="Print order" onClick={() => printOrder(o)}><FaPrint /></button>
-                    {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && (o.created_by !== s.user?.id || ['admin', 'administrator'].includes(s.user?.role)) && <button type="button" className={`${s.ghost} ${iconBtn} is-approve`} title="Approve order" aria-label="Approve order" disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}><FaCheck /></button>}
-                    {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id && !['admin', 'administrator'].includes(s.user?.role)) ? <span className={`text-xs ${s.muted}`}>You created this order. A different manager or an admin must approve it.</span> : null)}
-                    {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={`${s.ghost} ${iconBtn} is-edit`} title="Edit order" aria-label="Edit order" disabled={busy} onClick={() => startEdit(o)}><FaEdit /></button>}
-                    {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={`${s.ghost} ${iconBtn} is-cancel`} title="Cancel order" aria-label="Cancel order" disabled={busy} onClick={() => { if (window.confirm('Cancel this purchase order? It cannot be approved or received afterwards.')) run(() => supabase.from('inventory_purchase_orders').update({ status: 'cancelled' }).eq('id', o.id), 'Order cancelled.').then(reloadOrders); }}><FaTimes /></button>}
-                    {['approved', 'ordered'].includes(o.status) && <button type="button" className={`${s.ghost} ${iconBtn} is-receive`} title="Receive goods" aria-label="Receive goods" onClick={() => setReceiving({ order: o, qty: {}, waybill: '', deliveryNote: '', deliveredBy: '', note: '' })}><FaTruckLoading /></button>}
+                    {orderButtons(o).map((b) => (
+                      <button key={b.key} type="button" className={`${s.ghost} ${iconBtn} ${b.cls}`} title={b.ok ? b.title : b.why} aria-label={b.title} disabled={!b.ok || busy} onClick={b.onClick}>{b.icon}</button>
+                    ))}
                   </span>];
               })} />
 

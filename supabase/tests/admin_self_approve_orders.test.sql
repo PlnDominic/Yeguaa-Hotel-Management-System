@@ -49,5 +49,19 @@ BEGIN
   BEGIN INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price) VALUES (po, rice, 1, 1); RAISE EXCEPTION 'edited an approved order';
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
   RESET ROLE;
+  -- deleting: allowed while unapproved, refused once approved
+  INSERT INTO inventory_purchase_orders (supplier_id, status, created_by) VALUES (sup, 'pending', adm::uuid) RETURNING id INTO po;
+  INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price, total_price) VALUES (po, rice, 2, 3, 6);
+  SET LOCAL ROLE authenticated;
+  DELETE FROM inventory_purchase_order_items WHERE purchase_order_id = po;
+  DELETE FROM inventory_purchase_orders WHERE id = po;
+  IF EXISTS (SELECT 1 FROM inventory_purchase_orders WHERE id = po) THEN RAISE EXCEPTION 'pending order not deleted'; END IF;
+  RESET ROLE;
+  INSERT INTO inventory_purchase_orders (supplier_id, status, created_by) VALUES (sup, 'pending', adm::uuid) RETURNING id INTO po;
+  INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price, total_price) VALUES (po, rice, 2, 3, 6);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.approve_purchase_order(po);
+  BEGIN DELETE FROM inventory_purchase_orders WHERE id = po; RAISE EXCEPTION 'deleted an approved order'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  RESET ROLE;
 END $$;
 SELECT 'admin_self_approve_orders OK';
