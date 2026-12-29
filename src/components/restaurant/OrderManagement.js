@@ -741,34 +741,34 @@ const OrderManagement = ({ activeBar }) => {
           <table className={`w-full ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'}`}>
             <thead className={theme === 'dark' ? 'bg-gray-700' : 'bg-gray-50'}>
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Order ID
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Type
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Location
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Waiter
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Items
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Total
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Created
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Meal
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                <th className={`px-3 py-3 text-left text-xs font-medium uppercase tracking-wider sticky right-0 z-10 ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-50'}`}>
                   Actions
                 </th>
               </tr>
@@ -779,10 +779,10 @@ const OrderManagement = ({ activeBar }) => {
                   key={order.id}
                   className={theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}
                 >
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     {order.id.slice(0, 8)}...
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     <span className={`px-2 py-1 text-xs rounded-full ${order.order_type === 'dine-in'
                         ? theme === 'dark' ? 'bg-blue-900/30 text-blue-400' : 'bg-blue-100 text-blue-800'
                         : order.order_type === 'room-service'
@@ -792,31 +792,31 @@ const OrderManagement = ({ activeBar }) => {
                       {order.order_type.replace('-', ' ')}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     {order.table_number ? `Table ${order.table_number}` : order.room_number ? `Room ${order.room_number}` : 'N/A'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     {order.server_name || '—'}
                     {order.carried_over && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800" title="Still open when the day closed">carried over</span>}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     {getTotalItems(order.restaurant_order_items)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     GH₵{order.total_amount.toFixed(2)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(order.status)}`}>
                       {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">
                     {formatDate(order.created_at)}
                     {order.business_date && order.business_date !== new Date(order.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) && <div className="text-xs opacity-70">Counted on {order.business_date}</div>}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">{mealLabel(mealOf(order.created_at)) || '—'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <div className="flex space-x-2">
+                  <td className="px-3 py-4 whitespace-nowrap text-sm">{mealLabel(mealOf(order.created_at)) || '—'}</td>
+                  <td className={`px-3 py-4 whitespace-nowrap text-sm sticky right-0 z-10 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
+                    <div className="flex space-x-2 min-w-max [&>button]:shrink-0 [&_svg]:shrink-0">
                       <button
                         onClick={() => viewOrderDetails(order)}
                         className={`p-2 rounded-full ${theme === 'dark' ? 'hover:bg-gray-600' : 'hover:bg-gray-200'
