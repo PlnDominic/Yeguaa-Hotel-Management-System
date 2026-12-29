@@ -1,11 +1,11 @@
-import { mealOf, mealLabel } from '../../utils/mealPeriod';
+import { MEAL_PERIODS, mealOf, mealLabel } from '../../utils/mealPeriod';
 import React, { useState, useEffect } from 'react';
 import { escapePrintText } from '../../utils/printText';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useUser } from '../../context/UserContext';
 import supabase from '../../supabaseClient';
-import { FaClipboardList, FaSearch, FaFilter, FaEye, FaPrint, FaUtensils, FaSync, FaPlus, FaChartLine, FaMoneyBillWave, FaShoppingCart, FaStar, FaTrash, FaEdit } from 'react-icons/fa';
+import { FaFileExcel, FaClipboardList, FaSearch, FaFilter, FaEye, FaPrint, FaUtensils, FaSync, FaPlus, FaChartLine, FaMoneyBillWave, FaShoppingCart, FaStar, FaTrash, FaEdit } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import OrderModal from './OrderModal';
 import OrderDetailsModal from './OrderDetailsModal';
@@ -30,6 +30,7 @@ const OrderManagement = ({ activeBar }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [orderTypeFilter, setOrderTypeFilter] = useState('');
+  const [mealFilter, setMealFilter] = useState('');
   // An order can be changed or deleted only by the waiter who took it, a manager or the F&B manager.
   const canChangeOrder = (order) => !order?.server_id || order.server_id === currentUser?.id
     || ['admin', 'administrator', 'manager', 'fb_manager'].includes(currentUser?.role);
@@ -488,11 +489,38 @@ const OrderManagement = ({ activeBar }) => {
 
     const matchesStatus = statusFilter === '' || order.status === statusFilter;
     const matchesOrderType = orderTypeFilter === '' || order.order_type === orderTypeFilter;
+    const matchesMeal = mealFilter === '' || mealOf(order.created_at) === mealFilter;
 
     const matchesDay = !payDay || orderDay(order) === payDay;
 
-    return matchesSearch && matchesStatus && matchesOrderType && matchesDay;
+    return matchesSearch && matchesStatus && matchesOrderType && matchesMeal && matchesDay;
   });
+
+  // Excel file of the orders currently listed (after search, filters and meal), one row per order.
+  const exportOrders = async () => {
+    if (filteredOrders.length === 0) { toast.error('There are no orders to export'); return; }
+    try {
+      const { downloadXlsx } = await import('../../utils/exportXlsx');
+      const place = (o) => (o.table_number ? `Table ${o.table_number}` : o.room_number ? `Room ${o.room_number}` : '');
+      const rows = [
+        ['Order ID', 'Date', 'Time', 'Meal', 'Type', 'Location', 'Waiter', 'Items', 'Total', 'Status', 'Payment', 'Payment method'],
+        ...filteredOrders.map((o) => {
+          const d = o.created_at ? new Date(o.created_at) : null;
+          return [
+            o.id, orderDay(o), d ? d.toLocaleTimeString('en-GB', { timeZone: 'Africa/Accra', hour: '2-digit', minute: '2-digit' }) : '',
+            mealLabel(mealOf(o.created_at)), String(o.order_type || '').replace('-', ' '), place(o), o.server_name || '',
+            getTotalItems(o.restaurant_order_items), Number(o.total_amount) || 0, o.status || '', o.payment_status || '', String(o.payment_method || '').replace('_', ' '),
+          ];
+        }),
+        ['Total', '', '', '', '', '', '', filteredOrders.reduce((a, o) => a + getTotalItems(o.restaurant_order_items), 0),
+          filteredOrders.reduce((a, o) => a + (o.status === 'cancelled' ? 0 : Number(o.total_amount) || 0), 0), '', '', ''],
+      ];
+      const tag = [mealFilter && mealLabel(mealFilter), statusFilter, orderTypeFilter, payDay].filter(Boolean).join(' ');
+      await downloadXlsx(`Orders${tag ? ` ${tag}` : ''}.xlsx`, [{ name: 'Orders', widths: [38, 12, 8, 11, 13, 12, 18, 7, 12, 11, 10, 15], rows }]);
+    } catch (e) {
+      toast.error('Could not create the Excel file');
+    }
+  };
 
   // Bulk marking is limited to one chosen day, so old and new orders are never paid together by accident.
   const payableOrders = !payDay ? [] : filteredOrders.filter((o) => !isPaid(o) && o.status !== 'cancelled' && o.payment_method !== 'room_charge' && Number(o.total_amount || 0) > 0);
@@ -640,6 +668,21 @@ const OrderManagement = ({ activeBar }) => {
           </Select>
         </div>
 
+        <div className="flex-1 min-w-full sm:min-w-[200px]">
+          <Select
+            value={mealFilter}
+            onChange={(e) => setMealFilter(e.target.value)}
+            aria-label="Meal"
+            className={`w-full px-4 py-2 rounded-lg appearance-none ${theme === 'dark'
+                ? 'bg-gray-800 border-gray-700 text-white'
+                : 'bg-white border-gray-300 text-gray-800'
+              } border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors`}
+          >
+            <option value="">All Meals</option>
+            {MEAL_PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.hours})</option>)}
+          </Select>
+        </div>
+
         <button
           onClick={fetchOrders}
           className={`px-4 py-2 rounded-lg flex items-center ${theme === 'dark'
@@ -649,6 +692,17 @@ const OrderManagement = ({ activeBar }) => {
         >
           <FaSync className="mr-2" />
           Refresh
+        </button>
+        <button
+          onClick={exportOrders}
+          className={`px-4 py-2 rounded-lg flex items-center ${theme === 'dark'
+              ? 'bg-gray-700 hover:bg-gray-600 text-white'
+              : 'bg-gray-200 hover:bg-gray-300 text-gray-800'
+            }`}
+          title="Download the orders listed below as an Excel file"
+        >
+          <FaFileExcel className="mr-2" />
+          Export
         </button>
         {isManagerRole && (
           <div className="flex items-center gap-2">
@@ -712,6 +766,9 @@ const OrderManagement = ({ activeBar }) => {
                   Created
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                  Meal
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -755,9 +812,9 @@ const OrderManagement = ({ activeBar }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     {formatDate(order.created_at)}
-                    {mealOf(order.created_at) && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-gray-500/20">{mealLabel(mealOf(order.created_at))}</span>}
                     {order.business_date && order.business_date !== new Date(order.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) && <div className="text-xs opacity-70">Counted on {order.business_date}</div>}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">{mealLabel(mealOf(order.created_at)) || '—'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     <div className="flex space-x-2">
                       <button
