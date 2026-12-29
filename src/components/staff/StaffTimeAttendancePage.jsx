@@ -655,8 +655,7 @@ const StaffTimeAttendancePage = () => {
 
 
 
-        <div className="container mx-auto px-4 md:px-8 py-8 animate-fadeIn flex flex-col"
-          style={{ animation: 'fadeIn 0.5s ease-in-out' }}
+        <div className="container mx-auto px-4 md:px-8 py-8 flex flex-col"
         >
           {/* Top Section - Clock In/Out and Filter Cards Side by Side */}
           <section className="w-full mb-10">
@@ -665,7 +664,6 @@ const StaffTimeAttendancePage = () => {
               <div
                 className="bg-gray-800 dark:bg-gray-800 light:bg-white rounded-xl p-6 shadow-lg border border-gray-700 dark:border-gray-700 light:border-gray-200 transform transition-all duration-300"
                 style={{
-                  animation: 'fadeInUp 0.3s ease-out',
                   animationFillMode: 'both'
                 }}
               >
@@ -735,7 +733,6 @@ const StaffTimeAttendancePage = () => {
               < div
                 className="bg-gray-800 dark:bg-gray-800 light:bg-white rounded-xl p-6 shadow-lg border border-gray-700 dark:border-gray-700 light:border-gray-200 transform transition-all duration-300 hidden md:block"
                 style={{
-                  animation: 'fadeInUp 0.3s ease-out 0.1s',
                   animationFillMode: 'both'
                 }}
               >
@@ -823,7 +820,6 @@ const StaffTimeAttendancePage = () => {
             <div
               className="bg-gray-800 dark:bg-gray-800 light:bg-white rounded-xl p-6 shadow-lg border border-gray-700 dark:border-gray-700 light:border-gray-200"
               style={{
-                animation: 'fadeInUp 0.3s ease-out 0.2s',
                 animationFillMode: 'both'
               }}
             >

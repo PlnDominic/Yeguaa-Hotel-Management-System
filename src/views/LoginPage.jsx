@@ -23,7 +23,7 @@ const LoginPage = () => {
   // Redirect if user is already logged in
   useEffect(() => {
     if (user) {
-      navigate(user.passwordChangeRequired ? '/change-password' : '/time-attendance');
+      navigate(user.passwordChangeRequired ? '/change-password' : '/time-attendance', { replace: true });
     }
   }, [user, navigate]);
 
