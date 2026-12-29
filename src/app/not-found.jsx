@@ -1,4 +1,4 @@
 'use client';
-import dynamic from 'next/dynamic';
-const NotFound = dynamic(() => import('@/components/NotFound'), { ssr: false });
+import { clientView } from '@/lib/clientView';
+const NotFound = clientView(() => import('@/components/NotFound'));
 export default function NotFoundPage() { return <NotFound />; }

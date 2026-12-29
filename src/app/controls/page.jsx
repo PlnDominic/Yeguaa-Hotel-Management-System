@@ -1,9 +1,9 @@
 'use client';
-import dynamic from 'next/dynamic';
+import { clientView } from '@/lib/clientView';
 import ProtectedRoute from '@/components/ProtectedRoute';
 
 // Loaded client-side only: the ported UI reads window/localStorage (Supabase session) at import time.
-const View = dynamic(() => import('@/components/ControlCentrePage'), { ssr: false });
+const View = clientView(() => import('@/components/ControlCentrePage'));
 
 export default function Page() {
   return <ProtectedRoute><View /></ProtectedRoute>;

@@ -1,5 +1,8 @@
 // Warm every page chunk after the first paint so navigating is instant (no blank/loading frame).
 const loaders = [
+  () => import('@/views/LoginPage'),
+  () => import('@/views/ChangePasswordPage'),
+  () => import('@/views/RequestAccessPage'),
   () => import('@/components/AccountingPage'),
   () => import('@/components/BillingPage'),
   () => import('@/components/CashPage'),
