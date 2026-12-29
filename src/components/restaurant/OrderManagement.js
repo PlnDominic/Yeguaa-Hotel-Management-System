@@ -1,3 +1,4 @@
+import { mealOf, mealLabel } from '../../utils/mealPeriod';
 import React, { useState, useEffect } from 'react';
 import { escapePrintText } from '../../utils/printText';
 import { motion } from 'framer-motion';
@@ -754,6 +755,7 @@ const OrderManagement = ({ activeBar }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
                     {formatDate(order.created_at)}
+                    {mealOf(order.created_at) && <span className="ml-2 px-1.5 py-0.5 text-[11px] rounded-full bg-gray-500/20">{mealLabel(mealOf(order.created_at))}</span>}
                     {order.business_date && order.business_date !== new Date(order.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' }) && <div className="text-xs opacity-70">Counted on {order.business_date}</div>}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">

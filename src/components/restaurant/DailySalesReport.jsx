@@ -10,6 +10,7 @@ import Select from '../ui/Select';
 import { buildSalesReport, stockSheetTotals } from '../../utils/salesReport';
 import { printSalesReport, salesReportSheets, longDate } from '../../utils/salesReportPrint';
 import { looksLikeFood } from '../../utils/kitchenStation';
+import { MEAL_PERIODS, mealOf, mealLabel } from '../../utils/mealPeriod';
 
 const money = (n) => `₵${(Number(n) || 0).toFixed(2)}`;
 const qty = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }));
@@ -21,7 +22,7 @@ const fetchDayOrders = async (date) => {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('restaurant_orders')
-      .select('id, status, payment_status, payment_method, total_amount, restaurant_order_items(menu_item_id, quantity, unit_price, total_price, status, restaurant_menu_items(name, station, restaurant_categories(name)))')
+      .select('id, created_at, status, payment_status, payment_method, total_amount, restaurant_order_items(menu_item_id, quantity, unit_price, total_price, status, restaurant_menu_items(name, station, restaurant_categories(name)))')
       .eq('business_date', date)
       .neq('status', 'cancelled')
       .order('created_at')
@@ -44,6 +45,7 @@ const DailySalesReport = () => {
   const [orders, setOrders] = useState(null);
   const [stock, setStock] = useState(null);       // [{ location, rows }]
   const [place, setPlace] = useState('all');
+  const [meal, setMeal] = useState('all');   // all | breakfast | lunch | dinner
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -69,19 +71,25 @@ const DailySalesReport = () => {
   }, [date]);
   useEffect(() => { load(); }, [load]);
 
-  const report = useMemo(() => buildSalesReport(orders || []), [orders]);
+  const orderMeal = useCallback((o) => mealOf(o.created_at), []);
+  // Totals for every meal of the day, and the report itself narrowed to the chosen meal.
+  const dayReport = useMemo(() => buildSalesReport(orders || [], orderMeal), [orders, orderMeal]);
+  const report = useMemo(
+    () => (meal === 'all' ? dayReport : buildSalesReport((orders || []).filter((o) => orderMeal(o) === meal), orderMeal)),
+    [orders, meal, dayReport, orderMeal],
+  );
   const shownStock = useMemo(() => (stock || []).filter((s) => place === 'all' || s.location === place), [stock, place]);
   // Food still sold as "Bar" (its menu item was never switched to the kitchen): say so instead of hiding it.
   const foodOnBar = useMemo(() => report.drinks.items.filter((i) => looksLikeFood(i.category)), [report]);
 
   const preparedBy = currentUser?.fullName || currentUser?.email || '';
   const print = () => {
-    if (!printSalesReport({ date, report, stock: shownStock, preparedBy })) toast.error('Could not open the print dialog');
+    if (!printSalesReport({ date, report, dayReport, meal, stock: shownStock, preparedBy })) toast.error('Could not open the print dialog');
   };
   const exportXlsx = async () => {
     try {
       const { downloadXlsx } = await import('../../utils/exportXlsx');
-      await downloadXlsx(`Daily sales and stock ${date}.xlsx`, salesReportSheets({ date, report, stock: shownStock }));
+      await downloadXlsx(`Daily sales and stock ${date}${meal === 'all' ? '' : ` ${mealLabel(meal)}`}.xlsx`, salesReportSheets({ date, report, dayReport, meal, stock: shownStock }));
     } catch (e) {
       toast.error('Could not create the Excel file');
     }
@@ -94,6 +102,7 @@ const DailySalesReport = () => {
   const line = `border-t ${dark ? 'border-gray-700' : 'border-gray-100'}`;
   const foot = `border-t-2 font-semibold ${dark ? 'border-gray-600' : 'border-gray-300'}`;
   const ready = orders !== null && stock !== null;
+  const showMeals = meal === 'all';
 
   const section = (title, icon, s, empty) => (
     <div className={card}>
@@ -103,21 +112,22 @@ const DailySalesReport = () => {
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr><th className={`${th} !text-left`}>Item</th><th className={`${th} !text-left`}>Category</th><th className={th}>Qty</th><th className={th}>Unit price</th><th className={th}>Amount</th></tr></thead>
+          <thead><tr><th className={`${th} !text-left`}>Item</th><th className={`${th} !text-left`}>Category</th><th className={th}>Qty</th>{showMeals && MEAL_PERIODS.map((p) => <th key={p.key} className={th}>{p.label}</th>)}<th className={th}>Unit price</th><th className={th}>Amount</th></tr></thead>
           <tbody>
             {s.items.map((i) => (
               <tr key={`${i.name}|${i.unit_price}`} className={line}>
                 <td className="px-3 py-2">{i.name}</td>
                 <td className={`px-3 py-2 ${muted}`}>{i.category || '—'}</td>
                 <td className="px-3 py-2 text-right">{qty(i.quantity)}</td>
+                {showMeals && MEAL_PERIODS.map((p) => <td key={p.key} className={`px-3 py-2 text-right ${muted}`}>{i.meals?.[p.key] ? qty(i.meals[p.key].quantity) : '—'}</td>)}
                 <td className="px-3 py-2 text-right">{money(i.unit_price)}</td>
                 <td className="px-3 py-2 text-right font-medium">{money(i.amount)}</td>
               </tr>
             ))}
-            {s.items.length === 0 && <tr><td colSpan={5} className={`px-3 py-5 text-center ${muted}`}>{empty}</td></tr>}
+            {s.items.length === 0 && <tr><td colSpan={showMeals ? 8 : 5} className={`px-3 py-5 text-center ${muted}`}>{empty}</td></tr>}
           </tbody>
           {s.items.length > 0 && (
-            <tfoot><tr className={foot}><td className="px-3 py-2" colSpan={2}>Total {title.toLowerCase()}</td><td className="px-3 py-2 text-right">{qty(s.quantity)}</td><td /><td className="px-3 py-2 text-right">{money(s.amount)}</td></tr></tfoot>
+            <tfoot><tr className={foot}><td className="px-3 py-2" colSpan={2}>Total {title.toLowerCase()}</td><td className="px-3 py-2 text-right">{qty(s.quantity)}</td>{showMeals && MEAL_PERIODS.map((p) => <td key={p.key} className={`px-3 py-2 text-right ${muted}`}>{qty(s.items.reduce((a, i) => a + (i.meals?.[p.key]?.quantity || 0), 0))}</td>)}<td /><td className="px-3 py-2 text-right">{money(s.amount)}</td></tr></tfoot>
           )}
         </table>
       </div>
@@ -145,6 +155,32 @@ const DailySalesReport = () => {
             <div><div className={`text-xs ${muted}`}>Total sales</div><div className="text-xl font-bold">{money(report.total)}</div></div>
             <div><div className={`text-xs ${muted}`}>Orders</div><div className="text-xl font-bold">{report.orders}</div></div>
             <div><div className={`text-xs ${muted}`}>Still unpaid</div><div className="text-xl font-bold">{money(report.unpaid)}</div><div className={`text-xs ${muted}`}>included in the totals</div></div>
+          </div>
+        )}
+        {ready && (
+          <div className="mt-5">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Meal">
+              {[{ key: 'all', label: 'Whole day', hours: '' }, ...MEAL_PERIODS].map((p) => (
+                <button key={p.key} type="button" onClick={() => setMeal(p.key)} aria-pressed={meal === p.key}
+                  className={`px-3 py-1.5 rounded-full text-sm border ${meal === p.key ? 'bg-red-600 border-red-600 text-white' : dark ? 'border-gray-600' : 'border-gray-300'}`}>
+                  {p.label}{p.hours ? <span className="opacity-70"> · {p.hours}</span> : null}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {MEAL_PERIODS.map((p) => {
+                const m = dayReport.meals?.[p.key];
+                return (
+                  <button key={p.key} type="button" onClick={() => setMeal(meal === p.key ? 'all' : p.key)}
+                    className={`text-left rounded-lg border p-3 ${meal === p.key ? 'border-red-600' : dark ? 'border-gray-700' : 'border-gray-200'}`}>
+                    <div className={`text-xs ${muted}`}>{p.label} · {p.hours}</div>
+                    <div className="text-lg font-bold">{money(m?.amount || 0)}</div>
+                    <div className={`text-xs ${muted}`}>{qty(m?.quantity || 0)} items · {m?.orders || 0} order{m?.orders === 1 ? '' : 's'}</div>
+                  </button>
+                );
+              })}
+            </div>
+            {meal !== 'all' && <p className={`mt-2 text-sm ${muted}`}>Showing {mealLabel(meal).toLowerCase()} only. The totals above and the tables below cover {mealLabel(meal).toLowerCase()} sales; the stock sheet is for the whole day.</p>}
           </div>
         )}
         {loading && <p className={`mt-3 text-sm ${muted}`}>Loading…</p>}

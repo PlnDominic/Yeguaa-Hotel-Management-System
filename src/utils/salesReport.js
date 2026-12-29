@@ -19,13 +19,16 @@ const emptySection = () => ({ items: [], quantity: 0, amount: 0, unpaid: 0, orde
  * Cancelled orders and cancelled lines are left out. A line counts as food when its menu item is served from the kitchen, otherwise as a drink.
  * Each section lists one row per item and price (a price change during the day gives two rows), sorted by category, then name.
  */
-export const buildSalesReport = (orders = []) => {
+export const buildSalesReport = (orders = [], mealOfOrder = null) => {
   const sections = { drinks: new Map(), food: new Map() };
   const sums = { drinks: { q: 0, c: 0, open: 0, orders: new Set() }, food: { q: 0, c: 0, open: 0, orders: new Set() } };
   let ordersCount = 0;
+  // Optional breakdown by meal: mealOfOrder(order) returns 'breakfast' | 'lunch' | 'dinner' (or null).
+  const mealSums = new Map();
   for (const o of orders || []) {
     if (!o || o.status === 'cancelled') continue;
     const open = orderIsOpen(o);
+    const meal = mealOfOrder ? mealOfOrder(o) : null;
     let counted = false;
     for (const line of o.restaurant_order_items || []) {
       if (!line || line.status === 'cancelled') continue;
@@ -38,9 +41,15 @@ export const buildSalesReport = (orders = []) => {
         name: menu.name || 'Item no longer on the menu',
         category: menu.restaurant_categories?.name || '',
         unit_price: fromCents(toCents(line.unit_price)),
-        quantity: 0, cents: 0, unpaidCents: 0,
+        quantity: 0, cents: 0, unpaidCents: 0, meals: {},
       };
       row.quantity += qty; row.cents += cents; if (open) row.unpaidCents += cents;
+      if (meal) {
+        const m = row.meals[meal] || (row.meals[meal] = { quantity: 0, cents: 0 });
+        m.quantity += qty; m.cents += cents;
+        const t = mealSums.get(meal) || { cents: 0, quantity: 0, orders: new Set() };
+        t.cents += cents; t.quantity += qty; t.orders.add(o.id); mealSums.set(meal, t);
+      }
       sections[key].set(id, row);
       sums[key].q += qty; sums[key].c += cents; if (open) sums[key].open += cents; sums[key].orders.add(o.id);
       counted = true;
@@ -50,7 +59,10 @@ export const buildSalesReport = (orders = []) => {
   const finish = (key) => {
     if (!sections[key].size) return emptySection();
     const items = [...sections[key].values()]
-      .map(({ cents, unpaidCents, ...r }) => ({ ...r, amount: fromCents(cents), unpaid: fromCents(unpaidCents) }))
+      .map(({ cents, unpaidCents, meals, ...r }) => ({
+        ...r, amount: fromCents(cents), unpaid: fromCents(unpaidCents),
+        meals: Object.fromEntries(Object.entries(meals).map(([k, v]) => [k, { quantity: v.quantity, amount: fromCents(v.cents) }])),
+      }))
       .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.unit_price - b.unit_price);
     return { items, quantity: sums[key].q, amount: fromCents(sums[key].c), unpaid: fromCents(sums[key].open), orders: sums[key].orders.size };
   };
@@ -61,6 +73,8 @@ export const buildSalesReport = (orders = []) => {
     total: fromCents(toCents(drinks.amount) + toCents(food.amount)),
     unpaid: fromCents(toCents(drinks.unpaid) + toCents(food.unpaid)),
     orders: ordersCount,
+    // Sales per meal (drinks and food together); a meal with no sales is simply absent.
+    meals: Object.fromEntries([...mealSums].map(([k, v]) => [k, { amount: fromCents(v.cents), quantity: v.quantity, orders: v.orders.size }])),
   };
 };
 
