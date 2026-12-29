@@ -802,6 +802,7 @@ html.light .am-fin-tab.is-on, html.light main button.am-fin-tab.is-on { backgrou
 .am-btn-icon.is-cancel { background: rgba(255,69,58,.18) !important; color: #ff453a !important; }
 .am-btn-icon.is-receive { background: rgba(10,132,255,.18) !important; color: #0a84ff !important; }
 .am-btn-icon.is-print { background: rgba(142,142,147,.2) !important; }
+.am-btn-icon.is-edit { background: rgba(255,159,10,.18) !important; color: #ff9f0a !important; }
 .am-btn-icon.is-approve:hover:not(:disabled), .am-btn-icon.is-cancel:hover:not(:disabled), .am-btn-icon.is-receive:hover:not(:disabled) { filter: brightness(1.25); }
 main [role="alert"].rounded-lg { border: 0 !important; border-radius: 12px !important; }
 

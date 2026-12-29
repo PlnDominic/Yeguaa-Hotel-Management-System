@@ -37,5 +37,17 @@ BEGIN
   IF (SELECT status FROM inventory_purchase_orders WHERE id = po) <> 'approved' THEN RAISE EXCEPTION 'admin self-approval did not approve'; END IF;
   PERFORM public.receive_goods(po, jsonb_build_array(jsonb_build_object('po_item_id', poi, 'quantity', 5)), 'x', 'WB-1', NULL, 'Driver');
   IF (SELECT current_stock FROM inventory_items WHERE id = rice) <> 5 THEN RAISE EXCEPTION 'goods not received on a self-approved order'; END IF;
+  -- editing an unapproved order: new lines in, old lines out; refused once approved
+  INSERT INTO inventory_purchase_orders (supplier_id, status, created_by) VALUES (sup, 'pending', adm::uuid) RETURNING id INTO po;
+  INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price, total_price) VALUES (po, rice, 5, 10, 0);
+  PERFORM pg_temp.as_user(adm);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price) VALUES (po, rice, 8, 12);
+  DELETE FROM inventory_purchase_order_items WHERE purchase_order_id = po AND quantity = 5;
+  IF (SELECT count(*) || '|' || sum(total_price) FROM inventory_purchase_order_items WHERE purchase_order_id = po) <> '1|96.00' THEN RAISE EXCEPTION 'order lines not edited'; END IF;
+  PERFORM public.approve_purchase_order(po);
+  BEGIN INSERT INTO inventory_purchase_order_items (purchase_order_id, item_id, quantity, unit_price) VALUES (po, rice, 1, 1); RAISE EXCEPTION 'edited an approved order';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+  RESET ROLE;
 END $$;
 SELECT 'admin_self_approve_orders OK';

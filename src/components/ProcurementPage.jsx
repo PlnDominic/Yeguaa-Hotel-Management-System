@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FaPrint, FaCheck, FaTimes, FaTruckLoading } from 'react-icons/fa';
+import { FaPrint, FaCheck, FaTimes, FaTruckLoading, FaEdit } from 'react-icons/fa';
 import DashboardLayout from './DashboardLayout';
 import supabase from '../supabaseClient';
 import { printGrn } from '../utils/grnPrint';
@@ -28,8 +28,31 @@ const ProcurementPage = () => {
   const [po, setPo] = useState({ supplier_id: '', lines: [{ item_id: '', quantity: '', unit_price: '' }] });
   const [newSupplier, setNewSupplier] = useState('');
   const setLine = (i, patch) => setPo({ ...po, lines: po.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
+  const [editingId, setEditingId] = useState(null);   // an unapproved order being changed in the form below
+  const startEdit = (o) => {
+    setEditingId(o.id);
+    setPo({ supplier_id: o.supplier_id || '', lines: (o.inventory_purchase_order_items || []).map((l) => ({ id: l.id, item_id: l.item_id, quantity: String(l.quantity), unit_price: String(l.unit_price) })) });
+    setMessage(null);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const stopEdit = () => { setEditingId(null); setPo({ supplier_id: '', lines: [{ item_id: '', quantity: '', unit_price: '' }] }); };
+  // Save: add the new lines first, then remove the old ones, so a failure never leaves the order empty.
+  const saveEdit = async () => {
+    const lines = po.lines.filter((l) => l.item_id && Number(l.quantity) > 0);
+    if (!lines.length) return setMessage({ ok: false, text: 'Add at least one item.' });
+    const old = (orderOf(editingId)?.inventory_purchase_order_items || []).map((l) => l.id);
+    const r = await run(async () => {
+      const a = await supabase.from('inventory_purchase_orders').update({ supplier_id: po.supplier_id }).eq('id', editingId);
+      if (a.error) return a;
+      const b = await supabase.from('inventory_purchase_order_items').insert(lines.map((l) => ({ purchase_order_id: editingId, item_id: l.item_id, quantity: Number(l.quantity), unit_price: Number(l.unit_price) || 0 })));
+      if (b.error) return b;
+      return old.length ? supabase.from('inventory_purchase_order_items').delete().in('id', old) : b;
+    }, 'Order updated. It still needs approval.');
+    if (r) { stopEdit(); reloadOrders(); }
+  };
   const createOrder = (e) => {
     e.preventDefault();
+    if (editingId) return saveEdit();
     const lines = po.lines.filter((l) => l.item_id && Number(l.quantity) > 0);
     if (!lines.length) return setMessage({ ok: false, text: 'Add at least one item.' });
     run(() => supabase.rpc('create_purchase_order', {
@@ -119,7 +142,7 @@ const ProcurementPage = () => {
           <>
             {s.isManager && (
               <form onSubmit={createOrder} className={`space-y-3 rounded-xl border p-4 ${s.card}`}>
-                <strong>New purchase order</strong>
+                <strong>{editingId ? 'Edit purchase order' : 'New purchase order'}</strong>
                 <div className="flex flex-wrap items-end gap-3">
                   <Field s={s} label="Supplier"><Select className={s.input} value={po.supplier_id} onChange={(e) => setPo({ ...po, supplier_id: e.target.value })} required><option value="">Choose…</option>{(suppliers || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
                     <span className="flex items-end gap-2">
@@ -136,7 +159,8 @@ const ProcurementPage = () => {
                 ))}
                 <div className="flex gap-2">
                   <button type="button" className={s.ghost} onClick={() => setPo({ ...po, lines: [...po.lines, { item_id: '', quantity: '', unit_price: '' }] })}>Add line</button>
-                  <button type="submit" className={s.primary} disabled={busy}>Create order</button>
+                  <button type="submit" className={s.primary} disabled={busy}>{editingId ? 'Save changes' : 'Create order'}</button>
+                  {editingId && <button type="button" className={s.ghost} onClick={stopEdit}>Cancel edit</button>}
                 </div>
               </form>
             )}
@@ -150,6 +174,7 @@ const ProcurementPage = () => {
                     <button type="button" className={`${s.ghost} ${iconBtn} is-print`} title="Print order" aria-label="Print order" onClick={() => printOrder(o)}><FaPrint /></button>
                     {['draft', 'pending'].includes(o.status) && s.isManager && o.created_by && (o.created_by !== s.user?.id || ['admin', 'administrator'].includes(s.user?.role)) && <button type="button" className={`${s.ghost} ${iconBtn} is-approve`} title="Approve order" aria-label="Approve order" disabled={busy} onClick={() => run(() => supabase.rpc('approve_purchase_order', { p_po: o.id }), 'Order approved.').then(reloadOrders)}><FaCheck /></button>}
                     {['draft', 'pending'].includes(o.status) && (!s.isManager ? <span className={`text-xs ${s.muted}`}>Waiting for a manager to approve</span> : (o.created_by && o.created_by === s.user?.id && !['admin', 'administrator'].includes(s.user?.role)) ? <span className={`text-xs ${s.muted}`}>You created this order. A different manager or an admin must approve it.</span> : null)}
+                    {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={`${s.ghost} ${iconBtn} is-edit`} title="Edit order" aria-label="Edit order" disabled={busy} onClick={() => startEdit(o)}><FaEdit /></button>}
                     {['draft', 'pending'].includes(o.status) && s.isManager && <button type="button" className={`${s.ghost} ${iconBtn} is-cancel`} title="Cancel order" aria-label="Cancel order" disabled={busy} onClick={() => { if (window.confirm('Cancel this purchase order? It cannot be approved or received afterwards.')) run(() => supabase.from('inventory_purchase_orders').update({ status: 'cancelled' }).eq('id', o.id), 'Order cancelled.').then(reloadOrders); }}><FaTimes /></button>}
                     {['approved', 'ordered'].includes(o.status) && <button type="button" className={`${s.ghost} ${iconBtn} is-receive`} title="Receive goods" aria-label="Receive goods" onClick={() => setReceiving({ order: o, qty: {}, waybill: '', deliveryNote: '', deliveredBy: '', note: '' })}><FaTruckLoading /></button>}
                   </span>];
