@@ -20,6 +20,7 @@ import { generateBoardReportDirectly } from './BoardLevelReport';
 
 import Select from './ui/Select';
 import { DateField } from './ui/DateField';
+import { fetchReportList, fetchReportFile } from '../utils/reportHistory';
 import { fetchDailyReport, printDailyReport, dailyReportPdf } from '../utils/dailyReport';
 import { buildFinancialReportPdf } from '../utils/reportPdf';
 // Simple Toast Notification Component
@@ -327,6 +328,7 @@ const Reports = () => {
 
   // State for report history
   const [reportHistory, setReportHistory] = useState([]);
+  const [historyError, setHistoryError] = useState(false);
 
   // State for preview modal
   const [showPreviewModal, setShowPreviewModal] = useState(false);
@@ -351,31 +353,19 @@ const Reports = () => {
       type: dbReport.type,
       format: dbReport.format || dbReport.type?.toLowerCase(),
       generatedBy: dbReport.generated_by,
-      filename: dbReport.filename,
-      fileContent: dbReport.file_content,
-      previewData: dbReport.preview_data
+      filename: dbReport.filename
     };
   };
 
-  // Load report history
+  // Load report history (names and details only; each file is fetched when it is opened)
   const fetchReportHistory = async () => {
     try {
-      const { data, error } = await supabase
-        .from('reports')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching report history:', error);
-        return;
-      }
-
-      if (data) {
-        const formattedReports = data.map(mapDbReportToComponentFormat);
-        setReportHistory(formattedReports);
-      }
+      const rows = await fetchReportList(supabase);
+      setReportHistory(rows.map(mapDbReportToComponentFormat));
+      setHistoryError(false);
     } catch (error) {
       console.error('Error fetching report history:', error);
+      setHistoryError(true);
     }
   };
 
@@ -397,7 +387,6 @@ const Reports = () => {
           generated_by: newReport.generatedBy,
           filename: newReport.filename,
           file_content: newReport.fileContent,
-          preview_data: newReport.previewData,
           created_at: new Date().toISOString()
         }]);
 
@@ -432,9 +421,27 @@ const Reports = () => {
     }
   };
 
-  const openPreviewModal = (report) => {
-    setSelectedReport(report);
-    setShowPreviewModal(true);
+  const openPreviewModal = async (report) => {
+    try {
+      const file = await fetchReportFile(supabase, report.id);
+      setSelectedReport({ ...report, ...file });
+      setShowPreviewModal(true);
+    } catch (error) {
+      console.error('Error opening report:', error);
+      toast.error('Could not open the report');
+    }
+  };
+
+  const downloadReport = async (report) => {
+    try {
+      const { fileContent, previewData } = await fetchReportFile(supabase, report.id);
+      const ext = String(report.format || report.type || 'pdf').toLowerCase().replace('excel', 'xlsx');
+      const ok = await downloadStoredFile(fileContent || previewData, report.filename, `${report.name || 'report'}.${['xlsx', 'csv'].includes(ext) ? ext : 'pdf'}`);
+      if (!ok) toast.error('This report has no saved file to download');
+    } catch (err) {
+      console.error('Download failed', err);
+      toast.error('Could not download the report');
+    }
   };
 
   const handleReportTypeChange = (e) => {
@@ -727,13 +734,20 @@ const Reports = () => {
             Report History
           </h3>
 
-          {reportHistory.length === 0 ? (
+          {historyError && (
+            <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 text-sm text-red-600">
+              <span>Report History could not be loaded. Your saved reports have not been deleted.</span>
+              <button onClick={fetchReportHistory} className="am-btn am-btn-ghost">Try again</button>
+            </div>
+          )}
+
+          {reportHistory.length === 0 ? (historyError ? null : (
             <div className="am-rep-empty flex flex-col items-center justify-center py-10">
               <FaFilePdf className={`text-4xl mb-3 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`} />
               <p className={`${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>No reports generated yet.</p>
               <p className={`mt-2 text-sm ${darkMode ? 'text-gray-500' : 'text-gray-600'}`}>Generate your first report using the options above.</p>
             </div>
-          ) : (
+          )) : (
             <div className="space-y-3 sm:space-y-4">
               {/* Desktop Table Header - Hidden on Mobile */}
               <div className="am-rep-head hidden lg:flex items-center justify-between py-2 px-4">
@@ -794,26 +808,15 @@ const Reports = () => {
 
                     {/* Actions - Mobile & Desktop */}
                     <div className="lg:col-span-2 flex justify-start lg:justify-end items-center gap-2 relative z-10">
-                      {report.fileContent && (
-                        <button
-                          onClick={async () => {
-                            try {
-                              const ext = String(report.format || report.type || 'pdf').toLowerCase().replace('excel', 'xlsx');
-                              const ok = await downloadStoredFile(report.fileContent, report.filename, `${report.name || 'report'}.${['xlsx', 'csv'].includes(ext) ? ext : 'pdf'}`);
-                              if (!ok) toast.error('This report has no saved file to download');
-                            } catch (err) {
-                              console.error('Download failed', err);
-                              toast.error('Could not download the report');
-                            }
-                          }}
-                          className="am-rep-act is-dl flex items-center gap-1"
-                          aria-label="Download"
-                          title="Download"
-                        >
-                          <FaDownload size={14} />
-                          <span className="lg:hidden text-xs">Download</span>
-                        </button>
-                      )}
+                      <button
+                        onClick={() => downloadReport(report)}
+                        className="am-rep-act is-dl flex items-center gap-1"
+                        aria-label="Download"
+                        title="Download"
+                      >
+                        <FaDownload size={14} />
+                        <span className="lg:hidden text-xs">Download</span>
+                      </button>
                       <button 
                         onClick={() => openPreviewModal(report)} 
                         className="am-rep-act flex items-center gap-1"
