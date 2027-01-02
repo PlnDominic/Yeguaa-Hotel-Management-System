@@ -15,6 +15,8 @@ const contentSecurityPolicy = [
   `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, 'ws')}` : ' https: wss:'}${isDev ? ' ws: http:' : ''}`,
   "worker-src 'self'",
   "manifest-src 'self'",
+  // The Reports page prints its PDF from a hidden frame that holds the file itself (a blob: address).
+  "frame-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

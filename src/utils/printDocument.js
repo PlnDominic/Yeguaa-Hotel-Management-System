@@ -17,6 +17,26 @@ export const printHtml = (html) => {
   return true;
 };
 
+// Print a PDF file itself, so the paper is exactly the file that was saved. Returns false where the browser cannot print a
+// PDF from inside a page (phones and tablets, or a browser set to download PDFs); the caller then hands over the file.
+let pdfFrame = null;
+export const printPdf = (blob, onFail) => {
+  if (typeof document === 'undefined') return false;
+  if (navigator.pdfViewerEnabled === false || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return false;
+  // The last frame is only removed now: taking it away on a timer can close a print dialog that is still open.
+  if (pdfFrame) { URL.revokeObjectURL(pdfFrame.src); pdfFrame.remove(); }
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  frame.onload = () => setTimeout(() => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { onFail?.(); }
+  }, 250);
+  frame.src = URL.createObjectURL(blob);
+  document.body.appendChild(frame);
+  pdfFrame = frame;
+  return true;
+};
+
 export const PRINT_CSS = `@page{size:A4 portrait;margin:14mm 12mm}*{box-sizing:border-box}
 body{font:13px Arial,sans-serif;color:#111;margin:0}h1{margin:0;font-size:22px}h2{margin:2px 0 0;font-size:16px;font-weight:600}h3{margin:18px 0 4px;font-size:14px}
 .sub{color:#444;margin:2px 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px 8px;text-align:left;vertical-align:top}

@@ -21,7 +21,8 @@ import { generateBoardReportDirectly } from './BoardLevelReport';
 import Select from './ui/Select';
 import { DateField } from './ui/DateField';
 import { fetchReportList, fetchReportFile } from '../utils/reportHistory';
-import { fetchDailyReport, printDailyReport, dailyReportPdf } from '../utils/dailyReport';
+import { fetchDailyReport, dailyReportPdf } from '../utils/dailyReport';
+import { printPdf } from '../utils/printDocument';
 import { buildFinancialReportPdf } from '../utils/reportPdf';
 // Simple Toast Notification Component
 const Toast = ({ message, type, onClose }) => {
@@ -571,13 +572,20 @@ const Reports = () => {
         const preparedBy = user?.fullName || user?.username || '';
         const logo = logoDataUrl || await loadBrandLogo();
         // Keep a PDF copy in Report History (it can be downloaded or previewed there), then open the print dialog.
-        const pdf = dailyReportPdf(data, preparedBy, logo).output('datauristring');
+        const doc = dailyReportPdf(data, preparedBy, logo);
+        doc.setProperties({ title: `Daily_Report_${dailyDate}` }); // the name offered by "Save as PDF" in the print dialog
+        const pdf = doc.output('datauristring');
         await saveToHistoryQuietly({
           id: uuidv4(), name: `Daily Report ${dailyDate}`, date: new Date().toISOString(), type: 'DAILY', format: 'pdf',
           generatedBy: preparedBy || 'System', filename: `Daily_Report_${dailyDate}.pdf`, fileContent: pdf, previewData: pdf,
         });
-        if (!printDailyReport(data, preparedBy, logo)) toast.error('Saved to Report History, but the print dialog could not open');
-        else toast.success('Daily report saved to Report History and sent to print');
+        const file = doc.output('blob');
+        const handOver = () => {
+          saveAs(file, `Daily_Report_${dailyDate}.pdf`);
+          toast.info('Daily report downloaded. Open it to print.');
+        };
+        if (printPdf(file, handOver)) toast.success('Daily report saved to Report History and sent to print');
+        else handOver();
         return;
       }
       if (selectedReportType === 'financial') {
