@@ -357,8 +357,8 @@ export const getLatestCheckInRecord = async (roomId) => supabase
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 export const calculateNights = (checkIn, checkOut) => {
-  const ms = new Date(checkOut) - new Date(checkIn);
-  return Math.max(1, Math.ceil(ms / 86400000));
+  const day = (v) => Math.floor(new Date(v).getTime() / 86400000);
+  return Math.max(1, day(checkOut) - day(checkIn));
 };
 
 /**

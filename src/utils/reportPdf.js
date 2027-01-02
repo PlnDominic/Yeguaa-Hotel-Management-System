@@ -34,20 +34,44 @@ export const buildDailyReportPdf = (d, preparedBy = '', logo = null) => {
 
   const sections = [];
   sections.push(['The day at a glance', (y) => {
-    y = kpiTiles(doc, MARGIN, y, [['Collected', GHS(d.payments.total)], ['Arrivals', d.arrivals ?? '-'], ['Departures', d.departures ?? '-'], ['Occupancy', occ]]);
+    y = kpiTiles(doc, MARGIN, y, [[rev ? 'Revenue' : 'Room revenue', GHS(rev ? rev.gross_revenue : d.rooms.total)], ['Collected', GHS(d.payments.total)], ['Room revenue', GHS(d.rooms.total)], ['Occupancy', occ]].filter((t, i) => rev || i !== 2));
     const top = [...deps].sort((a, b) => b.value - a.value)[0];
     y = heading(doc, MARGIN, y, 'The day in brief');
     y = paragraph(doc, MARGIN, y + 4, `On ${dayText}, ${HOTEL_NAME} collected ${GHS(d.payments.total)} across ${d.payments.count} payment${d.payments.count === 1 ? '' : 's'}` +
       `${rev ? `, with net revenue of ${GHS(rev.net_revenue)} and ${GHS(rev.tax_total)} of taxes and levies` : ''}. ` +
       `${top ? `${top.label} was the largest earner. ` : ''}` +
+      `Rooms earned ${GHS(d.rooms.total)} for the night from ${d.rooms.lines.length} stay${d.rooms.lines.length === 1 ? '' : 's'}, paid or not. ` +
       `${d.inHouse != null ? `${d.inHouse} guest${d.inHouse === 1 ? ' was' : 's were'} in house${d.totalRooms ? ` of ${d.totalRooms} rooms` : ''}, with ${d.arrivals ?? 0} arrival${d.arrivals === 1 ? '' : 's'} and ${d.departures ?? 0} departure${d.departures === 1 ? '' : 's'}. ` : ''}` +
       `${d.expenses.length ? `Expenses recorded for the day total ${GHS(expTotal)}.` : 'No expenses were recorded.'}`);
     y = chartRow(doc, MARGIN, y, (x, yy, w, h) => pieChart(doc, x, yy, w, h, rev ? 'Net revenue by department' : 'Collections by department', deps, (v) => GHS(v).replace('.00', '')),
       (x, yy, w, h) => barChart(doc, x, yy, w, h, 'Receipts by method', methods));
     y = heading(doc, MARGIN, y, rev ? 'Revenue by department (net of taxes and levies)' : 'Collections by department');
-    y = plainTable(doc, MARGIN, y + 2, ['Department', 'Amount'], [...deps.map((x) => [x.label, GHS(x.value)]), ...(rev ? [['Net revenue', GHS(rev.net_revenue)], ['Taxes and levies', GHS(rev.tax_total)], ['Gross (what guests paid)', GHS(rev.gross_revenue)]] : [])], { bold: rev ? [deps.length, deps.length + 2] : [] });
+    y = plainTable(doc, MARGIN, y + 2, ['Department', 'Amount'], [...deps.map((x) => [x.label, GHS(x.value)]), ...(rev ? [['Net revenue', GHS(rev.net_revenue)], ['Taxes and levies', GHS(rev.tax_total)], ['Gross (taxes and levies included)', GHS(rev.gross_revenue)]] : [])], { bold: rev ? [deps.length, deps.length + 2] : [] });
     y = heading(doc, MARGIN, y, 'Receipts by method');
     return plainTable(doc, MARGIN, y + 2, ['Method', 'Amount'], methods.map((x) => [x.label, GHS(x.value)]));
+  }]);
+
+  sections.push(['Rooms: revenue and balances', (y) => {
+    const lines = d.rooms.lines;
+    const known = (key) => sum(lines.filter((l) => l[key] != null), (l) => l[key]);
+    const cedis = (v) => (v == null ? '-' : v < 0 ? `${GHS(-v)} ahead` : GHS(v));
+    y = kpiTiles(doc, MARGIN, y, [['Owed at start', cedis(known('owedBefore'))], ['Room revenue', GHS(d.rooms.total)], ['Received', GHS(known('received')), 'good'], ['Owed at end', cedis(known('owed')), known('owed') > 0 ? 'bad' : undefined]]);
+    return plainTable(doc, MARGIN, y, ['Room', 'Guest', 'Owed at start', 'Revenue', 'Received', 'Owed at end'], lines.map((l) => [l.room, l.guest, cedis(l.owedBefore), GHS(l.amount), cedis(l.received), cedis(l.owed)]), { numeric: [2, 3, 4, 5], compact: true });
+  }]);
+
+  if (d.rooms.details) sections.push(['Room transactions', (y) => {
+    const { nights, money } = d.rooms.details;
+    const taxes = {};
+    nights.forEach((n) => (n.taxes || []).forEach((c) => { taxes[c.name] = (taxes[c.name] || 0) + num(c.amount); }));
+    const figure = (v) => GHS(v).replace(/^GHS\s*/, '');
+    y = heading(doc, MARGIN, y, 'Room nights booked (GHS)');
+    y = plainTable(doc, MARGIN, y + 2, ['Room', 'Guest', 'Night', 'Rate', 'Discount', 'Net', 'Tax', 'Checked in by'],
+      nights.map((n) => [`${n.room_number}${n.room_type ? ` ${n.room_type}` : ''}`, n.guest_name || '-', `${n.night_no} of ${n.nights_planned}`,
+        figure(n.amount), figure(Math.max(0, num(n.list_rate) - num(n.amount))), figure(n.net), figure(n.tax), n.checked_in_by || 'Not recorded']), { numeric: [3, 4, 5, 6], compact: true });
+    if (nights.length) y = paragraph(doc, MARGIN, y - 3, `Taxes in these nights: ${Object.entries(taxes).map(([k, v]) => `${k} ${GHS(v)}`).join(', ') || 'none'}.`) + 4;
+    y = heading(doc, MARGIN, y, 'Money received for rooms and deposits');
+    return plainTable(doc, MARGIN, y + 2, ['Time', 'Room', 'Guest', 'Method', 'Reference', 'Taken by', 'Amount'],
+      money.map((m) => [String(m.paid_at).slice(11, 16), m.room_number || '-', m.guest_name || '-', METHOD[m.method] || m.method, m.reference || '-', m.taken_by || '-', GHS(m.amount)]), { numeric: [6], compact: true });
   }]);
 
   sections.push(['Cash and closes', (y) => {
@@ -65,7 +89,9 @@ export const buildDailyReportPdf = (d, preparedBy = '', logo = null) => {
 
   sections.push(['Notes', (y) => bullets(doc, MARGIN, y, [
     'Figures are read live from the system when the report is generated. A part that shows nothing means nothing was recorded for the day, or the person generating the report cannot see that data.',
-    'Revenue is net of taxes and levies (prices are tax-inclusive). Collections are the payments received on the business day.',
+    'Rooms earn their rate on the check-in day and every night after it, paid or not; the day a guest is due to leave is not charged. Compare Revenue with Collected, the payments received on the business day.',
+    'Owed at start + Revenue - Received = Owed at end. Deposits count from the check-in day; money at check-out pays other charges first. The department table is net of taxes and levies.',
+    d.rooms.booksByNight ? 'The accounts book each room night as it starts; a final bill that differs is corrected on the check-out day.' : 'The Accounting page still books a room at check-out, so its room figures for a day can differ from this report.',
     'The business day closes at 12:00 AM Africa/Accra. Each receptionist and waiter closes their own day; unclosed days close automatically at midnight.',
     'Occupancy = guests currently in house / rooms in the hotel. Amounts are in Ghana cedis (shown as GHS in this PDF).'])]);
 

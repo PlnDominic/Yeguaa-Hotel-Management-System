@@ -15,9 +15,9 @@ export const OFFLINE_DENY_TABLES = ['user_profiles', 'user_permissions', 'user_p
 export const tableQueueable = (table) => !!table && table !== 'rpc' && !OFFLINE_DENY_TABLES.includes(table);
 
 // Server functions that only read are answered from the saved copy of their last result.
-export const READ_RPC = /^(get_|list_|detect_|my_day_summary$|my_staff_profile$|stock_|kitchen_queue$|kitchen_day_report$|waiter_day_orders$|checkout_folio$|owner_dashboard$|recon_daily$|recipe_costing$|gl_|revenue_report$|over_short_report$|petty_cash_balance$|housekeeping_daily_report$|payroll_prepare_preview$)/;
+export const READ_RPC = /^(get_|list_|detect_|my_day_summary$|my_staff_profile$|stock_|kitchen_queue$|kitchen_day_report$|waiter_day_orders$|checkout_folio$|room_day_details$|owner_dashboard$|recon_daily$|recipe_costing$|gl_|revenue_report$|over_short_report$|petty_cash_balance$|housekeeping_daily_report$|payroll_prepare_preview$)/;
 // Server functions that must never run from the offline queue.
-export const NEVER_OFFLINE_RPC = /^(run_sql_query|payroll_decide|payroll_pay|payroll_delete_draft|reopen_period|reopen_day|permanently_delete_guest|void_cash_up|inventory_remove_item|inventory_writeoff_and_remove|report_stay_change|inventory_set_unit_cost|inventory_set_stock|close_my_frontdesk_day|reopen_frontdesk_day|admin_delete_duplicate_payment|release_alert_dispatch|send_notification_to_users)$/;
+export const NEVER_OFFLINE_RPC = /^(run_sql_query|payroll_decide|payroll_pay|payroll_delete_draft|reopen_period|reopen_day|permanently_delete_guest|void_cash_up|inventory_remove_item|inventory_writeoff_and_remove|report_stay_change|inventory_set_unit_cost|inventory_set_stock|close_my_frontdesk_day|reopen_frontdesk_day|admin_delete_duplicate_payment|post_room_nights|release_alert_dispatch|send_notification_to_users)$/;
 export const rpcQueueable = (name) => !!name && !READ_RPC.test(name) && !NEVER_OFFLINE_RPC.test(name);
 
 // Rows made offline keep the time they were made, not the time they were uploaded.

@@ -279,3 +279,7 @@ Bar & Restaurant → **Daily Report** (administrators, managers, the F&B manager
 No SQL migration is needed, and the ledger is unchanged.
 - **Revenue page:** food and drinks are counted the same way as the Bar & Restaurant Daily Report (by business date, every order that is not cancelled, unpaid included), after discounts. Rooms are counted by the night from the day the guest checks in (`src/utils/roomRevenue.js`), with a **Room report** listing each room, printable.
 - **Accounting → Revenue report:** adds the same sales figures and room report above the money-received figures, which still come from the ledger.
+
+## Room revenue by the night
+
+Migration `20261239_nightly_room_revenue.sql`. Each night of a stay is booked as revenue when it starts, paid or not (Dr 1100, Cr 4000 and taxes). Check-out bills calendar nights, clears what the nights booked and posts only the difference. The Daily Report shows owed at start, revenue, money received and owed at end per room, and lists each room night and payment.
