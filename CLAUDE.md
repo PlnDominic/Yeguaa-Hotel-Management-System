@@ -33,3 +33,5 @@ A Stop hook (`.claude/hooks/stop-checks.mjs`) runs these checks when you finish 
 ## Conventions
 
 - Money is `NUMERIC` rounded to 2 places; amounts shown to users are GH₵.
+
+Before any launch or release, run through [SECURITY-CHECKLIST.md](SECURITY-CHECKLIST.md) and tick each item only after checking it in this project.
