@@ -274,3 +274,8 @@ Bar & Restaurant → **Daily Report** (administrators, managers, the F&B manager
 - Under it, the **stock sheet at the end of the day** for every bar and restaurant stock location (opening, received, sold, moved out, closing, counted, variance) with totals and closing stock at cost. Counts are still entered on the End of Day tab.
 - **Print** gives an A4 sheet with signature lines; **Excel** downloads a summary, Drinks, Food and one sheet per stock location.
 - Code: `src/components/restaurant/DailySalesReport.jsx`, `src/utils/salesReport.js` (totals, tested by `src/server/__tests__/salesReport.test.js`), `src/utils/salesReportPrint.js`.
+
+## Room report and matching revenue figures
+No SQL migration is needed, and the ledger is unchanged.
+- **Revenue page:** food and drinks are counted the same way as the Bar & Restaurant Daily Report (by business date, every order that is not cancelled, unpaid included), after discounts. Rooms are counted by the night from the day the guest checks in (`src/utils/roomRevenue.js`), with a **Room report** listing each room, printable.
+- **Accounting → Revenue report:** adds the same sales figures and room report above the money-received figures, which still come from the ledger.

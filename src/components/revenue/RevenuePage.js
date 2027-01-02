@@ -3,14 +3,23 @@ import DashboardLayout from '../DashboardLayout';
 import SectionTabs from '../SectionTabs';
 import { useTheme } from '../../context/ThemeContext';
 import supabase from '../../supabaseClient';
+import { fetchRoomRevenue, fetchSalesOrders } from '../../services/salesData';
+import { buildSalesReport } from '../../utils/salesReport';
+import { printRoomReport } from '../../utils/roomReportPrint';
+import { accraDate } from '../../hooks/useMyDay';
+import { useUser } from '../../context/UserContext';
+import RoomReportTable from './RoomReportTable';
 import * as echarts from 'echarts';
-import { FaMoneyBillWave, FaChartLine, FaUtensils, FaBed, FaCalendarAlt, FaSearch, FaFilter, FaDownload, FaSwimmingPool, FaGlassMartiniAlt } from 'react-icons/fa';
+import { FaMoneyBillWave, FaUtensils, FaBed, FaCalendarAlt, FaSearch, FaFilter, FaDownload, FaSwimmingPool, FaGlassMartiniAlt } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { DateField } from '../ui/DateField';
 
 const RevenuePage = () => {
     const { theme } = useTheme();
     const isDarkMode = theme === 'dark';
+    const { currentUser } = useUser();
+    const [rooms, setRooms] = useState({ lines: [], total: 0, period: '' });
+    const [showAll, setShowAll] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [dateRange, setDateRange] = useState('month'); // 'today', 'week', 'month', 'year', 'all'
@@ -89,32 +98,12 @@ const RevenuePage = () => {
 
             const startIso = startDate.toISOString();
             const endIso = endDate.toISOString();
+            // Rooms and food & drinks are counted by business date (Ghana time)
+            const fromDay = dateRange === 'all' ? '2000-01-01' : accraDate(startDate);
+            const toDay = dateRange === 'custom' ? accraDate(endDate) : accraDate();
 
-            // 1. Fetch Room Revenue (Invoices)
-            let invoicesQuery = supabase
-                .from('invoices')
-                .select('*')
-                .eq('status', 'Paid');
-
-            if (dateRange !== 'all') {
-                invoicesQuery = invoicesQuery.gte('created_at', startIso).lte('created_at', endIso);
-            }
-
-            const { data: invoices, error: invoicesError } = await invoicesQuery;
-            if (invoicesError) throw invoicesError;
-
-            // 2. Fetch Restaurant Revenue
-            let restaurantQuery = supabase
-                .from('restaurant_orders')
-                .select('*')
-                .in('status', ['completed', 'delivered', 'paid']);
-
-            if (dateRange !== 'all') {
-                restaurantQuery = restaurantQuery.gte('created_at', startIso).lte('created_at', endIso);
-            }
-
-            const { data: restaurantOrders, error: restaurantError } = await restaurantQuery;
-            if (restaurantError) throw restaurantError;
+            // 1. Room revenue, night by night from check-in, and 2. food & drink sales as the Daily Report counts them
+            const [roomData, orders] = await Promise.all([fetchRoomRevenue(fromDay, toDay), fetchSalesOrders(fromDay, toDay)]);
 
             // 4. Fetch Pool Revenue
             let poolQuery = supabase
@@ -131,38 +120,27 @@ const RevenuePage = () => {
 
             // Process Data
             const allTransactions = [];
-            let totalRev = 0;
-            let roomRev = 0;
-            let restRev = 0;
+            const roomRev = roomData.total;
+            const restRev = buildSalesReport(orders).adjustments.net;
             let poolRev = 0;
             const barBreakdown = {};
 
-            // Process Invoices
-            invoices?.forEach(inv => {
-                const amount = parseFloat(inv.amount) || 0;
-                roomRev += amount;
-                totalRev += amount;
+            roomData.nightly.forEach(n => {
                 allTransactions.push({
-                    id: inv.id,
-                    date: new Date(inv.created_at),
+                    id: n.id,
+                    date: new Date(`${n.date}T12:00:00Z`),
                     source: 'Accommodation',
-                    reference: `INV-${inv.id}`,
-                    amount: amount,
-                    details: `Room ${inv.room_number || inv.room_name} - ${inv.guest_name}`,
-                    status: inv.status
+                    reference: `ROOM-${n.room}`,
+                    amount: n.amount,
+                    details: `Room ${n.room} - ${n.guest} (${n.late ? 'late check-out fee' : 'night of ' + n.date})`,
+                    status: n.status
                 });
             });
 
-            // Process Restaurant Orders
-            restaurantOrders?.forEach(order => {
-                const amount = parseFloat(order.total_amount) || 0;
-                restRev += amount;
-                totalRev += amount;
-
-                // Breakdown by bar location
+            orders.forEach(order => {
+                const amount = buildSalesReport([order]).adjustments.net;
                 const location = order.bar_location || 'Main Restaurant';
-                if (!barBreakdown[location]) barBreakdown[location] = 0;
-                barBreakdown[location] += amount;
+                barBreakdown[location] = (barBreakdown[location] || 0) + amount;
 
                 allTransactions.push({
                     id: order.id,
@@ -172,7 +150,7 @@ const RevenuePage = () => {
                     reference: `ORD-${order.id.substring(0, 8)}`,
                     amount: amount,
                     details: `${order.order_type} - ${order.table_number ? 'Table ' + order.table_number : order.room_number ? 'Room ' + order.room_number : 'Takeaway'} (${location})`,
-                    status: order.status
+                    status: order.payment_status === 'paid' ? 'paid' : 'unpaid'
                 });
             });
 
@@ -180,7 +158,6 @@ const RevenuePage = () => {
             poolVisits?.forEach(visit => {
                 const amount = parseFloat(visit.amount) || 0;
                 poolRev += amount;
-                totalRev += amount;
                 allTransactions.push({
                     id: visit.id,
                     date: new Date(visit.created_at),
@@ -196,8 +173,9 @@ const RevenuePage = () => {
             allTransactions.sort((a, b) => b.date - a.date);
 
             setTransactions(allTransactions);
+            setRooms({ ...roomData, period: fromDay === toDay ? fromDay : `${dateRange === 'all' ? 'All time' : fromDay} to ${toDay}` });
             setStats({
-                totalRevenue: totalRev,
+                totalRevenue: roomRev + restRev + poolRev,
                 roomRevenue: roomRev,
                 restaurantRevenue: restRev,
                 poolRevenue: poolRev,
@@ -398,9 +376,6 @@ const RevenuePage = () => {
                             </div>
                         </div>
                         <p className="text-2xl font-bold">{formatCurrency(stats.totalRevenue)}</p>
-                        <p className="text-xs text-green-500 mt-1 flex items-center">
-                            <FaChartLine className="mr-1" /> +12.5% from last period
-                        </p>
                     </div>
 
                     <div className={`p-6 rounded-xl shadow-sm border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
@@ -476,11 +451,23 @@ const RevenuePage = () => {
                     </div>
                 </div>
 
+                {/* Room report */}
+                <section aria-label="Room report" className={`rounded-xl shadow-sm border overflow-hidden ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                    <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex flex-wrap gap-2 justify-between items-center">
+                        <div>
+                            <h3 className="text-lg font-semibold">Room report</h3>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{rooms.period}. Each night counts on its own day, starting the day the guest checks in.</p>
+                        </div>
+                        <button type="button" onClick={() => { if (!printRoomReport(rooms, rooms.period, currentUser?.fullName || currentUser?.email || '')) toast.error('Could not open the print dialog'); }} className="px-3 py-2 rounded-lg border text-sm">Print room report</button>
+                    </div>
+                    <RoomReportTable room={rooms} />
+                </section>
+
                 {/* Transactions Table */}
                 <div className={`rounded-xl shadow-sm border overflow-hidden ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
                     <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
                         <h3 className="text-lg font-semibold">Recent Transactions</h3>
-                        <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">View All</button>
+                        <button type="button" onClick={() => setShowAll(v => !v)} className="text-blue-600 hover:text-blue-800 text-sm font-medium">{showAll ? 'Show fewer' : `View all (${transactions.length})`}</button>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
@@ -495,7 +482,7 @@ const RevenuePage = () => {
                                 </tr>
                             </thead>
                             <tbody className={`divide-y ${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-                                {transactions.slice(0, 10).map((t, index) => (
+                                {(showAll ? transactions : transactions.slice(0, 10)).map((t, index) => (
                                     <tr key={`${t.source}-${t.id}-${index}`} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors`}>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">{t.date.toLocaleDateString()} {t.date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-500">{t.reference}</td>

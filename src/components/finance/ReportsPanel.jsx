@@ -3,6 +3,9 @@ import supabase from '../../supabaseClient';
 import { printRevenueReport } from '../../utils/revenueReportPrint';
 import { Field, Grid, Kpis, Notice, money, today, useAction, useLoad } from './shared';
 import { DateField } from '../ui/DateField';
+import RoomReportTable from '../revenue/RoomReportTable';
+import { fetchRoomRevenue, fetchSalesOrders } from '../../services/salesData';
+import { buildSalesReport } from '../../utils/salesReport';
 
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge' };
 const SOURCE = { cash_up: 'Cash-up', bar_close: 'Bar End of Day', stock_count: 'Stock count' };
@@ -30,14 +33,29 @@ export const RevenueReportPanel = ({ s }) => {
     return data;
   }, [range.from, range.to]);
   const rooms = r?.rooms || {};
+  // What was sold on those days (rooms by the night from check-in; food and drinks as the Daily Report counts them).
+  const [sales, , salesError] = useLoad(async () => {
+    if (!range.from || !range.to || range.to < range.from) return null;
+    const [room, orders] = await Promise.all([fetchRoomRevenue(range.from, range.to), fetchSalesOrders(range.from, range.to)]);
+    return { from: range.from, to: range.to, room, food: buildSalesReport(orders) };
+  }, [range.from, range.to]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <RangeFields s={s} range={range} />
-        <button type="button" className={s.ghost} disabled={!r} onClick={() => { if (!printRevenueReport(r, s.user?.fullName || s.user?.email)) setMessage({ ok: false, text: 'Allow pop-ups to print the report.' }); }}>Print report</button>
+        <button type="button" className={s.ghost} disabled={!r || !sales || sales.from !== r.from || sales.to !== r.to} onClick={() => { if (!printRevenueReport(r, s.user?.fullName || s.user?.email, sales)) setMessage({ ok: false, text: 'Allow pop-ups to print the report.' }); }}>Print report</button>
       </div>
-      <Notice message={message || (error ? { ok: false, text: error } : null)} />
+      <Notice message={message || (error || salesError ? { ok: false, text: error || salesError } : null)} />
+      {sales && (
+        <section aria-label="Sales for the period" className="space-y-3">
+          <h3 className="font-bold">Sales for the period (what was sold, taxes included)</h3>
+          <Kpis items={[{ label: 'Rooms', value: money(sales.room.total) }, { label: 'Food and drinks', value: money(sales.food.adjustments.net) }, { label: 'Of which not yet paid (food and drinks)', value: money(sales.food.unpaid) }]} />
+          <RoomReportTable room={sales.room} />
+          <h3 className="font-bold pt-2">Money received and booked to the accounts</h3>
+          <p className={`text-xs ${s.muted}`}>The figures below count money when it is taken, with taxes and levies shown separately, so they can differ from sales.</p>
+        </section>
+      )}
       {r && (
         <>
           <Kpis items={[{ label: 'Net revenue', value: money(r.net_revenue) }, { label: 'Taxes and levies', value: money(r.tax_total) }, { label: 'Gross (guests paid)', value: money(r.gross_revenue) }, { label: 'Room revenue (net)', value: money(rooms.rooms_net_revenue) }]} />

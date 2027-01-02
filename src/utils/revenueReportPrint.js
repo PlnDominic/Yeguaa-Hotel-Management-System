@@ -1,9 +1,11 @@
 // Printable revenue report template (daily or any period). `r` is the JSON from revenue_report().
+import { roomRowsHtml } from './roomReportPrint';
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const m = (n) => `GH₵${(Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const METHOD = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', bank: 'Bank', room_charge: 'Room charge (to be settled)' };
 
-export const revenueReportHtml = (r, preparedBy = '') => {
+export const revenueReportHtml = (r, preparedBy = '', sales = null) => {
   const rows = (items, a, b) => items.map((x) => `<tr><td>${esc(x[a])}</td><td class="r">${m(x[b])}</td></tr>`).join('');
   const period = r.from === r.to ? esc(r.from) : `${esc(r.from)} to ${esc(r.to)}`;
   const rooms = r.rooms || {};
@@ -12,7 +14,10 @@ export const revenueReportHtml = (r, preparedBy = '') => {
 th,td{border:1px solid #bbb;padding:5px 8px;text-align:left}.r{text-align:right}tfoot td,tfoot th{font-weight:bold;background:#f3f3f3}
 .sig{display:flex;gap:24px;margin-top:48px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:12px}</style></head><body>
 <h1>Yeguaa Hotel</h1><h2>Revenue report · ${period}</h2>
-<h3>Revenue by department (net of taxes and levies)</h3>
+${sales ? `<h3>Sales for the period (what was sold, taxes included)</h3>
+<table><tbody><tr><td>Rooms</td><td class="r">${m(sales.room.total)}</td></tr><tr><td>Food and drinks</td><td class="r">${m(sales.food.adjustments.net)}</td></tr><tr><td>Of which food and drinks not yet paid</td><td class="r">${m(sales.food.unpaid)}</td></tr></tbody></table>
+<h3>Room report</h3>${roomRowsHtml(sales.room)}` : ''}
+<h3>Revenue by department (money received, net of taxes and levies)</h3>
 <table><tbody>${rows(r.departments || [], 'name', 'net')}</tbody><tfoot><tr><td>Net revenue</td><td class="r">${m(r.net_revenue)}</td></tr></tfoot></table>
 <h3>Taxes and levies collected (payable to the authorities)</h3>
 <table><tbody>${rows(r.taxes || [], 'name', 'amount')}</tbody><tfoot><tr><td>Total taxes and levies</td><td class="r">${m(r.tax_total)}</td></tr><tr><td>Gross revenue (what guests paid)</td><td class="r">${m(r.gross_revenue)}</td></tr></tfoot></table>
@@ -30,10 +35,10 @@ th,td{border:1px solid #bbb;padding:5px 8px;text-align:left}.r{text-align:right}
 <script>window.onload=function(){window.print()}</script></body></html>`;
 };
 
-export const printRevenueReport = (r, preparedBy) => {
+export const printRevenueReport = (r, preparedBy, sales) => {
   const win = window.open('', '_blank', 'width=800,height=1000');
   if (!win) return false;
-  win.document.write(revenueReportHtml(r, preparedBy));
+  win.document.write(revenueReportHtml(r, preparedBy, sales));
   win.document.close();
   return true;
 };
